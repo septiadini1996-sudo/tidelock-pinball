@@ -8,9 +8,9 @@
 // patterns over navy), a harbour backdrop across the top arch (filled night
 // sky, tall city silhouette with lit windows, a crane, a lighthouse with a
 // lit beam, a ferry at the horizon), the rising tide as a translucent water
-// fill on the lower playfield (warm gold at FULL tide), engraved playfield
-// art and cargo dressing in the quiet zones, wooden rails, solid lamp-glow
-// devices with shaded volume, and a glossy ball.
+// fill on the lower playfield (warm gold at FULL tide), solid filled
+// playfield medallions and cargo dressing in the quiet zones, wooden rails,
+// solid lamp-glow devices with shaded volume, and a glossy ball.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -452,7 +452,7 @@ export function createRenderer(canvas) {
    * device lives in these zones and nothing here collides. */
   function drawPlayfieldArt() {
     drawCompassRose(325, 858, 70);
-    drawAnchorMedallion(465, 895, 26);
+    drawAnchorMedallion(465, 895, 30);
     drawBarrel(408, 800);
     drawCrate(120, 795);
     drawChain();
@@ -461,80 +461,122 @@ export function createRenderer(canvas) {
   }
 
   function drawCompassRose(cx, cy, R) {
-    // A faint dark bed keeps the engraving readable under the gold wash.
-    ctx.beginPath();
-    ctx.arc(cx, cy, R + 4, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(10,18,34,0.18)';
-    ctx.fill();
-    // Rope rings: one plain, one dashed.
-    ctx.strokeStyle = 'rgba(255,210,87,0.28)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.stroke();
+    // A SOLID medallion, not an engraving: a heavy gold annulus around a
+    // deep navy face, with FILLED two-tone star points and a solid hub —
+    // an object with weight that survives the 512 px shrink.
+    // Contact shadow grounds it on the field.
     ctx.save();
-    ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = 'rgba(255,210,87,0.20)';
+    ctx.translate(cx, cy + 7);
+    ctx.scale(1, 0.9);
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.84, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(0, 0, R + 8, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,8,18,0.38)';
+    ctx.fill();
     ctx.restore();
-    // Eight points: long cardinals, short diagonals.
+    // Outer rim: solid gold disc, dark brass edge, navy face on top.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 5, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
+    ctx.fill();
+    ctx.strokeStyle = '#8a6d1f';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    const face = ctx.createRadialGradient(cx - 18, cy - 18, 8, cx, cy, R);
+    face.addColorStop(0, '#182a49');
+    face.addColorStop(1, '#0a1428');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 5, 0, Math.PI * 2);
+    ctx.fillStyle = face;
+    ctx.fill();
+    // Inner pinstripe ring, solid enough to register at 512 px.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.8, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,210,87,0.6)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Eight FILLED points: each a two-tone kite (light half, dark half)
+    // so the star reads as a solid object with volume.
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
       const long = i % 2 === 0;
-      const len = R * (long ? 0.78 : 0.5);
-      const wdt = R * (long ? 0.16 : 0.11);
+      const len = R * (long ? 0.74 : 0.48);
+      const wdt = R * (long ? 0.17 : 0.12);
       const px = Math.cos(a);
       const py = Math.sin(a);
       ctx.beginPath();
       ctx.moveTo(cx + px * len, cy + py * len);
       ctx.lineTo(cx - py * wdt, cy + px * wdt);
-      ctx.lineTo(cx + py * wdt, cy - px * wdt);
+      ctx.lineTo(cx, cy);
       ctx.closePath();
-      ctx.fillStyle = long ? 'rgba(255,210,87,0.16)' : 'rgba(255,210,87,0.09)';
+      ctx.fillStyle = long ? '#ffd257' : '#c79c46';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,210,87,0.25)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + px * len, cy + py * len);
+      ctx.lineTo(cx + py * wdt, cy - px * wdt);
+      ctx.lineTo(cx, cy);
+      ctx.closePath();
+      ctx.fillStyle = long ? '#d9a92f' : '#9c752c';
+      ctx.fill();
     }
-    // Hub.
+    // Hub: solid gold disc with a navy core.
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.15, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(13,21,38,0.85)';
+    ctx.arc(cx, cy, R * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,210,87,0.4)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#8a6d1f';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.07, 0, Math.PI * 2);
+    ctx.fillStyle = '#0a1428';
+    ctx.fill();
   }
 
   function drawAnchorMedallion(cx, cy, R) {
-    ctx.strokeStyle = 'rgba(255,210,87,0.30)';
-    ctx.lineWidth = 2.5;
+    // A SOLID coin: filled gold annulus, filled navy face, and a THICK
+    // gold anchor with solid flukes — no line engraving.
     ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.arc(cx, cy, R + 3, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
+    ctx.fill();
+    ctx.strokeStyle = '#8a6d1f';
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.save();
-    ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = 'rgba(255,210,87,0.20)';
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.8, 0, Math.PI * 2);
+    ctx.arc(cx, cy, R - 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#0a1428';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 7, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,210,87,0.55)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-    ctx.restore();
-    // Anchor glyph: ring, shank, crossbar, curved arms.
-    ctx.strokeStyle = 'rgba(255,210,87,0.45)';
-    ctx.lineWidth = 2.5;
+    // Anchor glyph, drawn heavy: ring, shank, crossbar, curved arms.
+    ctx.strokeStyle = INK.gold;
     ctx.lineCap = 'round';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.arc(cx, cy - R * 0.52, R * 0.14, 0, Math.PI * 2);
-    ctx.moveTo(cx, cy - R * 0.38);
-    ctx.lineTo(cx, cy + R * 0.42);
-    ctx.moveTo(cx - R * 0.3, cy - R * 0.12);
-    ctx.lineTo(cx + R * 0.3, cy - R * 0.12);
-    ctx.moveTo(cx - R * 0.45, cy + R * 0.18);
-    ctx.quadraticCurveTo(cx - R * 0.3, cy + R * 0.52, cx, cy + R * 0.5);
-    ctx.quadraticCurveTo(cx + R * 0.3, cy + R * 0.52, cx + R * 0.45, cy + R * 0.18);
+    ctx.arc(cx, cy - R * 0.5, R * 0.13, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - R * 0.37);
+    ctx.lineTo(cx, cy + R * 0.4);
+    ctx.moveTo(cx - R * 0.3, cy - R * 0.14);
+    ctx.lineTo(cx + R * 0.3, cy - R * 0.14);
+    ctx.moveTo(cx - R * 0.48, cy + R * 0.1);
+    ctx.quadraticCurveTo(cx - R * 0.34, cy + R * 0.55, cx, cy + R * 0.52);
+    ctx.quadraticCurveTo(cx + R * 0.34, cy + R * 0.55, cx + R * 0.48, cy + R * 0.1);
+    ctx.stroke();
+    // Flukes: solid arrowheads at the arm tips.
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + s * R * 0.5, cy + R * 0.06);
+      ctx.lineTo(cx + s * R * 0.28, cy + R * 0.14);
+      ctx.lineTo(cx + s * R * 0.42, cy + R * 0.32);
+      ctx.closePath();
+      ctx.fillStyle = INK.gold;
+      ctx.fill();
+    }
   }
 
   /** A floating barrel: staved wooden body, dark hoops, soft shadow. */
@@ -543,55 +585,81 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.ellipse(cx + 3, cy + 16, 17, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    const g = ctx.createLinearGradient(cx - 15, 0, cx + 15, 0);
-    g.addColorStop(0, '#3d2b14');
-    g.addColorStop(0.5, '#6f5027');
-    g.addColorStop(1, '#33240f');
+    const g = ctx.createLinearGradient(cx - 16, 0, cx + 16, 0);
+    g.addColorStop(0, '#4a3418');
+    g.addColorStop(0.5, '#8a6130');
+    g.addColorStop(1, '#3d2a10');
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 15, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, 16, 19, 0, 0, Math.PI * 2);
     ctx.fillStyle = g;
     ctx.fill();
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = 'rgba(16,12,6,0.6)';
-    ctx.fillRect(cx - 15, cy - 9, 30, 4);
-    ctx.fillRect(cx - 15, cy + 5, 30, 4);
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    // Solid iron hoops with a lit top edge.
+    ctx.fillStyle = '#20262e';
+    ctx.fillRect(cx - 16, cy - 10, 32, 5);
+    ctx.fillRect(cx - 16, cy + 5, 32, 5);
+    ctx.fillStyle = 'rgba(220,230,240,0.35)';
+    ctx.fillRect(cx - 16, cy - 10, 32, 1.6);
+    ctx.fillRect(cx - 16, cy + 5, 32, 1.6);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
     ctx.lineWidth = 1.5;
-    for (const lx of [-7.5, 0, 7.5]) {
+    for (const lx of [-8, 0, 8]) {
       ctx.beginPath();
-      ctx.moveTo(cx + lx, cy - 18);
-      ctx.lineTo(cx + lx, cy + 18);
+      ctx.moveTo(cx + lx, cy - 19);
+      ctx.lineTo(cx + lx, cy + 19);
       ctx.stroke();
     }
     ctx.restore();
+    // Top face: a lighter lid ellipse so the barrel reads as a 3D solid.
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 15, 18, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(196,152,84,0.5)';
+    ctx.ellipse(cx, cy - 15, 12.5, 4.6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#9c713a';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(28,18,6,0.8)';
     ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 16, 19, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1c1206';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
   }
 
-  /** A floating cargo crate with a cross-braced frame. */
+  /** A floating cargo crate: solid panel, thick dark frame beams,
+   * cross-brace and corner bolts — a heavy object, not an outline. */
   function drawCrate(cx, cy) {
-    const s = 17;
-    ctx.fillStyle = 'rgba(3,8,18,0.35)';
-    ctx.fillRect(cx - s + 3, cy + s - 2, s * 2, 6);
+    const s = 19;
+    ctx.fillStyle = 'rgba(3,8,18,0.4)';
+    ctx.fillRect(cx - s + 3, cy + s - 2, s * 2, 7);
     const g = ctx.createLinearGradient(cx - s, cy - s, cx + s, cy + s);
-    g.addColorStop(0, '#5d4423');
-    g.addColorStop(1, '#3a2812');
+    g.addColorStop(0, '#77572c');
+    g.addColorStop(1, '#4a3418');
     ctx.fillStyle = g;
     ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
+    // Cross-brace in a darker solid tone.
     ctx.beginPath();
-    ctx.moveTo(cx - s, cy - s);
-    ctx.lineTo(cx + s, cy + s);
-    ctx.moveTo(cx + s, cy - s);
-    ctx.lineTo(cx - s, cy + s);
-    ctx.strokeStyle = 'rgba(24,16,6,0.5)';
-    ctx.lineWidth = 2;
+    ctx.moveTo(cx - s + 4, cy - s + 4);
+    ctx.lineTo(cx + s - 4, cy + s - 4);
+    ctx.moveTo(cx + s - 4, cy - s + 4);
+    ctx.lineTo(cx - s + 4, cy + s - 4);
+    ctx.strokeStyle = 'rgba(30,20,8,0.55)';
+    ctx.lineWidth = 4;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(196,152,84,0.55)';
-    ctx.strokeRect(cx - s, cy - s, s * 2, s * 2);
+    // Thick frame beams with a lit inner edge.
+    ctx.strokeStyle = '#241708';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(cx - s + 3, cy - s + 3, s * 2 - 6, s * 2 - 6);
+    ctx.strokeStyle = 'rgba(216,172,96,0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(cx - s + 6.5, cy - s + 6.5, s * 2 - 13, s * 2 - 13);
+    // Corner bolts.
+    ctx.fillStyle = '#14100a';
+    for (const [bx, by] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      ctx.beginPath();
+      ctx.arc(cx + bx * (s - 6), cy + by * (s - 6), 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   /** A slack anchor chain arcing from the barrel to the medallion. */
@@ -663,7 +731,9 @@ export function createRenderer(canvas) {
     drawRails(G);
     drawRamp(G);
     drawLanes(r);
+    drawLaneMarkers();
     drawGoldLane(G);
+    drawChannelLights(G);
     drawDevices(G);
     for (const f of [G.flippers.left, G.flippers.right]) {
       strokeSeg(f.segment, INK.brass, 17);
@@ -730,6 +800,117 @@ export function createRenderer(canvas) {
         ctx.stroke();
       }
     }
+    // Painted centreline dashes down the lane (flat paint on the surface,
+    // like a runway centreline — the ball rolls over paint, not objects).
+    ctx.save();
+    ctx.setLineDash([26, 18]);
+    ctx.beginPath();
+    ctx.moveTo(504, 488);
+    ctx.lineTo(504, 808);
+    ctx.strokeStyle = open ? 'rgba(255,224,130,0.9)' : 'rgba(255,210,87,0.42)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Channel edge lights: solid lamp heads along BOTH edges of the gold
+   * lane, from its mouth down the diagonal exit guide — the corridor reads
+   * as a lit shipping channel, not open water. Amber when the gate is
+   * closed; bright gold with halos once it opens. */
+  function drawChannelLights(G) {
+    const open = gateIsOpen(G.rules);
+    const spots = [];
+    for (let y = 502; y <= 752; y += 62) spots.push([452, y]);
+    for (let y = 514; y <= 800; y += 62) spots.push([556, y]);
+    for (const t of [0.24, 0.5, 0.76]) {
+      spots.push([556 + (470 - 556) * t, 830 + (1046 - 830) * t]);
+    }
+    for (const [x, y] of spots) {
+      if (open) {
+        const halo = ctx.createRadialGradient(x, y, 2, x, y, 21);
+        halo.addColorStop(0, 'rgba(255,210,87,0.5)');
+        halo.addColorStop(1, 'rgba(255,210,87,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(x - 21, y - 21, 42, 42);
+      }
+      const head = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 8);
+      if (open) {
+        head.addColorStop(0, '#fff6cf');
+        head.addColorStop(1, INK.gold);
+      } else {
+        head.addColorStop(0, '#f7c873');
+        head.addColorStop(1, '#cf8c22');
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = head;
+      ctx.fill();
+      ctx.strokeStyle = '#5d4510';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  /** Channel marker posts on the rollover-lane dividers: a solid lamp head
+   * on a short filled post at each divider's head, plus a brass bead at
+   * its foot — the upper lane corridors read as marked channels. The posts
+   * sit ON the divider walls, never in a ball path or over a lane lens. */
+  function drawLaneMarkers() {
+    const dividers = [[140, 424], [232, 416], [324, 416], [416, 424]];
+    for (const [x, top] of dividers) {
+      ctx.fillStyle = '#0a1428';
+      ctx.fillRect(x - 4.5, top - 2, 9, 20);
+      ctx.strokeStyle = INK.brass;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 4.5, top - 2, 9, 20);
+      const head = ctx.createRadialGradient(x - 2, top - 7, 1, x, top - 5, 8);
+      head.addColorStop(0, '#fff3c4');
+      head.addColorStop(1, '#e8a33d');
+      ctx.beginPath();
+      ctx.arc(x, top - 5, 7, 0, Math.PI * 2);
+      ctx.fillStyle = head;
+      ctx.fill();
+      ctx.strokeStyle = '#5d4510';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, 513, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#c79c46';
+      ctx.fill();
+      ctx.strokeStyle = '#5d4510';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  /** The gate's swing made visible: a translucent swept fan between the
+   * closed and open angles, a bright rim arc at paddle-tip radius, and
+   * ghost paddles at intermediate angles — a light trail of the motion. */
+  function drawGateArc(g) {
+    const { pivot } = GATE;
+    const a0 = Math.min(GATE.closedAngle, g.angle);
+    const a1 = Math.max(GATE.closedAngle, g.angle);
+    ctx.beginPath();
+    ctx.moveTo(pivot.x, pivot.y);
+    ctx.arc(pivot.x, pivot.y, GATE.length + 6, a0, a1);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,210,87,0.12)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pivot.x, pivot.y, GATE.length + 6, a0, a1);
+    ctx.strokeStyle = 'rgba(255,210,87,0.6)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    for (const t of [0.35, 0.7]) {
+      const a = GATE.closedAngle + (g.angle - GATE.closedAngle) * t;
+      ctx.beginPath();
+      ctx.moveTo(pivot.x, pivot.y);
+      ctx.lineTo(pivot.x + GATE.length * Math.cos(a), pivot.y + GATE.length * Math.sin(a));
+      ctx.strokeStyle = 'rgba(255,210,87,0.3)';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
   }
 
   function drawGoldLane(G) {
@@ -739,21 +920,26 @@ export function createRenderer(canvas) {
     ctx.rotate(Math.PI / 2);
     text('GOLD LANE', 0, 0, 13, open ? INK.gold : INK.muted, 'center', 800);
     ctx.restore();
-    // The ferry gate as a solid brass paddle on its pivot hub.
+    // The ferry gate as a solid brass paddle on its pivot hub — drawn far
+    // wider than its collision body so the swing reads at 512 px. When
+    // open, a swept light arc and ghost paddles show the swing from the
+    // gate's SHAPE, not from the label.
     const g = G.devices.gate;
-    strokeSeg(g.segment, INK.brass, 15);
-    strokeSeg(g.segment, INK.gold, 10);
-    strokeSeg(g.segment, '#fff3c4', 4);
+    if (open) drawGateArc(g);
+    strokeSeg(g.segment, '#4a3510', 23);
+    strokeSeg(g.segment, INK.brass, 19);
+    strokeSeg(g.segment, INK.gold, 13);
+    strokeSeg(g.segment, '#fff3c4', 5);
     ctx.beginPath();
-    ctx.arc(GATE.pivot.x, GATE.pivot.y, 10, 0, Math.PI * 2);
-    ctx.fillStyle = INK.base;
+    ctx.arc(GATE.pivot.x, GATE.pivot.y, 12, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
     ctx.fill();
-    ctx.strokeStyle = INK.gold;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#8a6d1f';
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(GATE.pivot.x, GATE.pivot.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = open ? INK.cyan : INK.gold;
+    ctx.arc(GATE.pivot.x, GATE.pivot.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = open ? INK.cyan : INK.base;
     ctx.fill();
     text(open ? 'GATE OPEN' : 'FERRY GATE', GATE.pivot.x + 70, GATE.pivot.y - 16, 11,
       open ? INK.cyan : INK.muted, 'center', 700);
