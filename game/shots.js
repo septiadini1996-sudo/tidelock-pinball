@@ -9,7 +9,7 @@ import { BALL_MODE, createBall, stepBalls } from './ball.js';
 import { updateFlipper } from './flippers.js';
 import { updateDevices } from './devices.js';
 import { SCREEN } from './render.js';
-import { coverOverlay, endOverlay } from './panels.js';
+import { coverOverlay, endOverlay, ordersOverlay } from './panels.js';
 
 const STEP = 1 / 60;
 
@@ -58,7 +58,7 @@ export function stageShot(name, deps) {
   if (name === 'play') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 86400, hold: 12750, tide: 80, multiplier: 3, ballNumber: 2, serveAt: -99,
+      score: 86400, hold: 12750, tide: 80, ballNumber: 2, serveAt: -99,
       letters: { T: true, I: true, D: true, E: false },
     });
     const ball = createBall();
@@ -69,10 +69,10 @@ export function stageShot(name, deps) {
   } else if (name === 'jackpot') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 312400, hold: 48300, tide: 100, gateTimer: 14, multiplier: 4,
+      score: 312400, hold: 48300, tide: 100, gateTimer: 14,
       ballNumber: 3, serveAt: -99, multiball: true,
       letters: { T: true, I: true, D: false, E: false },
-      banner: { text: 'HARBOUR JACKPOT!', sub: '+200,000 INTO THE HOLD', until: 1e9 },
+      banner: { text: 'HARBOUR JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1e9 },
     });
     G.devices.gate.angle = GATE.openAngle;
     G.devices.gate.target = GATE.openAngle;
@@ -85,10 +85,10 @@ export function stageShot(name, deps) {
   } else if (name === 'end') {
     G.screen = SCREEN.OVER;
     Object.assign(r, {
-      score: 124503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, multiplier: 2,
+      score: 149503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, tide: 75, // FULL tide minus the 25 drain cost
       missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
       shotPoints: {
-        'HARBOUR JACKPOT': 100000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
+        'HARBOUR JACKPOT': 150000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
         'TIDE WORD': 12500, 'GOLD LANE': 12300, 'FERRY RAMP': 11000, 'SKILL SHOT': 10000,
         'PROPELLER': 8640, 'T-LANE': 5250, 'E-LANE': 5930, 'D-LANE': 5500, 'I-LANE': 4750,
         'SLINGSHOTS': 9500, 'BALL LOCK': 1000,
@@ -100,18 +100,27 @@ export function stageShot(name, deps) {
         'BALL LOCK': 2, 'HARBOUR WALL': 1,
       },
       drainLog: [
-        { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 108900, kept: 10890, drifted: 98010 },
-        { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832 },
-        { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925 },
+        { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900, kept: 15890, drifted: 143010, wordBonus: 5000, tier: 'FULL', order: 'RIDE THE STORM' },
+        { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832, wordBonus: 10000, tier: 'RISING', order: 'LOAD CARGO' },
+        { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925, wordBonus: 5000, tier: 'RISING', order: '—' },
       ],
     });
     G.overlay = endOverlay([
       { name: 'CAPT. AURELIA VOSS', score: 212400 },
-      { name: 'YOU', score: 124503, you: true },
+      { name: 'YOU', score: 149503, you: true },
       { name: 'OLD TAM', score: 98760 },
       { name: 'BRINEY JO', score: 64210 },
       { name: 'THE FERRYMAN', score: 41905 },
     ]);
+  } else if (name === 'orders') {
+    // Extra staging (not a dossier frame): the HARBOUR ORDERS choice.
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 26725, hold: 0, tide: 25, ballNumber: 2, serveAt: -99,
+      letters: { T: false, I: false, D: false, E: false },
+    });
+    G.balls = [createBall()];
+    G.overlay = ordersOverlay(2);
   } else { // cover
     G.screen = SCREEN.COVER;
     G.balls = [createBall()];

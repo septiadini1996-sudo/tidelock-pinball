@@ -34,8 +34,15 @@ export function createRules(best = 0) {
     over: false,
     tide: 0,
     tidePeak: 0,
+    ebbAcc: 0, // seconds accumulated toward the next -1 ebb tick
+    ballTierPeak: 0, // best tide tier rank reached this ball (0 SLACK, 1 RISING, 2 FULL)
+    wordBonus: 0, // end-of-ball bonus earned by T-I-D-E completions this ball
+    order: null, // HARBOUR ORDER chosen for this ball, or null on ball 1
+    cargoArmed: false, // LOAD CARGO: the next bank pays x1.5
+    ballSaveOverride: null, // LIGHT THE LAMP: ball save seconds for this ball
+    nudgeLimit: 3, // RIDE THE STORM: 2 nudges tilt this ball
+    stormRide: false, // RIDE THE STORM: a locked ball carries to the next ball
     letters: { T: false, I: false, D: false, E: false },
-    multiplier: 1,
     gateTimer: 0,
     multiball: false,
     lockCount: 0,
@@ -60,10 +67,30 @@ function fmt(n) {
   return Math.round(n).toLocaleString('en-US');
 }
 
-function addPoints(state, source, n) {
+/** The tide's shot-value multiplier: SLACK 0-39 x1, RISING 40-99 x2, FULL 100 x3. */
+export function tideMult(state) {
+  if (state.gateTimer > 0 || state.tide >= 100) return 3;
+  if (state.tide >= 40) return 2;
+  return 1;
+}
+
+/** Tiered tide state for the HUD dot and the BONUS field: label + colour + xN. */
+export function tideTier(state) {
+  if (state.gateTimer > 0 || state.tide >= 100) return { label: 'FULL', color: '#37e0ff', mult: 3 };
+  if (state.tide >= 40) return { label: 'RISING', color: '#ffd257', mult: 2 };
+  return { label: 'SLACK', color: '#8fa3c8', mult: 1 };
+}
+
+/** Base shot values are multiplied by the tide tier at the moment of the shot. */
+function addPoints(state, source, base) {
+  const n = base * tideMult(state);
   state.hold += n;
   state.shotPoints[source] = (state.shotPoints[source] || 0) + n;
   state.shotCounts[source] = (state.shotCounts[source] || 0) + 1;
+}
+
+function noteTier(state) {
+  state.ballTierPeak = Math.max(state.ballTierPeak, tideMult(state) - 1);
 }
 
 function showBanner(state, text, sub, seconds = 2.2) {
@@ -78,6 +105,7 @@ function raiseTide(state, amount) {
   if (state.gateTimer > 0) return; // already full while the gate is open
   state.tide = Math.min(100, state.tide + amount);
   state.tidePeak = Math.max(state.tidePeak, state.tide);
+  noteTier(state);
   if (state.tide >= 100) {
     state.gateTimer = GATE_WINDOW;
     showBanner(state, 'FULL TIDE!', 'THE FERRY GATE IS OPEN — SHOOT THE GOLD LANE', 2.6);
@@ -86,25 +114,40 @@ function raiseTide(state, amount) {
 
 /** Bank the whole hold into the safe score. Returns the banked amount. */
 export function bankHold(state) {
-  const banked = state.hold;
+  const banked = state.cargoArmed ? Math.round(state.hold * 1.5) : state.hold;
+  state.cargoArmed = false; // LOAD CARGO pays on the next bank only
   state.score += banked;
   state.ballBanked += banked;
   state.hold = 0;
   return banked;
 }
 
-/** Settle the hold at a drain: 10% is kept, the rest drifts. Logs the ball. */
+/** Settle the hold at a drain: the TIDE WORD bonus is paid, 10% of the hold
+ * is kept, the rest drifts, and the tide itself costs 25. Logs the ball. */
 export function settleDrain(state, where) {
   const kept = Math.round(state.hold * DRAIN_KEEP);
   const drifted = state.hold - kept;
-  state.score += kept;
+  const wordBonus = state.wordBonus;
+  state.score += kept + wordBonus;
   const entry = {
-    ball: state.ballNumber, where, banked: state.ballBanked, hold: state.hold, kept, drifted,
+    ball: state.ballNumber, where, banked: state.ballBanked, hold: state.hold,
+    kept, drifted, wordBonus,
+    tier: ['SLACK', 'RISING', 'FULL'][state.ballTierPeak],
+    order: state.order ?? '—',
   };
   state.drainLog.unshift(entry);
   state.hold = 0;
   state.ballBanked = 0;
+  state.wordBonus = 0;
   state.multiball = false;
+  state.tide = Math.max(0, state.tide - 25);
+  state.ballTierPeak = tideMult(state) - 1;
+  // Per-ball order effects expire with the ball.
+  state.cargoArmed = false;
+  state.ballSaveOverride = null;
+  state.nudgeLimit = 3;
+  state.stormRide = false;
+  state.order = null;
   return entry;
 }
 
@@ -116,8 +159,20 @@ export function updateRules(state, dt) {
       state.gateTimer = 0;
       state.tide = 55; // the tide falls once the ferry has gone
     }
+  } else if (state.tide > 0) {
+    // The tide ebbs while the gate is shut: -1 per 3 seconds of play.
+    state.ebbAcc += dt;
+    while (state.ebbAcc >= 3) {
+      state.ebbAcc -= 3;
+      state.tide = Math.max(0, state.tide - 1);
+    }
   }
   if (state.banner && state.now > state.banner.until) state.banner = null;
+}
+
+/** Effective ball-save seconds for the current ball (LIGHT THE LAMP: 14). */
+export function ballSaveFor(state) {
+  return state.ballSaveOverride ?? BALL_SAVE;
 }
 
 export function onServe(state) {
@@ -133,24 +188,16 @@ export function onLaunch(state, charge) {
   state.launchAt = state.now;
 }
 
-/** Third hard nudge inside 4 s is a TILT: the ball is lost, flippers dead. */
+/** A TILT is the Nth hard nudge inside 4 s (3, or 2 on RIDE THE STORM). */
 export function onNudge(state) {
   state.nudgeTimes = state.nudgeTimes.filter((t) => state.now - t < 4);
   state.nudgeTimes.push(state.now);
-  if (state.nudgeTimes.length >= 3) {
+  if (state.nudgeTimes.length >= state.nudgeLimit) {
     state.tilted = true;
     showBanner(state, 'TILT!', 'THE TABLE GOES DARK — BALL LOST', 2);
     return true;
   }
   return false;
-}
-
-/** Tiered tide state for the HUD dot: label + colour. */
-export function tideTier(state) {
-  if (state.gateTimer > 0) return { label: 'FULL TIDE', color: '#37e0ff' };
-  if (state.tide >= 70) return { label: 'HIGH WATER', color: '#ffb340' };
-  if (state.tide >= 35) return { label: 'RISING', color: '#ffd257' };
-  return { label: 'LOW WATER', color: '#8fa3c8' };
 }
 
 /** The cyan NOW line: the single most urgent true fact about the table. */
@@ -159,8 +206,9 @@ export function statusLine(state) {
   if (state.tilted) return 'TILT — TABLE DARK, BALL LOST';
   if (state.gateTimer > 0) return `FERRY GATE OPEN ${Math.ceil(state.gateTimer)}s — GOLD LANE LIT`;
   if (state.multiball) return 'STORM MULTIBALL — TWO BALLS LIVE';
-  if (state.now - state.serveAt < BALL_SAVE && state.ballNumber > 0) {
-    return `BALL SAVE ${Math.ceil(BALL_SAVE - (state.now - state.serveAt))}s`;
+  const save = ballSaveFor(state);
+  if (state.now - state.serveAt < save && state.ballNumber > 0) {
+    return `BALL SAVE ${Math.ceil(save - (state.now - state.serveAt))}s`;
   }
   if (state.lockCount === 1) return 'ONE BALL LOCKED — ONE MORE FOR STORM MULTIBALL';
   if (state.hold > 0) return `HOLD AT RISK — FERRY RAMP BANKS ${fmt(state.hold)}`;
@@ -170,12 +218,14 @@ export function statusLine(state) {
 /** The live arithmetic chip: what the lit shot pays, from current state. */
 export function formulaLine(state) {
   if (state.gateTimer > 0) {
-    return `GOLD LANE ${fmt(POINTS.jackpot)} × MULTIPLIER x${state.multiplier} = ${fmt(POINTS.jackpot * state.multiplier)} · INTO THE HOLD`;
+    const pay = POINTS.jackpot * tideMult(state);
+    return `GOLD LANE ${fmt(POINTS.jackpot)} × TIDE FULL x${tideMult(state)} = ${fmt(pay)} · INTO THE HOLD`;
   }
   if (state.hold > 0) {
     return `FERRY RAMP BANKS ${fmt(state.hold)} → SCORE · A DRAIN KEEPS ONLY ${fmt(state.hold * DRAIN_KEEP)}`;
   }
-  return `BUOY ${fmt(POINTS.bumper)} · LANE ${fmt(POINTS.laneNew)} · SPINNER ${fmt(POINTS.spinnerPass)} → RAISE THE TIDE`;
+  const t = tideTier(state);
+  return `SHOTS PAY BASE × TIDE TIER — NOW ${t.label} x${t.mult} · BUOY ${fmt(POINTS.bumper * t.mult)}`;
 }
 
 const LANE_LETTER = { laneT: 'T', laneI: 'I', laneD: 'D', laneE: 'E' };
@@ -224,10 +274,10 @@ function applySensor(state, ev, actions) {
       if (Object.values(state.letters).every(Boolean)) {
         state.letters = { T: false, I: false, D: false, E: false };
         addPoints(state, 'TIDE WORD', POINTS.tideWord);
-        state.multiplier = Math.min(5, state.multiplier + 1);
+        state.wordBonus += 5000; // a TIDE completion banks a fixed end-of-ball bonus
         state.missions.tideWords += 1;
         raiseTide(state, 25);
-        showBanner(state, 'TIDE COMPLETE!', `MULTIPLIER x${state.multiplier}`, 2);
+        showBanner(state, 'TIDE COMPLETE!', '+5,000 END-OF-BALL BONUS', 2);
       }
     } else {
       addPoints(state, LANE_NAME[ev.id], POINTS.laneLit);
@@ -244,7 +294,7 @@ function applySensor(state, ev, actions) {
       break;
     case 'goldLane':
       if (gateIsOpen(state)) {
-        const pay = POINTS.jackpot * state.multiplier;
+        const pay = POINTS.jackpot * tideMult(state); // FULL tide pays x3
         addPoints(state, 'HARBOUR JACKPOT', pay);
         state.missions.jackpots += 1;
         state.gateTimer = 0;

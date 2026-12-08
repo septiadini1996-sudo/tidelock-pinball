@@ -17,6 +17,7 @@ export function createDevices() {
     plunger: { charge: 0, charging: false },
     bumperFlash: { bumperA: 0, bumperB: 0, bumperC: 0 },
     kickbackArmed: true,
+    kickbackUses: 1, // LIGHT THE LAMP grants a second save this ball
     shake: 0, // nudge/tilt table shake, decays; renderer offsets by it
   };
   updateGate(devices.gate, 0); // build the segment so frame 1 can draw it

@@ -6,10 +6,14 @@ export const ACTION_CONFIRM = 1;
 export const ACTION_NUDGE_L = 2;
 export const ACTION_NUDGE_R = 4;
 export const ACTION_PAUSE = 8;
+export const ACTION_ORDER_1 = 16;
+export const ACTION_ORDER_2 = 32;
+export const ACTION_ORDER_3 = 64;
 
 export function createInput(canvas, onFirstGesture) {
   const held = { left: false, right: false, plunger: false };
   let actions = 0;
+  let lastTap = null; // last pointer-down position in canvas (720x1280) coords
   const pointers = new Map(); // pointerId -> 'left' | 'right' | 'plunger'
 
   function gesture() {
@@ -31,7 +35,12 @@ export function createInput(canvas, onFirstGesture) {
 
   canvas.addEventListener('pointerdown', (e) => {
     gesture();
-    const z = zone(e.clientX, e.clientY, canvas.getBoundingClientRect());
+    const rect = canvas.getBoundingClientRect();
+    lastTap = {
+      x: ((e.clientX - rect.left) / rect.width) * 720,
+      y: ((e.clientY - rect.top) / rect.height) * 1280,
+    };
+    const z = zone(e.clientX, e.clientY, rect);
     pointers.set(e.pointerId, z);
     actions |= ACTION_CONFIRM; // a tap also confirms menus
     applyPointers();
@@ -61,6 +70,9 @@ export function createInput(canvas, onFirstGesture) {
       e.preventDefault();
     } else if (e.code === 'KeyZ') actions |= ACTION_NUDGE_L;
     else if (e.code === 'KeyM') actions |= ACTION_NUDGE_R;
+    else if (e.code === 'Digit1') actions |= ACTION_ORDER_1;
+    else if (e.code === 'Digit2') actions |= ACTION_ORDER_2;
+    else if (e.code === 'Digit3') actions |= ACTION_ORDER_3;
     else if (e.code === 'Enter') actions |= ACTION_CONFIRM;
     else if (e.code === 'KeyP' || e.code === 'Escape') actions |= ACTION_PAUSE;
   });
@@ -79,5 +91,6 @@ export function createInput(canvas, onFirstGesture) {
       actions = 0;
       return a;
     },
+    get lastTap() { return lastTap; },
   };
 }

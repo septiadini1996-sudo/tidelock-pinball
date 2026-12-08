@@ -5,7 +5,7 @@
 // drain panel / end ledger from panels.js), and the quantified footer.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
-import { formulaLine, gateIsOpen, statusLine, tideTier } from './rules.js';
+import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
 
 export const VIEW = { width: 720, height: 1280, hud: 56, footer: 50 };
 export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
@@ -49,7 +49,7 @@ export function createRenderer(canvas) {
     ctx.fill();
     text(tier.label, 364, y, 11, tier.color, 'left', 700);
     text(`HOLD ${fmt(r.hold)}`, 470, y, 13.5, r.hold > 0 ? INK.amber : INK.muted, 'left', 700);
-    text(`x${r.multiplier}`, 600, y, 13, INK.cream);
+    text(`TIER x${tideMult(r)}`, 576, y, 12.5, INK.cream, 'left', 700);
     text(`HI ${fmt(Math.max(r.best, r.score))}`, 708, y, 11, INK.muted, 'right');
   }
 

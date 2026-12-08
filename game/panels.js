@@ -44,7 +44,7 @@ export function coverOverlay(eng) {
     const cards = [
       ['TIDE GAUGE', 'EVERY HIT RAISES', 'THE WATER'],
       ['FERRY GATE', 'FULL TIDE SWINGS IT', 'OPEN FOR 20s'],
-      ['GOLD LANE', 'JACKPOT 50,000 ×', 'MULTIPLIER'],
+      ['GOLD LANE', 'JACKPOT 50,000 ×', 'TIDE TIER (x3)'],
     ];
     cards.forEach((c, i) => {
       const x = 80 + i * 192;
@@ -71,19 +71,59 @@ export function coverOverlay(eng) {
     text('INPUT READ EVERY STEP (16.7 MS) · SEED REPLAY DETERMINISTIC', 360, 818, 14, INK.cream, 'center', 700);
     text('TAP OR PRESS SPACE TO START', 360, 906, 19, INK.cyan, 'center', 800);
     text('ARROWS — FLIPPERS · DOWN — PLUNGER · Z/M — NUDGE · 3 BALLS', 360, 944, 13, INK.muted, 'center');
-    text('COMPLETE T-I-D-E TO RAISE THE MULTIPLIER', 360, 972, 13, INK.muted, 'center');
+    text('COMPLETE T-I-D-E FOR +5,000 END-OF-BALL BONUS', 360, 972, 13, INK.muted, 'center');
   };
 }
 
-/** End-of-ball settlement: what was banked, kept, and lost — exact numbers. */
+/** HARBOUR ORDERS rows: tap/keyboard hit zones in canvas coords. */
+export const ORDERS_ROWS = [
+  { n: 1, y0: 490, y1: 586 },
+  { n: 2, y0: 598, y1: 694 },
+  { n: 3, y0: 706, y1: 802 },
+];
+
+/** Between-ball strategic choice, shown at the start of balls 2 and 3. */
+export function ordersOverlay(ballNumber) {
+  return (ctx, text) => {
+    ctx.fillStyle = 'rgba(13,21,38,0.55)';
+    ctx.fillRect(0, 56, 720, 1174);
+    panelBox(ctx, 80, 400, 560, 460);
+    text(`HARBOUR ORDERS — BALL ${ballNumber}`, 360, 446, 22, INK.gold, 'center', 800);
+    text('ONE ORDER. THE HARBOUR REMEMBERS IT.', 360, 472, 12, INK.muted, 'center', 700);
+    const rows = [
+      ['1', 'LOAD CARGO', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT TIDE 25'],
+      ['2', 'LIGHT THE LAMP', 'BALL SAVE 8s → 14s', 'HARBOUR WALL SAVES TWICE'],
+      ['3', 'RIDE THE STORM', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
+    ];
+    rows.forEach((row, i) => {
+      const r = ORDERS_ROWS[i];
+      ctx.fillStyle = '#131e36';
+      ctx.fillRect(104, r.y0, 512, r.y1 - r.y0);
+      ctx.strokeStyle = INK.gold;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(104, r.y0, 512, r.y1 - r.y0);
+      text(row[0], 140, (r.y0 + r.y1) / 2, 30, INK.gold, 'center', 800);
+      text(row[1], 176, r.y0 + 30, 18, INK.gold, 'left', 800);
+      text(row[2], 176, r.y0 + 60, 13, INK.cream, 'left', 700);
+      text(row[3], 176, r.y0 + 80, 13, INK.muted, 'left', 600);
+    });
+    text('PRESS 1 · 2 · 3 OR TAP YOUR ORDER', 360, 834, 15, INK.cyan, 'center', 800);
+  };
+}
+
+/** End-of-ball settlement: banked, word bonus, kept, drifted, tier, order. */
 export function drainOverlay(entry, isLast) {
   return (ctx, text) => {
-    panelBox(ctx, 110, 470, 500, 240);
-    text(`BALL ${entry.ball} — ${entry.where}`, 360, 516, 22, INK.gold, 'center', 800);
-    text(`BANKED BY FERRY RAMP   ${fmt(entry.banked)}`, 360, 566, 16, INK.cream, 'center', 700);
+    panelBox(ctx, 110, 440, 500, 300);
+    text(`BALL ${entry.ball} — ${entry.where}`, 360, 486, 22, INK.gold, 'center', 800);
+    text(`BANKED BY FERRY RAMP   ${fmt(entry.banked)}`, 360, 536, 16, INK.cream, 'center', 700);
+    if (entry.wordBonus > 0) {
+      text(`TIDE WORD BONUS   +${fmt(entry.wordBonus)}`, 360, 566, 16, INK.cream, 'center', 700);
+    }
     text(`KEPT FROM HOLD (10%)   ${fmt(entry.kept)}`, 360, 596, 16, INK.cream, 'center', 700);
     text(`DRIFTED AWAY   ${fmt(entry.drifted)}`, 360, 626, 16, INK.red, 'center', 700);
-    text(isLast ? 'THE LAST FERRY HAS SAILED' : 'NEXT BALL AT THE PLUNGER', 360, 672, 13, INK.cyan, 'center', 700);
+    text(`TIER ${entry.tier} · ORDER ${entry.order}`, 360, 664, 13, INK.muted, 'center', 700);
+    text(isLast ? 'THE LAST FERRY HAS SAILED' : 'CHOOSE YOUR NEXT ORDER', 360, 702, 13, INK.cyan, 'center', 700);
   };
 }
 
@@ -115,8 +155,9 @@ export function endOverlay(board) {
     text('EVERY DRAIN — NEWEST FIRST', 64, 492, 14, INK.gold, 'left', 800);
     r.drainLog.slice(0, 3).forEach((d, i) => {
       const y = 524 + i * 26;
-      text(`BALL ${d.ball} · ${d.where} · BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}`,
-        64, y, 12.5, i === 0 ? INK.cream : INK.muted, 'left', 600);
+      const wb = d.wordBonus > 0 ? ` · WORD +${fmt(d.wordBonus)}` : '';
+      text(`BALL ${d.ball} · ${d.order} · ${d.tier} · BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}${wb}`,
+        64, y, 11.5, i === 0 ? INK.cream : INK.muted, 'left', 600);
     });
     // Local top 5 harbourmasters, player placed.
     text('TOP 5 HARBOURMASTERS', 64, 622, 14, INK.gold, 'left', 800);

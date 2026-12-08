@@ -9,12 +9,15 @@ import { createFlippers, flipperStrokeMs, updateFlipper } from './flippers.js';
 import { createDevices, plungerPower, updateDevices } from './devices.js';
 import { PHYSICS_HZ } from './physics.js';
 import {
-  BALL_SAVE, applyEvent, createRules, gateIsOpen, onLaunch, onNudge, onServe,
+  applyEvent, ballSaveFor, createRules, gateIsOpen, onLaunch, onNudge, onServe,
   settleDrain, updateRules,
 } from './rules.js';
-import { createInput, ACTION_CONFIRM, ACTION_NUDGE_L, ACTION_NUDGE_R, ACTION_PAUSE } from './input.js';
+import {
+  createInput, ACTION_CONFIRM, ACTION_NUDGE_L, ACTION_NUDGE_R, ACTION_PAUSE,
+  ACTION_ORDER_1, ACTION_ORDER_2, ACTION_ORDER_3,
+} from './input.js';
 import { createRenderer, SCREEN } from './render.js';
-import { coverOverlay, drainOverlay, endOverlay } from './panels.js';
+import { coverOverlay, drainOverlay, endOverlay, ordersOverlay, ORDERS_ROWS } from './panels.js';
 import { attract, stageShot } from './shots.js';
 import { createSfx } from './sfx.js';
 
@@ -59,6 +62,8 @@ function makeWorld(best) {
     overlay: null,
     overlayUntil: -1,
     pendingServe: false,
+    pendingOrders: false,
+    ordersPending: false,
     paused: false,
   };
 }
@@ -123,6 +128,10 @@ function handleDrain(ball) {
   sfx.drain();
   if (G.balls.some((b) => b.mode !== BALL_MODE.LOCKED)) return; // multiball goes on
   const locked = G.balls.find((b) => b.mode === BALL_MODE.LOCKED);
+  if (locked && r.stormRide) { // RIDE THE STORM: the lock carries to the next ball
+    serve();
+    return;
+  }
   if (locked) { // the locked ball returns to the plunger instead of ending
     locked.mode = BALL_MODE.PLUNGE;
     locked.x = 672; locked.y = 1108; locked.vx = 0; locked.vy = 0; locked.trail = [];
@@ -130,7 +139,7 @@ function handleDrain(ball) {
     onServe(r);
     return;
   }
-  if (!r.saveUsed && r.now - r.serveAt < BALL_SAVE && !r.tilted) {
+  if (!r.saveUsed && r.now - r.serveAt < ballSaveFor(r) && !r.tilted) {
     r.saveUsed = true;
     r.banner = { text: 'BALL SAVED', sub: 'BACK TO THE PLUNGER', until: r.now + 1.6 };
     serve();
@@ -140,8 +149,9 @@ function handleDrain(ball) {
   if (r.ballNumber >= r.ballsTotal) { gameOver(); return; }
   r.ballNumber += 1;
   G.overlay = drainOverlay(entry, false);
-  G.overlayUntil = r.now + 2.4;
+  G.overlayUntil = r.now + 1.2;
   G.pendingServe = true;
+  G.pendingOrders = true; // the orders panel replaces the drain panel shortly
 }
 
 function runActions(actions, ev) {
@@ -162,11 +172,15 @@ function runActions(actions, ev) {
     } else if (a.action === 'kickback') {
       if (G.devices.kickbackArmed) {
         a.ball.x = 76; a.ball.vx = 150; a.ball.vy = -1240;
-        G.devices.kickbackArmed = false;
+        G.devices.kickbackUses -= 1;
+        if (G.devices.kickbackUses <= 0) G.devices.kickbackArmed = false;
         G.rules.spinsSinceKick = 0;
         sfx.plunger();
       }
-    } else if (a.action === 'armKickback') G.devices.kickbackArmed = true;
+    } else if (a.action === 'armKickback') {
+      G.devices.kickbackArmed = true;
+      G.devices.kickbackUses = Math.max(G.devices.kickbackUses, 1);
+    }
   }
   void ev;
 }
@@ -177,7 +191,11 @@ function step(dt, input) {
   if (G.overlay && G.overlayUntil > 0 && r.now > G.overlayUntil) {
     G.overlay = null;
     G.overlayUntil = -1;
-    if (G.pendingServe) serve();
+    if (G.pendingOrders) { // the drain panel gives way to the orders panel
+      G.pendingOrders = false;
+      G.ordersPending = true;
+      G.overlay = ordersOverlay(r.ballNumber);
+    } else if (G.pendingServe) serve();
   }
   G.devices.gate.target = gateIsOpen(r) ? GATE.openAngle : GATE.closedAngle;
   const live = G.screen === SCREEN.PLAY && !G.paused;
@@ -224,8 +242,39 @@ function step(dt, input) {
   }
 }
 
+/** Apply the chosen HARBOUR ORDER, then serve the next ball. */
+function pickOrder(n) {
+  const r = G.rules;
+  if (n === 1) { r.order = 'LOAD CARGO'; r.cargoArmed = true; r.tide = 25; }
+  else if (n === 2) {
+    r.order = 'LIGHT THE LAMP';
+    r.ballSaveOverride = 14;
+    G.devices.kickbackUses = 2;
+    G.devices.kickbackArmed = true;
+  } else {
+    r.order = 'RIDE THE STORM';
+    r.nudgeLimit = 2;
+    r.stormRide = true;
+  }
+  G.ordersPending = false;
+  G.overlay = null;
+  serve();
+}
+
 function handleActions(input) {
   const a = input.takeActions();
+  if (G.ordersPending) { // the game waits: keys 1/2/3 or a tap on a row
+    let pick = 0;
+    if (a & ACTION_ORDER_1) pick = 1;
+    else if (a & ACTION_ORDER_2) pick = 2;
+    else if (a & ACTION_ORDER_3) pick = 3;
+    else if (a & ACTION_CONFIRM && input.lastTap) {
+      const row = ORDERS_ROWS.find((row) => input.lastTap.y >= row.y0 && input.lastTap.y <= row.y1);
+      if (row) pick = row.n;
+    }
+    if (pick) pickOrder(pick);
+    return;
+  }
   if (a & ACTION_PAUSE && G.screen === SCREEN.PLAY) G.paused = !G.paused;
   if (a & ACTION_CONFIRM) {
     if (G.screen === SCREEN.COVER) startGame();
@@ -261,7 +310,7 @@ function runGame() {
     handleActions(input);
     while (accumulator >= STEP) {
       if (G.screen === SCREEN.COVER) attract(G, STEP);
-      else if (G.screen === SCREEN.PLAY) step(STEP, input);
+      else if (G.screen === SCREEN.PLAY && !G.ordersPending) step(STEP, input);
       accumulator -= STEP;
     }
     renderer.draw(G);

@@ -8,7 +8,7 @@ import { BALL_MODE, createBall, stepBalls } from './game/ball.js';
 import { createFlippers, flipperStrokeMs, updateFlipper } from './game/flippers.js';
 import { createDevices, updateDevices } from './game/devices.js';
 import {
-  applyEvent, createRules, gateIsOpen, onServe, settleDrain, updateRules,
+  applyEvent, bankHold, createRules, gateIsOpen, onNudge, onServe, settleDrain, updateRules,
 } from './game/rules.js';
 
 const STEP = 1 / 60;
@@ -163,6 +163,72 @@ function stepWorld(W, dt) {
       .map((v) => (typeof v === 'number' ? v.toFixed(6) : v)).join('|');
   };
   check('scripted 60 s game replays identically', run() === run());
+}
+
+// 8. Tide tier multiplier: SLACK x1, RISING x2, FULL x3 on the same base shot.
+{
+  const r = createRules(0);
+  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  const slack = r.hold;
+  r.tide = 50; r.ebbAcc = 0;
+  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  const rising = r.hold - slack;
+  r.tide = 100; r.gateTimer = 10;
+  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  const full = r.hold - slack - rising;
+  check(`tide tiers multiply a 100-point bumper (x1=${slack} x2=${rising} x3=${full})`,
+    slack === 100 && rising === 200 && full === 300);
+}
+
+// 9. The tide ebbs -1 per 3 s of play, never while the gate is open.
+{
+  const r = createRules(0);
+  r.tide = 50;
+  updateRules(r, 3.2);
+  updateRules(r, 2.8);
+  check('tide ebbs 2 points over 6 s of play', r.tide === 48);
+  r.tide = 100; r.gateTimer = 10;
+  updateRules(r, 10);
+  check('no ebb while the gate is open (tide falls to 55 at close)', r.tide === 55 && r.gateTimer === 0);
+}
+
+// 10. Drain costs 25 tide and pays the TIDE WORD bonus on top of the 10% keep.
+{
+  const r = createRules(0);
+  r.tide = 60; r.wordBonus = 5000; r.hold = 1000;
+  const entry = settleDrain(r, 'CENTRE DRAIN');
+  check('drain pays word bonus + 10% keep and costs 25 tide',
+    entry.kept === 100 && entry.drifted === 900 && entry.wordBonus === 5000
+    && r.score === 5100 && r.tide === 35);
+}
+
+// 11. LOAD CARGO: the next bank pays x1.5, then the bonus is spent.
+{
+  const r = createRules(0);
+  r.hold = 1000; r.cargoArmed = true;
+  check('cargo bank pays x1.5 and disarms', bankHold(r) === 1500 && r.score === 1500 && !r.cargoArmed);
+  r.hold = 1000;
+  check('the following bank pays full value', bankHold(r) === 1000);
+}
+
+// 12. TILT limits: 3 nudges by default, 2 on RIDE THE STORM.
+{
+  const r = createRules(0);
+  check('default tilt takes 3 nudges', !onNudge(r) && !onNudge(r) && onNudge(r));
+  const s = createRules(0);
+  s.nudgeLimit = 2;
+  check('RIDE THE STORM tilts at 2 nudges', !onNudge(s) && onNudge(s));
+}
+
+// 13. A TIDE completion banks a 5,000 end-of-ball bonus (not a multiplier).
+{
+  const r = createRules(0);
+  r.letters = { T: true, I: true, D: true, E: false };
+  applyEvent(r, { type: 'sensor', id: 'laneE', ball: createBall() }, []);
+  check('TIDE completion earns +5,000 word bonus and resets the letters',
+    r.wordBonus === 5000 && !Object.values(r.letters).some(Boolean));
+  const entry = settleDrain(r, 'CENTRE DRAIN');
+  check('word bonus is paid at the drain', entry.wordBonus === 5000 && r.score >= 5000);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
