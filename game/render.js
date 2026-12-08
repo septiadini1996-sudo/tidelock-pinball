@@ -4,11 +4,13 @@
 // formula chip and banner on play frames, an optional overlay (cover menu /
 // drain panel / end ledger from panels.js), and the quantified footer.
 //
-// The table itself is painted in layers: a deep-water surface (wave pattern
-// over navy), a harbour backdrop across the top arch (city silhouette with
-// lit windows, a lighthouse with a soft beam, a ferry at the horizon), the
-// rising tide as a translucent water fill on the lower playfield (warm gold
-// at FULL tide), wooden rails, solid lamp-glow devices, and a glossy ball.
+// The table itself is painted in layers: a deep-water surface (two wave
+// patterns over navy), a harbour backdrop across the top arch (filled night
+// sky, tall city silhouette with lit windows, a crane, a lighthouse with a
+// lit beam, a ferry at the horizon), the rising tide as a translucent water
+// fill on the lower playfield (warm gold at FULL tide), engraved playfield
+// art and cargo dressing in the quiet zones, wooden rails, solid lamp-glow
+// devices with shaded volume, and a glossy ball.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -28,10 +30,17 @@ export const INK = {
 
 const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 
-/** City blocks along the horizon: [x, width, height], baseline y = 336. */
+/** City blocks along the horizon: [x, width, height], baseline y = 336.
+ * Tall enough that the skyline fills the arch; the right side stops at
+ * x = 438 so the ferry rides on open water, clear of the city mass. */
 const BUILDINGS = [
-  [30, 44, 58], [142, 62, 48], [210, 44, 96], [260, 70, 58],
-  [336, 48, 78], [384, 54, 44], [620, 44, 72], [668, 30, 52],
+  [30, 44, 92], [142, 62, 78], [210, 44, 150], [260, 70, 94],
+  [336, 48, 122], [384, 54, 70], [676, 26, 84],
+];
+
+/** A nearer, darker waterfront row (warehouses) on the same baseline. */
+const WATERFRONT = [
+  [96, 70, 30], [238, 88, 26], [330, 64, 34], [30, 52, 22],
 ];
 
 export function fmt(n) {
@@ -44,8 +53,8 @@ function makeWaterPattern(ctx) {
   tile.width = 72;
   tile.height = 72;
   const t = tile.getContext('2d');
-  t.strokeStyle = 'rgba(96,166,198,0.08)';
-  t.lineWidth = 2;
+  t.strokeStyle = 'rgba(96,166,198,0.15)';
+  t.lineWidth = 2.25;
   for (const [rowY, off] of [[22, 0], [58, 36]]) {
     for (let cx = off - 36; cx < 108; cx += 36) {
       t.beginPath();
@@ -53,7 +62,7 @@ function makeWaterPattern(ctx) {
       t.stroke();
     }
   }
-  t.fillStyle = 'rgba(140,195,230,0.055)';
+  t.fillStyle = 'rgba(140,195,230,0.09)';
   for (const [dx, dy] of [[10, 8], [46, 30], [24, 52], [62, 66]]) {
     t.beginPath();
     t.arc(dx, dy, 1.6, 0, Math.PI * 2);
@@ -62,9 +71,35 @@ function makeWaterPattern(ctx) {
   return ctx.createPattern(tile, 'repeat');
 }
 
+/** A second, larger water layer: broad scalloped crests and foam flecks,
+ * coarse enough that the surface still reads as texture at 512 px. */
+function makeFoamPattern(ctx) {
+  const tile = document.createElement('canvas');
+  tile.width = 156;
+  tile.height = 156;
+  const t = tile.getContext('2d');
+  t.strokeStyle = 'rgba(150,200,235,0.10)';
+  t.lineWidth = 3;
+  for (const [rowY, off] of [[44, 0], [120, 52]]) {
+    for (let cx = off - 52; cx < 208; cx += 52) {
+      t.beginPath();
+      t.arc(cx, rowY, 26, 0.15 * Math.PI, 0.85 * Math.PI);
+      t.stroke();
+    }
+  }
+  t.fillStyle = 'rgba(190,220,245,0.13)';
+  for (const [dx, dy, dr] of [[26, 18, 2.4], [96, 30, 1.8], [132, 74, 2.6], [58, 96, 1.8], [18, 138, 2.2], [118, 142, 1.7]]) {
+    t.beginPath();
+    t.arc(dx, dy, dr, 0, Math.PI * 2);
+    t.fill();
+  }
+  return ctx.createPattern(tile, 'repeat');
+}
+
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const waterPattern = makeWaterPattern(ctx);
+  const foamPattern = makeFoamPattern(ctx);
 
   function text(str, x, y, size, color, align = 'left', weight = 600) {
     ctx.font = `${weight} ${size}px ${FONT}`;
@@ -122,47 +157,83 @@ export function createRenderer(canvas) {
     ctx.stroke();
   }
 
-  /** Playfield base: navy filled with the repeating deep-water pattern. */
+  /** Playfield base: navy filled with two repeating water layers — fine
+   * scallops plus a coarser foam pattern that survives the 512 px shrink. */
   function drawSurface() {
     ctx.fillStyle = INK.deep;
     ctx.fillRect(0, 0, TABLE.width, TABLE.height);
     ctx.fillStyle = waterPattern;
     ctx.fillRect(0, 0, TABLE.width, TABLE.height);
+    ctx.fillStyle = foamPattern;
+    ctx.fillRect(0, 0, TABLE.width, TABLE.height);
   }
 
-  /** Harbour backdrop across the top arch: sky, stars, moon, the city
-   * silhouette with lit windows, a lighthouse and its beam, a ferry. */
+  /** Harbour backdrop across the top arch: a filled night sky (dense stars,
+   * moonlit cloud wisps, horizon haze), the tall city silhouette with lit
+   * windows, a harbour crane, a lighthouse with a lit beam, and a ferry
+   * riding clear of the city on open water. */
   function drawBackdrop() {
     const sky = ctx.createLinearGradient(0, 0, 0, 336);
     sky.addColorStop(0, '#0a1322');
-    sky.addColorStop(0.75, '#16283f');
+    sky.addColorStop(0.6, '#152a46');
     sky.addColorStop(1, INK.sky);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, TABLE.width, 336);
-    // Stars (fixed arithmetic scatter, deterministic).
+    drawClouds();
+    // Stars (fixed arithmetic scatter, deterministic) — dense enough that
+    // the upper sky still reads as a night sky once shrunk to 512 px.
     ctx.fillStyle = INK.cream;
-    for (let i = 0; i < 42; i += 1) {
+    for (let i = 0; i < 130; i += 1) {
       const sx = ((i * 167) % 690) + 12;
-      const sy = ((i * 89) % 175) + 8;
-      if (sx > 76 && sx < 128 && sy > 130) continue; // keep the lighthouse clear
-      if (Math.hypot(sx - 632, sy - 50) < 34) continue; // keep the moon clear
-      ctx.globalAlpha = 0.16 + (i % 3) * 0.14;
-      ctx.fillRect(sx, sy, 2, 2);
+      const sy = ((i * 89) % 205) + 8;
+      if (sx > 58 && sx < 168 && sy > 96) continue; // keep the lighthouse clear
+      if (Math.hypot(sx - 632, sy - 50) < 40) continue; // keep the moon clear
+      ctx.globalAlpha = 0.14 + (i % 4) * 0.11;
+      const s = i % 9 === 0 ? 2.6 : 1.8;
+      ctx.fillRect(sx, sy, s, s);
     }
     ctx.globalAlpha = 1;
     // Moon with a soft halo.
-    const halo = ctx.createRadialGradient(632, 50, 6, 632, 50, 36);
-    halo.addColorStop(0, 'rgba(245,234,210,0.35)');
+    const halo = ctx.createRadialGradient(632, 50, 6, 632, 50, 52);
+    halo.addColorStop(0, 'rgba(245,234,210,0.32)');
     halo.addColorStop(1, 'rgba(245,234,210,0)');
     ctx.fillStyle = halo;
-    ctx.fillRect(596, 14, 72, 72);
+    ctx.fillRect(580, 0, 104, 102);
     ctx.beginPath();
     ctx.arc(632, 50, 15, 0, Math.PI * 2);
     ctx.fillStyle = INK.cream;
     ctx.fill();
+    // Horizon haze: a pale band where sky meets water.
+    const haze = ctx.createLinearGradient(0, 236, 0, 336);
+    haze.addColorStop(0, 'rgba(140,170,210,0)');
+    haze.addColorStop(1, 'rgba(140,170,210,0.10)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 236, TABLE.width, 100);
     drawCity();
+    drawCrane();
     drawLighthouse();
     drawFerry();
+  }
+
+  /** Thin moonlit cloud wisps across the upper sky (deterministic). */
+  function drawClouds() {
+    const wisps = [
+      [180, 58, 150, 0.07], [438, 108, 195, 0.06], [92, 152, 112, 0.05],
+      [566, 168, 132, 0.055], [306, 34, 122, 0.06], [668, 84, 92, 0.05],
+    ];
+    for (const [cx, cy, rx, a] of wisps) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, 0.085);
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
+      g.addColorStop(0, `rgba(198,216,238,${a})`);
+      g.addColorStop(1, 'rgba(198,216,238,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawCity() {
@@ -178,68 +249,152 @@ export function createRenderer(canvas) {
         }
       }
     }
+    // Nearer waterfront warehouses: a darker, lower second row.
+    ctx.fillStyle = '#060b14';
+    for (const [bx, bw, bh] of WATERFRONT) ctx.fillRect(bx, 336 - bh, bw, bh);
+  }
+
+  /** A harbour crane silhouette rising between the rooftops. */
+  function drawCrane() {
+    ctx.strokeStyle = INK.silhouette;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(302, 336);
+    ctx.lineTo(302, 192); // mast
+    ctx.moveTo(302, 192);
+    ctx.lineTo(398, 218); // jib
+    ctx.moveTo(302, 192);
+    ctx.lineTo(258, 202); // counter-jib
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(302, 268);
+    ctx.lineTo(356, 208); // brace
+    ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(382, 214);
+    ctx.lineTo(382, 260); // cable
+    ctx.stroke();
+    ctx.fillStyle = INK.silhouette;
+    ctx.fillRect(374, 260, 16, 10); // hook block
   }
 
   function drawLighthouse() {
-    // Beam first (behind the tower), a soft wedge sweeping right.
+    // Beam first (behind the tower): a lit wedge with a brighter core,
+    // gradient-faded so it still reads as light at 512 px.
+    const beamGrad = ctx.createLinearGradient(118, 0, 612, 0);
+    beamGrad.addColorStop(0, 'rgba(255,240,190,0.20)');
+    beamGrad.addColorStop(1, 'rgba(255,240,190,0)');
     ctx.beginPath();
-    ctx.moveTo(110, 188);
-    ctx.lineTo(452, 128);
-    ctx.lineTo(452, 202);
+    ctx.moveTo(118, 138);
+    ctx.lineTo(612, 66);
+    ctx.lineTo(612, 200);
+    ctx.lineTo(118, 154);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255,240,190,0.05)';
+    ctx.fillStyle = beamGrad;
+    ctx.fill();
+    const coreGrad = ctx.createLinearGradient(118, 0, 612, 0);
+    coreGrad.addColorStop(0, 'rgba(255,246,205,0.13)');
+    coreGrad.addColorStop(1, 'rgba(255,246,205,0)');
+    ctx.beginPath();
+    ctx.moveTo(118, 142);
+    ctx.lineTo(612, 100);
+    ctx.lineTo(612, 172);
+    ctx.lineTo(118, 150);
+    ctx.closePath();
+    ctx.fillStyle = coreGrad;
     ctx.fill();
     // Tower: a tapered silhouette with two pale bands.
     ctx.beginPath();
-    ctx.moveTo(86, 336);
-    ctx.lineTo(118, 336);
-    ctx.lineTo(110, 208);
-    ctx.lineTo(94, 208);
+    ctx.moveTo(74, 336);
+    ctx.lineTo(150, 336);
+    ctx.lineTo(132, 158);
+    ctx.lineTo(92, 158);
     ctx.closePath();
     ctx.fillStyle = '#101b30';
     ctx.fill();
-    ctx.fillStyle = 'rgba(245,234,210,0.20)';
-    ctx.fillRect(90, 250, 24, 7);
-    ctx.fillRect(88, 294, 28, 7);
+    ctx.fillStyle = 'rgba(245,234,210,0.22)';
+    ctx.fillRect(88, 214, 48, 9);
+    ctx.fillRect(83, 272, 58, 9);
     // Lamp room and its glow.
-    const glow = ctx.createRadialGradient(102, 194, 2, 102, 194, 20);
-    glow.addColorStop(0, 'rgba(255,243,196,0.5)');
+    const glow = ctx.createRadialGradient(112, 146, 2, 112, 146, 32);
+    glow.addColorStop(0, 'rgba(255,243,196,0.55)');
     glow.addColorStop(1, 'rgba(255,243,196,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(82, 174, 40, 40);
+    ctx.fillRect(80, 114, 64, 64);
     ctx.fillStyle = '#101b30';
-    ctx.fillRect(92, 182, 20, 24);
+    ctx.fillRect(98, 132, 28, 28);
     ctx.beginPath();
-    ctx.moveTo(89, 182);
-    ctx.lineTo(115, 182);
-    ctx.lineTo(102, 167);
+    ctx.moveTo(94, 132);
+    ctx.lineTo(130, 132);
+    ctx.lineTo(112, 114);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(102, 194, 4.5, 0, Math.PI * 2);
+    ctx.arc(112, 146, 6, 0, Math.PI * 2);
     ctx.fillStyle = '#fff3c4';
     ctx.fill();
   }
 
   function drawFerry() {
+    // Reflections first: broken light on the water under the hull, so the
+    // ship sits ON the harbour, clear of the city mass behind it.
+    ctx.fillStyle = 'rgba(245,234,210,0.20)';
+    for (const [rx, rw] of [[470, 46], [540, 64], [618, 38], [498, 30], [580, 26]]) {
+      ctx.fillRect(rx, 342, rw, 3);
+    }
+    ctx.fillStyle = 'rgba(245,234,210,0.10)';
+    for (const [rx, rw] of [[486, 58], [566, 44], [636, 24]]) {
+      ctx.fillRect(rx, 350, rw, 3);
+    }
+    // Stern wake foam.
+    ctx.fillStyle = 'rgba(220,235,248,0.25)';
+    ctx.fillRect(424, 338, 30, 3);
+    ctx.fillRect(434, 345, 24, 3);
+    // Smoke wisps above the funnel.
+    ctx.fillStyle = 'rgba(198,208,222,0.10)';
+    for (const [sx, sy, sr] of [[578, 208, 11], [596, 194, 15], [620, 182, 19]]) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = INK.silhouette;
-    ctx.beginPath(); // hull
-    ctx.moveTo(452, 330);
-    ctx.lineTo(614, 330);
-    ctx.lineTo(598, 311);
-    ctx.lineTo(468, 311);
+    // Hull with a raked bow (right).
+    ctx.beginPath();
+    ctx.moveTo(452, 334);
+    ctx.lineTo(664, 334);
+    ctx.lineTo(646, 306);
+    ctx.lineTo(474, 306);
     ctx.closePath();
     ctx.fill();
-    ctx.fillRect(486, 295, 96, 16); // deck
-    ctx.fillRect(506, 277, 54, 18); // cabin
-    ctx.fillRect(520, 256, 12, 21); // funnel
-    ctx.fillRect(584, 268, 3, 43); // mast
-    ctx.fillStyle = 'rgba(245,234,210,0.8)';
-    for (let wx = 512; wx < 556; wx += 11) ctx.fillRect(wx, 283, 5, 6);
+    ctx.fillRect(486, 282, 144, 24); // main deck
+    ctx.fillRect(512, 258, 94, 24); // upper cabin
+    ctx.fillRect(548, 224, 18, 34); // funnel
+    ctx.fillRect(644, 262, 4, 44); // bow mast
+    ctx.fillRect(468, 272, 4, 34); // stern mast
+    // Funnel cap.
+    ctx.fillStyle = '#241611';
+    ctx.fillRect(546, 224, 22, 9);
+    // Hull stripe and a row of portholes.
+    ctx.fillStyle = 'rgba(245,234,210,0.5)';
+    ctx.fillRect(472, 316, 168, 2.5);
     ctx.fillStyle = INK.gold;
-    for (const lx of [458, 606]) {
+    for (let px = 492; px <= 628; px += 17) {
       ctx.beginPath();
-      ctx.arc(lx, 325, 2.2, 0, Math.PI * 2);
+      ctx.arc(px, 326, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Lit windows on both decks.
+    ctx.fillStyle = 'rgba(245,234,210,0.85)';
+    for (let wx = 496; wx <= 618; wx += 13) ctx.fillRect(wx, 290, 7, 8);
+    for (let wx = 522; wx <= 594; wx += 12) ctx.fillRect(wx, 265, 6, 7);
+    // Masthead lamps.
+    ctx.fillStyle = INK.gold;
+    for (const [lx, ly] of [[646, 258], [470, 268]]) {
+      ctx.beginPath();
+      ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -249,8 +404,8 @@ export function createRenderer(canvas) {
   function drawTideWater(r) {
     const waterTop = 1140 - (r.tide / 100) * 620;
     const grad = ctx.createLinearGradient(0, waterTop, 0, 1140);
-    grad.addColorStop(0, 'rgba(52,104,146,0.34)');
-    grad.addColorStop(1, 'rgba(22,52,86,0.58)');
+    grad.addColorStop(0, 'rgba(52,104,146,0.38)');
+    grad.addColorStop(1, 'rgba(22,52,86,0.60)');
     ctx.fillStyle = grad;
     ctx.fillRect(30, waterTop, 640, 1140 - waterTop);
     const goldGlow = Math.max(0, Math.min(1, (r.tide - 85) / 15)) * 0.34;
@@ -270,6 +425,200 @@ export function createRenderer(canvas) {
     }
     ctx.strokeStyle = r.tide >= 99 ? 'rgba(255,210,87,0.95)' : 'rgba(140,190,225,0.55)';
     ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // A fainter second swell line below the surface.
+    ctx.beginPath();
+    for (let x = 30; x <= 670; x += 10) {
+      const y = waterTop + 9 + Math.sin(x * 0.045 + 1.3) * 3;
+      if (x === 30) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(140,190,225,0.20)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Foam flecks riding the surface line (deterministic hash scatter).
+    ctx.fillStyle = 'rgba(232,244,252,0.55)';
+    for (let x = 44; x <= 660; x += 13) {
+      const f = Math.abs(Math.sin(x * 12.9898) * 43758.5453) % 1;
+      if (f < 0.45) continue;
+      const y = waterTop + Math.sin(x * 0.055) * 3 + 3 + f * 5;
+      ctx.fillRect(x, y, 3.2, 2.2);
+    }
+  }
+
+  /** Playfield print and dressing for the quiet zones: an engraved compass
+   * rose amidships, an anchor medallion, floating cargo (barrel, crate), a
+   * slack anchor chain and gold-lane guide chevrons. Pure decoration — no
+   * device lives in these zones and nothing here collides. */
+  function drawPlayfieldArt() {
+    drawCompassRose(325, 858, 70);
+    drawAnchorMedallion(465, 895, 26);
+    drawBarrel(408, 800);
+    drawCrate(120, 795);
+    drawChain();
+    goldChevron(490, 878, 0.5);
+    goldChevron(483, 942, 0.34);
+  }
+
+  function drawCompassRose(cx, cy, R) {
+    // A faint dark bed keeps the engraving readable under the gold wash.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10,18,34,0.18)';
+    ctx.fill();
+    // Rope rings: one plain, one dashed.
+    ctx.strokeStyle = 'rgba(255,210,87,0.28)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = 'rgba(255,210,87,0.20)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.84, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // Eight points: long cardinals, short diagonals.
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const long = i % 2 === 0;
+      const len = R * (long ? 0.78 : 0.5);
+      const wdt = R * (long ? 0.16 : 0.11);
+      const px = Math.cos(a);
+      const py = Math.sin(a);
+      ctx.beginPath();
+      ctx.moveTo(cx + px * len, cy + py * len);
+      ctx.lineTo(cx - py * wdt, cy + px * wdt);
+      ctx.lineTo(cx + py * wdt, cy - px * wdt);
+      ctx.closePath();
+      ctx.fillStyle = long ? 'rgba(255,210,87,0.16)' : 'rgba(255,210,87,0.09)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,210,87,0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    // Hub.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(13,21,38,0.85)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,87,0.4)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawAnchorMedallion(cx, cy, R) {
+    ctx.strokeStyle = 'rgba(255,210,87,0.30)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(255,210,87,0.20)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // Anchor glyph: ring, shank, crossbar, curved arms.
+    ctx.strokeStyle = 'rgba(255,210,87,0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, cy - R * 0.52, R * 0.14, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy - R * 0.38);
+    ctx.lineTo(cx, cy + R * 0.42);
+    ctx.moveTo(cx - R * 0.3, cy - R * 0.12);
+    ctx.lineTo(cx + R * 0.3, cy - R * 0.12);
+    ctx.moveTo(cx - R * 0.45, cy + R * 0.18);
+    ctx.quadraticCurveTo(cx - R * 0.3, cy + R * 0.52, cx, cy + R * 0.5);
+    ctx.quadraticCurveTo(cx + R * 0.3, cy + R * 0.52, cx + R * 0.45, cy + R * 0.18);
+    ctx.stroke();
+  }
+
+  /** A floating barrel: staved wooden body, dark hoops, soft shadow. */
+  function drawBarrel(cx, cy) {
+    ctx.fillStyle = 'rgba(3,8,18,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 3, cy + 16, 17, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const g = ctx.createLinearGradient(cx - 15, 0, cx + 15, 0);
+    g.addColorStop(0, '#3d2b14');
+    g.addColorStop(0.5, '#6f5027');
+    g.addColorStop(1, '#33240f');
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 15, 18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(16,12,6,0.6)';
+    ctx.fillRect(cx - 15, cy - 9, 30, 4);
+    ctx.fillRect(cx - 15, cy + 5, 30, 4);
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1.5;
+    for (const lx of [-7.5, 0, 7.5]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + lx, cy - 18);
+      ctx.lineTo(cx + lx, cy + 18);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 15, 18, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(196,152,84,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  /** A floating cargo crate with a cross-braced frame. */
+  function drawCrate(cx, cy) {
+    const s = 17;
+    ctx.fillStyle = 'rgba(3,8,18,0.35)';
+    ctx.fillRect(cx - s + 3, cy + s - 2, s * 2, 6);
+    const g = ctx.createLinearGradient(cx - s, cy - s, cx + s, cy + s);
+    g.addColorStop(0, '#5d4423');
+    g.addColorStop(1, '#3a2812');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - s, cy - s, s * 2, s * 2);
+    ctx.beginPath();
+    ctx.moveTo(cx - s, cy - s);
+    ctx.lineTo(cx + s, cy + s);
+    ctx.moveTo(cx + s, cy - s);
+    ctx.lineTo(cx - s, cy + s);
+    ctx.strokeStyle = 'rgba(24,16,6,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(196,152,84,0.55)';
+    ctx.strokeRect(cx - s, cy - s, s * 2, s * 2);
+  }
+
+  /** A slack anchor chain arcing from the barrel to the medallion. */
+  function drawChain() {
+    const p0 = { x: 414, y: 814 };
+    const p1 = { x: 446, y: 830 };
+    const p2 = { x: 450, y: 872 };
+    ctx.strokeStyle = 'rgba(190,160,100,0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 6; i += 1) {
+      const t = i / 6;
+      const x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x;
+      const y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function goldChevron(cx, cy, alpha) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 15, cy - 8);
+    ctx.lineTo(cx, cy + 6);
+    ctx.lineTo(cx + 15, cy - 8);
+    ctx.strokeStyle = `rgba(255,210,87,${alpha})`;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
     ctx.stroke();
   }
 
@@ -310,6 +659,7 @@ export function createRenderer(canvas) {
     drawBackdrop();
     drawTideWater(r);
     drawGoldLaneFill(G);
+    drawPlayfieldArt();
     drawRails(G);
     drawRamp(G);
     drawLanes(r);
@@ -422,24 +772,60 @@ export function createRenderer(canvas) {
         ctx.fillStyle = glow;
         ctx.fillRect(c.x - c.r - 20, c.y - c.r - 20, (c.r + 20) * 2, (c.r + 20) * 2);
       }
-      // Solid buoy: cream body, brass ring, amber cap.
+      // Buoy volume: a soft contact shadow grounds the body on the field
+      // (the drawn body keeps the collision radius — shading only).
+      ctx.save();
+      ctx.translate(c.x, c.y + c.r * 0.6);
+      ctx.scale(1, 0.5);
+      const shadow = ctx.createRadialGradient(0, 0, 2, 0, 0, c.r * 1.15);
+      shadow.addColorStop(0, 'rgba(3,8,18,0.40)');
+      shadow.addColorStop(1, 'rgba(3,8,18,0)');
+      ctx.fillStyle = shadow;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Solid buoy: cream body shaded to a dark base, brass ring, amber cap.
       const body = ctx.createRadialGradient(c.x - 7, c.y - 7, 3, c.x, c.y, c.r);
       body.addColorStop(0, flash > 0.3 ? '#fffbee' : '#fdf6dd');
-      body.addColorStop(0.6, '#e8d194');
-      body.addColorStop(1, '#b98f3e');
+      body.addColorStop(0.5, '#ecd79c');
+      body.addColorStop(0.82, '#c79c46');
+      body.addColorStop(1, '#96702c');
       ctx.beginPath();
       ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
       ctx.fillStyle = body;
       ctx.fill();
+      // Skirt shading: a darker band across the body's lower arc.
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(96,66,18,0.28)';
+      ctx.fillRect(c.x - c.r, c.y + c.r * 0.42, c.r * 2, c.r * 0.58);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
       ctx.strokeStyle = INK.brass;
       ctx.lineWidth = 3;
       ctx.stroke();
+      // Specular highlight, upper left.
+      ctx.save();
+      ctx.translate(c.x - c.r * 0.36, c.y - c.r * 0.4);
+      ctx.rotate(-0.6);
+      ctx.scale(1, 0.55);
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r * 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fill();
+      ctx.restore();
       const cap = ctx.createRadialGradient(c.x - 3, c.y - 3, 1, c.x, c.y, 12);
       cap.addColorStop(0, flash > 0.3 ? '#fff0b8' : '#ffcf6e');
       cap.addColorStop(1, '#e08e1d');
       ctx.beginPath();
       ctx.arc(c.x, c.y, 12, 0, Math.PI * 2);
       ctx.fillStyle = cap;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(c.x - 4, c.y - 4, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
       ctx.fill();
     }
     text('BUOYS', 290, 706, 11, INK.muted, 'center');
