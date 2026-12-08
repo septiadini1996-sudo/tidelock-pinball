@@ -1,0 +1,130 @@
+// Screenshot staging behind ?shot=cover|play|jackpot|end, plus the cover
+// attract behaviour. Each scene builds a fresh world, sets the state the
+// frame must show (score, tide, lit lamps, ball placement), settles it with
+// real steps, paints twice and sets window.__shotReady. The same seed always
+// gives the same frame.
+
+import { GATE } from './table.js';
+import { BALL_MODE, createBall, stepBalls } from './ball.js';
+import { updateFlipper } from './flippers.js';
+import { updateDevices } from './devices.js';
+import { SCREEN } from './render.js';
+import { coverOverlay, endOverlay } from './panels.js';
+
+const STEP = 1 / 60;
+
+function solidsOf(G) {
+  return {
+    segments: G.table.segments,
+    circles: G.table.circles,
+    flippers: [G.flippers.left, G.flippers.right],
+    gate: G.devices.gate,
+  };
+}
+
+/** Cover attract: the tide breathes and the letters chase behind the menu. */
+export function attract(G, dt) {
+  const r = G.rules;
+  r.now += dt;
+  r.tide = 52 + Math.sin(r.now * 0.5) * 18;
+  const chase = Math.floor(r.now * 1.6) % 4;
+  r.letters = { T: chase === 0, I: chase === 1, D: chase === 2, E: chase === 3 };
+  G.devices.gate.target = GATE.closedAngle;
+  updateDevices(G.devices, dt);
+  updateFlipper(G.flippers.left, dt);
+  updateFlipper(G.flippers.right, dt);
+  G.spinnerAngle += dt * 1.5;
+  const events = [];
+  stepBalls(G.balls, solidsOf(G), [], dt, events); // sensors off: nothing scores
+  for (const ev of events) {
+    if (ev.type === 'drain') { // quietly re-serve the attract ball
+      G.balls = G.balls.filter((b) => b !== ev.ball);
+      G.balls.push(createBall());
+    }
+  }
+}
+
+/**
+ * Stage the named scene. deps: { makeWorld, setWorld, step, renderer, eng }.
+ * `step` is the real game step, so staged play frames are honestly settled.
+ */
+export function stageShot(name, deps) {
+  const { makeWorld, setWorld, step, renderer, eng } = deps;
+  let G = makeWorld(212400);
+  setWorld(G);
+  const r = G.rules;
+  const settle = (n) => { for (let i = 0; i < n; i += 1) step(STEP, { held: {}, takeActions: () => 0 }); };
+
+  if (name === 'play') {
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 86400, hold: 12750, tide: 80, multiplier: 3, ballNumber: 2, serveAt: -99,
+      letters: { T: true, I: true, D: true, E: false },
+    });
+    const ball = createBall();
+    ball.mode = BALL_MODE.RAMP;
+    ball.rampT = 300;
+    G.balls = [ball];
+    settle(8);
+  } else if (name === 'jackpot') {
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 312400, hold: 48300, tide: 100, gateTimer: 14, multiplier: 4,
+      ballNumber: 3, serveAt: -99, multiball: true,
+      letters: { T: true, I: true, D: false, E: false },
+      banner: { text: 'HARBOUR JACKPOT!', sub: '+200,000 INTO THE HOLD', until: 1e9 },
+    });
+    G.devices.gate.angle = GATE.openAngle;
+    G.devices.gate.target = GATE.openAngle;
+    const b1 = createBall();
+    b1.mode = BALL_MODE.PLAY; b1.x = 504; b1.y = 392; b1.vx = 0; b1.vy = 240;
+    const b2 = createBall();
+    b2.mode = BALL_MODE.PLAY; b2.x = 255; b2.y = 660; b2.vx = 130; b2.vy = -40;
+    G.balls = [b1, b2];
+    settle(6);
+  } else if (name === 'end') {
+    G.screen = SCREEN.OVER;
+    Object.assign(r, {
+      score: 124503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, multiplier: 2,
+      missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
+      shotPoints: {
+        'HARBOUR JACKPOT': 100000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
+        'TIDE WORD': 12500, 'GOLD LANE': 12300, 'FERRY RAMP': 11000, 'SKILL SHOT': 10000,
+        'PROPELLER': 8640, 'T-LANE': 5250, 'E-LANE': 5930, 'D-LANE': 5500, 'I-LANE': 4750,
+        'SLINGSHOTS': 9500, 'BALL LOCK': 1000,
+      },
+      shotCounts: {
+        'HARBOUR JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
+        'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
+        'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
+        'BALL LOCK': 2, 'HARBOUR WALL': 1,
+      },
+      drainLog: [
+        { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 108900, kept: 10890, drifted: 98010 },
+        { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832 },
+        { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925 },
+      ],
+    });
+    G.overlay = endOverlay([
+      { name: 'CAPT. AURELIA VOSS', score: 212400 },
+      { name: 'YOU', score: 124503, you: true },
+      { name: 'OLD TAM', score: 98760 },
+      { name: 'BRINEY JO', score: 64210 },
+      { name: 'THE FERRYMAN', score: 41905 },
+    ]);
+  } else { // cover
+    G.screen = SCREEN.COVER;
+    G.balls = [createBall()];
+    G.overlay = coverOverlay(eng);
+    for (let i = 0; i < 90; i += 1) attract(G, STEP);
+  }
+
+  let painted = 0;
+  const paint = () => {
+    renderer.draw(G);
+    painted += 1;
+    if (painted < 2) requestAnimationFrame(paint);
+    else window.__shotReady = true;
+  };
+  requestAnimationFrame(paint);
+}

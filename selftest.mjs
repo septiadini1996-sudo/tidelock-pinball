@@ -1,0 +1,169 @@
+// Headless selftest for TIDELOCK: imports the same DOM-free modules the
+// browser uses and checks physics stability, the tide -> gate -> jackpot
+// path, lock -> multiball, the hold banking economy, drain cycling, flipper
+// stroke timing, and full determinism of a scripted game. Run: node selftest.mjs
+
+import { GATE, buildTable } from './game/table.js';
+import { BALL_MODE, createBall, stepBalls } from './game/ball.js';
+import { createFlippers, flipperStrokeMs, updateFlipper } from './game/flippers.js';
+import { createDevices, updateDevices } from './game/devices.js';
+import {
+  applyEvent, createRules, gateIsOpen, onServe, settleDrain, updateRules,
+} from './game/rules.js';
+
+const STEP = 1 / 60;
+let passed = 0;
+let failed = 0;
+function check(name, cond) {
+  if (cond) { passed += 1; console.log(`ok   ${name}`); }
+  else { failed += 1; console.log(`FAIL ${name}`); }
+}
+
+function makeWorld() {
+  return {
+    table: buildTable(),
+    devices: createDevices(),
+    flippers: createFlippers(),
+    rules: createRules(0),
+    balls: [],
+  };
+}
+function solids(W) {
+  return {
+    segments: W.table.segments, circles: W.table.circles,
+    flippers: [W.flippers.left, W.flippers.right], gate: W.devices.gate,
+  };
+}
+function stepWorld(W, dt) {
+  updateRules(W.rules, dt);
+  W.devices.gate.target = gateIsOpen(W.rules) ? GATE.openAngle : GATE.closedAngle;
+  updateFlipper(W.flippers.left, dt);
+  updateFlipper(W.flippers.right, dt);
+  updateDevices(W.devices, dt);
+  const events = [];
+  stepBalls(W.balls, solids(W), W.table.sensors, dt, events);
+  return events;
+}
+
+// 1. Flipper stroke: simulated travel time matches the published figure.
+{
+  const f = createFlippers().left;
+  f.pressed = true;
+  let steps = 0;
+  while (f.angle !== f.active && steps < 60) { updateFlipper(f, STEP); steps += 1; }
+  const measured = Math.round(steps * STEP * 1000);
+  check(`flipper stroke simulated ${measured}ms == published ${flipperStrokeMs()}ms`, measured === flipperStrokeMs());
+}
+
+// 2. Physics stability: 90 s of play with a crude flipper AI, no escapes/NaN.
+{
+  const W = makeWorld();
+  const ball = createBall();
+  ball.mode = BALL_MODE.PLAY; ball.x = 360; ball.y = 300; ball.vy = 100;
+  W.balls = [ball];
+  onServe(W.rules);
+  let sane = true;
+  let drains = 0;
+  for (let i = 0; i < 90 * 60 && drains < 3; i += 1) {
+    const near = ball.y > 950 && ball.vy > 0;
+    W.flippers.left.pressed = near && ball.x < 360;
+    W.flippers.right.pressed = near && ball.x >= 360;
+    const events = stepWorld(W, STEP);
+    if (!Number.isFinite(ball.x + ball.y + ball.vx + ball.vy)) sane = false;
+    if (ball.mode !== BALL_MODE.GONE && (ball.x < 8 || ball.x > 712 || ball.y < 4)) sane = false;
+    for (const ev of events) {
+      const actions = [];
+      applyEvent(W.rules, ev, actions);
+      if (ev.type === 'drain') {
+        drains += 1;
+        ball.mode = BALL_MODE.PLAY; ball.x = 672; ball.y = 300; ball.vx = 0; ball.vy = 50;
+      }
+    }
+  }
+  check('physics stable for 90 s of auto-play (no NaN, no escapes)', sane);
+  check('auto-play produced drains and score', drains >= 1 && W.rules.score + W.rules.hold > 0);
+}
+
+// 3. Tide fills from bumper hits; at full tide the gate physically opens.
+{
+  const W = makeWorld();
+  W.balls = [];
+  for (let i = 0; i < 20 && !gateIsOpen(W.rules); i += 1) {
+    applyEvent(W.rules, { type: 'bumper', id: 'bumperA' }, []);
+  }
+  check('tide reaches full and gate window opens', gateIsOpen(W.rules) && W.rules.tide === 100);
+  for (let i = 0; i < 40; i += 1) stepWorld(W, STEP);
+  check('ferry gate paddle swings fully open', W.devices.gate.open === true);
+  // Gold lane during the window pays the jackpot into the hold.
+  const before = W.rules.hold;
+  applyEvent(W.rules, { type: 'sensor', id: 'goldLane', ball: createBall() }, []);
+  check('gold lane at full tide pays jackpot into the hold', W.rules.hold > before && W.rules.missions.jackpots === 1);
+}
+
+// 4. Hold economy: ramp banks at full value; drain keeps 10%, rest drifts.
+{
+  const r = createRules(0);
+  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  applyEvent(r, { type: 'sensor', id: 'laneT', ball: createBall() }, []);
+  const earned = r.hold;
+  check('points accumulate in the hold, not the score', earned > 0 && r.score === 0);
+  applyEvent(r, { type: 'rampDone', ball: createBall() }, []);
+  check('ferry ramp banks the hold at full value', r.hold === 0 && r.score === earned + 1000);
+  applyEvent(r, { type: 'bumper', id: 'bumperB' }, []);
+  const entry = settleDrain(r, 'CENTRE DRAIN');
+  check('drain keeps 10% and drifts 90%', entry.kept === 10 && entry.drifted === 90 && r.score === earned + 1000 + 10);
+}
+
+// 5. Lock captures a slow ball, serves another; second lock starts multiball.
+{
+  const r = createRules(0);
+  const slow = createBall(); slow.vx = 40; slow.vy = 30;
+  const a1 = [];
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: slow }, a1);
+  check('first lock holds the ball and serves a new one',
+    a1.some((a) => a.action === 'holdBall') && a1.some((a) => a.action === 'serve'));
+  const a2 = [];
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: slow }, a2);
+  check('second lock starts STORM MULTIBALL', a2.some((a) => a.action === 'startMultiball') && r.multiball);
+  const fast = createBall(); fast.vx = 900; fast.vy = 0;
+  const a3 = [];
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: fast }, a3);
+  check('a fast ball is NOT captured by the lock', a3.length === 0);
+}
+
+// 6. Drain -> next ball cycle: a dead ball falls, drains, and is replaced.
+{
+  const W = makeWorld();
+  const ball = createBall();
+  ball.mode = BALL_MODE.PLAY; ball.x = 360; ball.y = 1080; ball.vx = 0; ball.vy = 200;
+  W.balls = [ball];
+  let drained = false;
+  for (let i = 0; i < 120 && !drained; i += 1) {
+    drained = stepWorld(W, STEP).some((e) => e.type === 'drain');
+  }
+  check('unplayed ball drains within 2 s', drained && ball.mode === BALL_MODE.GONE);
+}
+
+// 7. Determinism: the same scripted inputs replay to the identical state.
+{
+  const run = () => {
+    const W = makeWorld();
+    const ball = createBall();
+    ball.mode = BALL_MODE.PLAY; ball.x = 200; ball.y = 240; ball.vx = 320; ball.vy = 0;
+    W.balls = [ball];
+    let rng = 1234567;
+    const rand = () => { rng = (rng * 1103515245 + 12345) & 0x7fffffff; return rng / 0x7fffffff; };
+    for (let i = 0; i < 3600; i += 1) {
+      if (i % 37 === 0) { W.flippers.left.pressed = rand() > 0.5; W.flippers.right.pressed = rand() > 0.5; }
+      const events = stepWorld(W, STEP);
+      for (const ev of events) applyEvent(W.rules, ev, []);
+      if (ball.mode === BALL_MODE.GONE) { ball.mode = BALL_MODE.PLAY; ball.x = 360; ball.y = 200; ball.vx = 0; ball.vy = 0; }
+    }
+    return [ball.x, ball.y, ball.vx, ball.vy, W.rules.score, W.rules.hold, W.rules.tide]
+      .map((v) => (typeof v === 'number' ? v.toFixed(6) : v)).join('|');
+  };
+  check('scripted 60 s game replays identically', run() === run());
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exitCode = failed ? 1 : 0;

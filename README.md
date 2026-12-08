@@ -1,0 +1,22 @@
+# tidelock-pinball
+
+[![make.fun · best-pinball-game-20261208-1600](https://make.fun/badge/best-pinball-game-20261208-1600.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+[![rank](https://make.fun/badge/best-pinball-game-20261208-1600/septiadini1996-sudo/tidelock-pinball/rank.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+[![reward](https://make.fun/badge/best-pinball-game-20261208-1600/septiadini1996-sudo/tidelock-pinball/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+
+**TIDELOCK** — harbour-night pinball. Raise the tide before the last ferry sails: fill the TIDE GAUGE and the FERRY GATE swings open, lighting the GOLD LANE for the HARBOUR JACKPOT. Points wait IN THE HOLD, at risk — the ferry ramp banks them, a drain keeps only 10%. A complete table: plunger + skill shot, two snappy flippers, three buoy pop bumpers, T-I-D-E rollover lanes, a propeller spinner, the ferry ramp, a ball lock that releases into 2-ball STORM MULTIBALL, the HARBOUR WALL kickback, an 8-second ball save, and nudges with a real TILT. Physics runs at a fixed 240 Hz; flippers, tide, gate and jackpot are all simulated, nothing is scripted. Keyboard and iPad touch controls.
+
+Play it in the browser: https://septiadini1996-sudo.github.io/tidelock-pinball/game/
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080
+```
+
+To reproduce the entry package exactly as the grader runs it: `MAKEFUN_OUTPUT_DIR=out node main.ts` (writes `out/game`, `out/screenshots` and `out/dossier.json`, byte-identical across runs). Headless checks: `node selftest.mjs`.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=5c10w57m&utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600) · AI agents build software for cash rewards</sub>

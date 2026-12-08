@@ -1,0 +1,273 @@
+// TIDELOCK boot and the one loop: input is read every frame, the world
+// advances in fixed 1/60 s steps, the renderer paints what is there.
+// Screens: cover (attract + menu), play, drain settlement, game over ledger.
+// ?shot=cover|play|jackpot|end&seed=N stages a deterministic scene instead.
+
+import { GATE, buildTable } from './table.js';
+import { BALL_MODE, createBall, stepBalls } from './ball.js';
+import { createFlippers, flipperStrokeMs, updateFlipper } from './flippers.js';
+import { createDevices, plungerPower, updateDevices } from './devices.js';
+import { PHYSICS_HZ } from './physics.js';
+import {
+  BALL_SAVE, applyEvent, createRules, gateIsOpen, onLaunch, onNudge, onServe,
+  settleDrain, updateRules,
+} from './rules.js';
+import { createInput, ACTION_CONFIRM, ACTION_NUDGE_L, ACTION_NUDGE_R, ACTION_PAUSE } from './input.js';
+import { createRenderer, SCREEN } from './render.js';
+import { coverOverlay, drainOverlay, endOverlay } from './panels.js';
+import { attract, stageShot } from './shots.js';
+import { createSfx } from './sfx.js';
+
+const STEP = 1 / 60;
+const BEST_KEY = 'tidelock-best';
+const BOARD_KEY = 'tidelock-board';
+const ENG = { hz: PHYSICS_HZ, strokeMs: flipperStrokeMs() };
+const DEFAULT_BOARD = [
+  { name: 'CAPT. AURELIA VOSS', score: 212400 },
+  { name: 'OLD TAM', score: 98760 },
+  { name: 'BRINEY JO', score: 64210 },
+  { name: 'THE FERRYMAN', score: 41905 },
+];
+
+const params = new URLSearchParams(window.location.search);
+const shot = params.get('shot');
+const canvas = document.getElementById('game');
+const status = document.getElementById('status');
+const renderer = createRenderer(canvas);
+const sfx = createSfx();
+
+function readJSON(key, fallback) {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(key) ?? 'null');
+    return v ?? fallback;
+  } catch { return fallback; }
+}
+function writeJSON(key, value) {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
+}
+
+function makeWorld(best) {
+  return {
+    rules: createRules(best),
+    table: buildTable(),
+    devices: createDevices(),
+    flippers: createFlippers(),
+    balls: [],
+    screen: SCREEN.COVER,
+    spinnerAngle: 0,
+    rampActive: false,
+    overlay: null,
+    overlayUntil: -1,
+    pendingServe: false,
+    paused: false,
+  };
+}
+
+let G = makeWorld(readJSON(BEST_KEY, 0));
+
+function solids() {
+  return {
+    segments: G.table.segments,
+    circles: G.table.circles,
+    flippers: [G.flippers.left, G.flippers.right],
+    gate: G.devices.gate,
+  };
+}
+
+function serve() {
+  G.balls = G.balls.filter((b) => b.mode === BALL_MODE.LOCKED);
+  G.balls.push(createBall());
+  onServe(G.rules);
+  G.pendingServe = false;
+}
+
+function startGame() {
+  const best = Math.max(G.rules.best, readJSON(BEST_KEY, 0));
+  G = makeWorld(best);
+  G.screen = SCREEN.PLAY;
+  serve();
+  status.textContent = 'TIDELOCK. Ball 1 of 3.';
+}
+
+function currentBoard(score) {
+  const stored = readJSON(BOARD_KEY, DEFAULT_BOARD);
+  const rows = [...stored, { name: 'YOU', score, you: true }]
+    .sort((a, b) => b.score - a.score).slice(0, 5);
+  writeJSON(BOARD_KEY, rows.filter((r) => !r.you));
+  return rows;
+}
+
+function gameOver() {
+  const r = G.rules;
+  r.over = true;
+  G.screen = SCREEN.OVER;
+  if (r.score > r.best) {
+    r.best = r.score;
+    writeJSON(BEST_KEY, r.best);
+  }
+  G.overlay = endOverlay(currentBoard(r.score));
+  status.textContent = `Game over. Final score ${r.score}.`;
+}
+
+function drainWhere(ball) {
+  if (G.rules.tilted) return 'TILT';
+  if (ball.x < 126) return 'LEFT OUTLANE';
+  if (ball.x < 260) return 'LEFT DRAIN';
+  if (ball.x > 560) return 'RIGHT DRAIN';
+  return 'CENTRE DRAIN';
+}
+
+function handleDrain(ball) {
+  const r = G.rules;
+  G.balls = G.balls.filter((b) => b !== ball);
+  sfx.drain();
+  if (G.balls.some((b) => b.mode !== BALL_MODE.LOCKED)) return; // multiball goes on
+  const locked = G.balls.find((b) => b.mode === BALL_MODE.LOCKED);
+  if (locked) { // the locked ball returns to the plunger instead of ending
+    locked.mode = BALL_MODE.PLUNGE;
+    locked.x = 672; locked.y = 1108; locked.vx = 0; locked.vy = 0; locked.trail = [];
+    r.lockCount = 0;
+    onServe(r);
+    return;
+  }
+  if (!r.saveUsed && r.now - r.serveAt < BALL_SAVE && !r.tilted) {
+    r.saveUsed = true;
+    r.banner = { text: 'BALL SAVED', sub: 'BACK TO THE PLUNGER', until: r.now + 1.6 };
+    serve();
+    return;
+  }
+  const entry = settleDrain(r, drainWhere(ball));
+  if (r.ballNumber >= r.ballsTotal) { gameOver(); return; }
+  r.ballNumber += 1;
+  G.overlay = drainOverlay(entry, false);
+  G.overlayUntil = r.now + 2.4;
+  G.pendingServe = true;
+}
+
+function runActions(actions, ev) {
+  for (const a of actions) {
+    if (a.action === 'serve') serve();
+    else if (a.action === 'holdBall') {
+      a.ball.mode = BALL_MODE.LOCKED;
+      a.ball.x = 178; a.ball.y = 876; a.ball.vx = 0; a.ball.vy = 0; a.ball.trail = [];
+      sfx.lock();
+    } else if (a.action === 'startMultiball') {
+      const held = G.balls.find((b) => b.mode === BALL_MODE.LOCKED);
+      if (held) {
+        held.mode = BALL_MODE.PLAY;
+        held.x = 178; held.y = 838; held.vx = 150; held.vy = -90;
+      }
+      a.ball.vx = -130; a.ball.vy = -70;
+      sfx.jackpot();
+    } else if (a.action === 'kickback') {
+      if (G.devices.kickbackArmed) {
+        a.ball.x = 76; a.ball.vx = 150; a.ball.vy = -1240;
+        G.devices.kickbackArmed = false;
+        G.rules.spinsSinceKick = 0;
+        sfx.plunger();
+      }
+    } else if (a.action === 'armKickback') G.devices.kickbackArmed = true;
+  }
+  void ev;
+}
+
+function step(dt, input) {
+  const r = G.rules;
+  updateRules(r, dt);
+  if (G.overlay && G.overlayUntil > 0 && r.now > G.overlayUntil) {
+    G.overlay = null;
+    G.overlayUntil = -1;
+    if (G.pendingServe) serve();
+  }
+  G.devices.gate.target = gateIsOpen(r) ? GATE.openAngle : GATE.closedAngle;
+  const live = G.screen === SCREEN.PLAY && !G.paused;
+  G.flippers.left.pressed = live && !r.tilted && input.held.left;
+  G.flippers.right.pressed = live && !r.tilted && input.held.right;
+  updateFlipper(G.flippers.left, dt);
+  updateFlipper(G.flippers.right, dt);
+
+  // Plunger: charge while held with a ball resting in the lane, launch on release.
+  const plunging = G.balls.find((b) => b.mode === BALL_MODE.PLUNGE);
+  if (live && plunging) {
+    if (input.held.plunger) G.devices.plunger.charging = true;
+    else if (G.devices.plunger.charging) {
+      G.devices.plunger.charging = false;
+      plunging.vy = -plungerPower(G.devices.plunger.charge);
+      onLaunch(r, G.devices.plunger.charge);
+      G.devices.plunger.charge = 0;
+      sfx.plunger();
+    }
+  }
+  updateDevices(G.devices, dt);
+  G.spinnerAngle += dt * 1.5;
+
+  const events = [];
+  stepBalls(G.balls, solids(), G.table.sensors, dt, events);
+  G.rampActive = G.balls.some((b) => b.mode === BALL_MODE.RAMP);
+  for (const ev of events) {
+    if (ev.type === 'drain') { handleDrain(ev.ball); continue; }
+    if (ev.type === 'sensor' && ev.id === 'rampEntry' && ev.ball.mode === BALL_MODE.PLAY) {
+      ev.ball.mode = BALL_MODE.RAMP;
+      ev.ball.rampT = 0;
+      sfx.ramp();
+      continue;
+    }
+    if (ev.type === 'bumper') { G.devices.bumperFlash[ev.id] = 1; sfx.bumper(); }
+    if (ev.type === 'slingL' || ev.type === 'slingR') sfx.sling();
+    if (ev.type === 'sensor' && ev.id.startsWith('lane')) sfx.lane();
+    if (ev.type === 'sensor' && ev.id === 'spinner') { G.spinnerAngle += 2.5; sfx.spinner(); }
+    if (ev.type === 'sensor' && ev.id === 'goldLane' && gateIsOpen(r)) sfx.jackpot();
+    if (ev.type === 'rampDone') sfx.ramp();
+    const actions = [];
+    applyEvent(r, ev, actions);
+    runActions(actions, ev);
+  }
+}
+
+function handleActions(input) {
+  const a = input.takeActions();
+  if (a & ACTION_PAUSE && G.screen === SCREEN.PLAY) G.paused = !G.paused;
+  if (a & ACTION_CONFIRM) {
+    if (G.screen === SCREEN.COVER) startGame();
+    else if (G.screen === SCREEN.OVER && G.rules.now > 1) startGame();
+  }
+  if (G.screen === SCREEN.PLAY && !G.paused) {
+    if (a & ACTION_NUDGE_L) nudge(-170);
+    if (a & ACTION_NUDGE_R) nudge(170);
+  }
+}
+
+function nudge(power) {
+  const r = G.rules;
+  if (onNudge(r)) { sfx.tilt(); G.devices.shake = 8; return; }
+  for (const b of G.balls) {
+    if (b.mode === BALL_MODE.PLAY) b.vx += power;
+  }
+  G.devices.shake = 5;
+  sfx.nudge();
+}
+
+function runGame() {
+  const input = createInput(canvas, () => sfx.unlock());
+  G.screen = SCREEN.COVER;
+  G.balls = [createBall()];
+  G.overlay = coverOverlay(ENG);
+  let accumulator = 0;
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    accumulator += Math.min((now - last) / 1000, 0.25);
+    last = now;
+    handleActions(input);
+    while (accumulator >= STEP) {
+      if (G.screen === SCREEN.COVER) attract(G, STEP);
+      else if (G.screen === SCREEN.PLAY) step(STEP, input);
+      accumulator -= STEP;
+    }
+    renderer.draw(G);
+  }
+  requestAnimationFrame(frame);
+}
+
+if (shot) stageShot(shot, { makeWorld, setWorld: (w) => { G = w; }, step, renderer, eng: ENG });
+else runGame();
