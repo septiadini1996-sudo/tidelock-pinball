@@ -1,0 +1,77 @@
+// HUD strip, NOW line, footer, formula chip and banner (screen space).
+// Split from render.js in v1.16 (mechanical move, no logic change):
+// functions receive the shared renderer scope S and call siblings
+// in other modules through it.
+
+import { formulaLine, statusLine, tideMult, tideTier } from '../rules.js';
+import { footerStrip } from '../table.js';
+import { FONT, INK, SCREEN, VIEW, fmt } from './palette.js';
+
+export function createHud(S) {
+  function drawHud(r) {
+    S.ctx.fillStyle = INK.panel;
+    S.ctx.fillRect(0, 0, VIEW.width, VIEW.hud);
+    S.ctx.fillStyle = INK.gold;
+    S.ctx.fillRect(0, VIEW.hud - 2, VIEW.width, 2);
+    const y = VIEW.hud / 2;
+    S.text('TIDELOCK', 12, y, 19, INK.gold, 'left', 800);
+    S.text(`BALL ${Math.min(r.ballNumber, 3)} OF 3`, 116, y, 12.5, INK.cream);
+    S.text(`SCORE ${fmt(r.score)}`, 200, y, 14, INK.cream, 'left', 700);
+    const tier = tideTier(r);
+    S.ctx.beginPath();
+    S.ctx.arc(352, y, 6, 0, Math.PI * 2);
+    S.ctx.fillStyle = tier.color;
+    S.ctx.fill();
+    S.text(tier.label, 364, y, 11, tier.color, 'left', 700);
+    S.text(`HOLD ${fmt(r.hold)}`, 470, y, 13.5, r.hold > 0 ? INK.amber : INK.muted, 'left', 700);
+    S.text(`TIER x${tideMult(r)}`, 576, y, 12.5, INK.cream, 'left', 700);
+    S.text(`HI ${fmt(Math.max(r.best, r.score))}`, 708, y, 11, INK.muted, 'right');
+  }
+
+  function drawNowLine(r) {
+    S.ctx.fillStyle = 'rgba(10,16,32,0.85)';
+    S.ctx.fillRect(0, VIEW.hud, VIEW.width, 26);
+    S.text(`NOW: ${statusLine(r)}`, 12, VIEW.hud + 13, 13, INK.cyan, 'left', 700);
+  }
+
+  function drawFooter(screen) {
+    const y0 = VIEW.height - VIEW.footer;
+    S.ctx.fillStyle = INK.panel;
+    S.ctx.fillRect(0, y0, VIEW.width, VIEW.footer);
+    S.ctx.fillStyle = INK.gold;
+    S.ctx.fillRect(0, y0, VIEW.width, 2);
+    S.text(footerStrip(), 12, y0 + 25, 11, INK.gold, 'left', 700);
+    if (screen === SCREEN.PLAY) {
+      S.text('ARROWS FLIP · DOWN PLUNGE · Z/M NUDGE', 708, y0 + 25, 10.5, INK.muted, 'right');
+    }
+  }
+
+  function drawChip(r) {
+    const line = formulaLine(r);
+    S.ctx.font = `700 13px ${FONT}`;
+    const w = S.ctx.measureText(line).width + 28;
+    const x = (VIEW.width - w) / 2;
+    const y = VIEW.height - VIEW.footer - 46;
+    S.ctx.fillStyle = 'rgba(10,16,32,0.88)';
+    S.ctx.fillRect(x, y, w, 30);
+    S.ctx.strokeStyle = INK.gold;
+    S.ctx.lineWidth = 1.5;
+    S.ctx.strokeRect(x, y, w, 30);
+    S.text(line, VIEW.width / 2, y + 15, 13, INK.cream, 'center', 700);
+  }
+
+  function drawBanner(r) {
+    if (!r.banner) return;
+    const b = r.banner;
+    const bad = b.text.includes('TILT');
+    S.ctx.fillStyle = 'rgba(10,16,32,0.9)';
+    S.ctx.fillRect(90, 526, 540, 104);
+    S.ctx.strokeStyle = bad ? INK.red : INK.gold;
+    S.ctx.lineWidth = 2.5;
+    S.ctx.strokeRect(90, 526, 540, 104);
+    S.text(b.text, 360, 564, 34, bad ? INK.red : INK.gold, 'center', 800);
+    S.text(b.sub, 360, 604, 14, INK.cream, 'center', 600);
+  }
+
+  return { drawHud, drawNowLine, drawFooter, drawChip, drawBanner };
+}
