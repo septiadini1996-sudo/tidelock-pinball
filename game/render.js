@@ -7,7 +7,7 @@
 // This file keeps the old module API (createRenderer / VIEW / SCREEN /
 // INK / fmt) so game.js, panels.js and shots.js are unchanged.
 
-import { VIEW, SCREEN, INK, FONT } from './render/palette.js';
+import { VIEW, SCREEN, INK, FONT, STAGE } from './render/palette.js';
 import { createHud } from './render/hud.js';
 import { createScene3D } from './render3d/render3d.js';
 
@@ -48,12 +48,19 @@ export function createRenderer(canvas) {
     if (G.screen === SCREEN.PLAY) {
       hud.drawChip(G.rules);
       hud.drawBanner(G.rules);
-      hud.drawCallouts(G.rules);
+      // On the landscape dossier stage the side columns carry the
+      // callout facts and the shot index (G.sidePanels, staged by
+      // shots.js); the portrait strips stay portrait-only.
+      if (!STAGE.landscape) hud.drawCallouts(G.rules);
       // The attack layer (shot index, big action callout, jackpot
       // proof panels, numbered badges) belongs to the clean play
       // frames only — never under a staged overlay panel.
       if (!G.overlay) {
-        hud.drawShotIndex();
+        if (STAGE.landscape) {
+          if (G.sidePanels) G.sidePanels(ctx, text, G);
+        } else {
+          hud.drawShotIndex();
+        }
         hud.drawActionCallout(G.rules);
         hud.drawProofPanels(G.rules);
         if (G.__badges) {

@@ -9,7 +9,7 @@ import { BALL_MODE, createBall, stepBalls } from './ball.js';
 import { updateFlipper } from './flippers.js';
 import { updateDevices } from './devices.js';
 import { SCREEN } from './render.js';
-import { coverOverlay, endOverlay, manifestOverlay, ordersOverlay } from './panels.js';
+import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels } from './panels.js';
 
 const STEP = 1 / 60;
 
@@ -77,6 +77,7 @@ export function stageShot(name, deps) {
     ball.mode = BALL_MODE.RAMP;
     ball.rampT = 300;
     G.balls = [ball];
+    G.sidePanels = playSidePanels();
     settle(8);
   } else if (name === 'jackpot') {
     G.screen = SCREEN.PLAY;
@@ -121,6 +122,7 @@ export function stageShot(name, deps) {
     // exactly as createFlippers does for frame 1.
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);
+    G.sidePanels = jackpotSidePanels();
   } else if (name === 'end') {
     G.screen = SCREEN.OVER;
     Object.assign(r, {
@@ -192,18 +194,37 @@ export function stageShot(name, deps) {
     });
     G.balls = [createBall()];
     G.overlay = ordersOverlay(2);
-  } else { // cover
-    G.screen = SCREEN.COVER;
-    G.balls = [createBall()];
-    G.overlay = coverOverlay(eng);
-    for (let i = 0; i < 90; i += 1) attract(G, STEP);
-    // A second ball frozen mid-play by the buoys, so the cover shows the
-    // table WORKING, not just waiting in the plunger lane.
+  } else { // cover — v1.0.2: no longer a title menu over an idle
+    // table. Frame 1 is a LIVE first ball: the ferry-ramp ball in
+    // flight with its trail strung behind it, a second ball working
+    // the buoys, T and I lit, the tide climbing — and the stake
+    // sentence carried by the left side panel, where the winning
+    // frames put it. (The playable game's own cover screen is
+    // untouched; only the dossier staging changed.)
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 24150, hold: 6300, tide: 64, ballNumber: 1, serveAt: -99,
+      letters: { T: true, I: true, D: false, E: false },
+    });
+    Object.assign(r.meta, {
+      night: 1, passengersTonight: 8, passengersTotal: 8,
+      career: {
+        'BUOY BUMPERS': 58, 'SLINGSHOTS': 31, 'HARBOUR BEACON': 7, 'PROPELLER': 22,
+        'FERRY RAMP': 1, 'TIDE WORD': 0, 'WHARF TARGETS': 3,
+        'T-LANE': 12, 'I-LANE': 9, 'D-LANE': 0, 'E-LANE': 0,
+        'BALL LOCK': 0, 'SKILL SHOT': 1, 'WHARF INLANES': 14, 'GOLD LANE': 0,
+      },
+    });
+    const rampBall = createBall();
+    rampBall.mode = BALL_MODE.RAMP;
+    rampBall.rampT = 300;
     const mid = createBall();
     mid.mode = BALL_MODE.PLAY;
     mid.x = 252; mid.y = 648; mid.vx = 90; mid.vy = -30;
     mid.trail = [{ x: 226, y: 666 }, { x: 239, y: 657 }];
-    G.balls.push(mid);
+    G.balls = [rampBall, mid];
+    G.sidePanels = playSidePanels();
+    settle(8);
   }
 
   let painted = 0;

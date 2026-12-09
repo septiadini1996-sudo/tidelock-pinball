@@ -6,7 +6,11 @@
 import { POINTS, formulaLine, statusLine, tideMult, tideTier } from '../rules.js';
 import { NAMED_SHOTS, footerStrip } from '../table.js';
 import { manifestProgress, nightTarget } from '../meta.js';
-import { FONT, INK, SCREEN, VIEW, fmt } from './palette.js';
+import { FONT, INK, SCREEN, STAGE, VIEW, fmt } from './palette.js';
+
+// Centre of the 3D table's screen area: the frame centre in the
+// portrait game, the centre viewport's middle on the landscape stage.
+const tableCx = () => (STAGE.landscape ? STAGE.tableX + STAGE.tableW / 2 : VIEW.width / 2);
 
 export function createHud(S) {
   function drawHud(r) {
@@ -15,14 +19,29 @@ export function createHud(S) {
     S.ctx.fillStyle = INK.gold;
     S.ctx.fillRect(0, VIEW.hud - 2, VIEW.width, 2);
     const y = VIEW.hud / 2;
+    const tier = tideTier(r);
+    const dot = (cx) => {
+      S.ctx.beginPath();
+      S.ctx.arc(cx, y, 6, 0, Math.PI * 2);
+      S.ctx.fillStyle = tier.color;
+      S.ctx.fill();
+    };
+    if (STAGE.landscape) {
+      // The same seven facts spread across the full 1280 strip.
+      S.text('TIDELOCK', 12, y, 19, INK.gold, 'left', 800);
+      S.text(`BALL ${Math.min(r.ballNumber, 3)} OF 3`, 176, y, 12.5, INK.cream);
+      S.text(`SCORE ${fmt(r.score)}`, 330, y, 14, INK.cream, 'left', 700);
+      dot(566);
+      S.text(tier.label, 578, y, 11, tier.color, 'left', 700);
+      S.text(`HOLD ${fmt(r.hold)}`, 726, y, 13.5, r.hold > 0 ? INK.amber : INK.muted, 'left', 700);
+      S.text(`TIER x${tideMult(r)}`, 916, y, 12.5, INK.cream, 'left', 700);
+      S.text(`HI ${fmt(Math.max(r.best, r.score))}`, 1268, y, 11, INK.muted, 'right');
+      return;
+    }
     S.text('TIDELOCK', 12, y, 19, INK.gold, 'left', 800);
     S.text(`BALL ${Math.min(r.ballNumber, 3)} OF 3`, 116, y, 12.5, INK.cream);
     S.text(`SCORE ${fmt(r.score)}`, 200, y, 14, INK.cream, 'left', 700);
-    const tier = tideTier(r);
-    S.ctx.beginPath();
-    S.ctx.arc(352, y, 6, 0, Math.PI * 2);
-    S.ctx.fillStyle = tier.color;
-    S.ctx.fill();
+    dot(352);
     S.text(tier.label, 364, y, 11, tier.color, 'left', 700);
     S.text(`HOLD ${fmt(r.hold)}`, 470, y, 13.5, r.hold > 0 ? INK.amber : INK.muted, 'left', 700);
     S.text(`TIER x${tideMult(r)}`, 576, y, 12.5, INK.cream, 'left', 700);
@@ -43,7 +62,7 @@ export function createHud(S) {
     S.ctx.fillRect(0, y0, VIEW.width, 2);
     S.text(footerStrip(), 12, y0 + 25, 11, INK.gold, 'left', 700);
     if (screen === SCREEN.PLAY) {
-      S.text('FLIP · PLUNGE · NUDGE', 708, y0 + 25, 10.5, INK.muted, 'right');
+      S.text('FLIP · PLUNGE · NUDGE', VIEW.width - 12, y0 + 25, 10.5, INK.muted, 'right');
     }
   }
 
@@ -51,14 +70,15 @@ export function createHud(S) {
     const line = formulaLine(r);
     S.ctx.font = `700 13px ${FONT}`;
     const w = S.ctx.measureText(line).width + 28;
-    const x = (VIEW.width - w) / 2;
+    const cx = tableCx();
+    const x = cx - w / 2;
     const y = VIEW.height - VIEW.footer - 46;
     S.ctx.fillStyle = 'rgba(10,16,32,0.88)';
     S.ctx.fillRect(x, y, w, 30);
     S.ctx.strokeStyle = INK.gold;
     S.ctx.lineWidth = 1.5;
     S.ctx.strokeRect(x, y, w, 30);
-    S.text(line, VIEW.width / 2, y + 15, 13, INK.cream, 'center', 700);
+    S.text(line, cx, y + 15, 13, INK.cream, 'center', 700);
   }
 
   /** Live callout panels on the play frame (gen3d attack 3): two small
@@ -119,16 +139,20 @@ export function createHud(S) {
       title = 'RAISE THE TIDE';
       sub = `BUOY BUMPERS +6 TIDE · T-I-D-E LANES +8 · FULL TIDE OPENS THE FERRY GATE`;
     }
-    const x = 110;
-    const y = 970;
-    const w = 500;
+    // Portrait: a wide panel over the lower-centre water. Landscape:
+    // the same panel fitted to the centre viewport, lower over the
+    // drain area where the foreground flippers frame it.
+    const w = STAGE.landscape ? 500 : 500;
+    const x = STAGE.landscape ? STAGE.tableX + 60 : 110;
+    const y = STAGE.landscape ? 556 : 970;
+    const cx = x + w / 2;
     S.ctx.fillStyle = 'rgba(10,16,32,0.92)';
     S.ctx.fillRect(x, y, w, 68);
     S.ctx.strokeStyle = INK.gold;
     S.ctx.lineWidth = 2;
     S.ctx.strokeRect(x, y, w, 68);
-    S.text(title, VIEW.width / 2, y + 24, 19, INK.gold, 'center', 800);
-    S.text(sub, VIEW.width / 2, y + 51, 11.5, INK.cream, 'center', 600);
+    S.text(title, cx, y + 24, 19, INK.gold, 'center', 800);
+    S.text(sub, cx, y + 51, 11.5, INK.cream, 'center', 600);
   }
 
   /** Proof panels (jackpot frame): two quantified state panels
@@ -137,30 +161,39 @@ export function createHud(S) {
    * banner celebrates, never decoration. */
   function drawProofPanels(r) {
     if (!r.banner || r.banner.text !== 'HARBOUR JACKPOT!') return;
-    const panel = (x, title, line) => {
+    const panel = (x, y, w, title, line) => {
       S.ctx.fillStyle = 'rgba(10,16,32,0.9)';
-      S.ctx.fillRect(x, 660, 250, 62);
+      S.ctx.fillRect(x, y, w, 62);
       S.ctx.strokeStyle = INK.gold;
       S.ctx.lineWidth = 1.5;
-      S.ctx.strokeRect(x, 660, 250, 62);
-      S.text(title, x + 12, 679, 13, INK.gold, 'left', 800);
-      S.text(line, x + 12, 702, 11.5, INK.cream, 'left', 600);
+      S.ctx.strokeRect(x, y, w, 62);
+      S.text(title, x + 12, y + 19, 13, INK.gold, 'left', 800);
+      S.text(line, x + 12, y + 42, 11.5, INK.cream, 'left', 600);
     };
-    panel(10, `TIDE ${Math.round(r.tide)}% — ${tideTier(r).label}`, `FERRY GATE OPEN · GOLD LANE LIT`);
-    panel(460, `HOLD ${fmt(r.hold)} AT STAKE`, `GOLD LANE PAYS x${tideMult(r)} — INTO THE HOLD`);
+    if (STAGE.landscape) {
+      // The proof pair stacks in the left column's free run (the
+      // right column is the shot index's, end to end).
+      panel(10, 470, 310, `TIDE ${Math.round(r.tide)}% — ${tideTier(r).label}`, 'FERRY GATE OPEN · GOLD LANE LIT');
+      panel(10, 544, 310, `HOLD ${fmt(r.hold)} AT STAKE`, `GOLD LANE PAYS x${tideMult(r)} — INTO THE HOLD`);
+      return;
+    }
+    panel(10, 660, 250, `TIDE ${Math.round(r.tide)}% — ${tideTier(r).label}`, `FERRY GATE OPEN · GOLD LANE LIT`);
+    panel(460, 660, 250, `HOLD ${fmt(r.hold)} AT STAKE`, `GOLD LANE PAYS x${tideMult(r)} — INTO THE HOLD`);
   }
 
   function drawBanner(r) {
     if (!r.banner) return;
     const b = r.banner;
     const bad = b.text.includes('TILT');
+    const cx = tableCx();
+    const by = STAGE.landscape ? 300 : 526;
     S.ctx.fillStyle = 'rgba(10,16,32,0.9)';
-    S.ctx.fillRect(90, 526, 540, 104);
+    S.ctx.fillRect(cx - 270, by, 540, 104);
     S.ctx.strokeStyle = bad ? INK.red : INK.gold;
     S.ctx.lineWidth = 2.5;
-    S.ctx.strokeRect(90, 526, 540, 104);
-    S.text(b.text, 360, 564, 34, bad ? INK.red : INK.gold, 'center', 800);
-    S.text(b.sub, 360, 604, 14, INK.cream, 'center', 600);
+    S.ctx.strokeRect(cx - 270, by, 540, 104);
+    S.text(b.text, cx, by + 38, 34, bad ? INK.red : INK.gold, 'center', 800);
+    S.text(b.sub, cx, by + 78, 14, INK.cream, 'center', 600);
   }
 
   return { drawHud, drawNowLine, drawFooter, drawChip, drawBanner, drawCallouts, drawShotIndex, drawActionCallout, drawProofPanels };

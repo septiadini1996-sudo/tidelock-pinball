@@ -18,6 +18,7 @@ import {
   ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3, ACTION_MANIFEST,
 } from './input.js';
 import { createRenderer, SCREEN } from './render.js';
+import { setLandscapeStage } from './render/palette.js';
 import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay, LEDGER_ROWS, ORDERS_ROWS } from './panels.js';
 import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
 import { attract, stageShot } from './shots.js';
@@ -39,6 +40,17 @@ const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
+// Dossier staging composes landscape 1280x720 frames (v1.0.2): the
+// stage geometry flips before the renderer reads it, and the canvas
+// takes the stage's size outright. Live play (no ?shot=) keeps the
+// portrait stage and its CSS exactly as before.
+if (shot) {
+  setLandscapeStage();
+  canvas.width = 1280;
+  canvas.height = 720;
+  canvas.style.width = '1280px';
+  canvas.style.height = '720px';
+}
 const renderer = createRenderer(canvas);
 const sfx = createSfx();
 

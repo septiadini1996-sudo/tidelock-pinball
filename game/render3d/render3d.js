@@ -8,6 +8,7 @@ import { BEACON, GATE, buildTable } from '../table.js';
 import { gateIsOpen } from '../rules.js';
 import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';
+import { STAGE } from '../render/palette.js';
 import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture } from './gl.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
 import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
@@ -19,6 +20,17 @@ import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.j
 // front-quay crew stands ~113 screen px tall under this camera.
 const CAM_MAIN = { eye: [0, 980, 1120], tgt: [0, 0, -40], fov: 50 };
 const CAM_CELEB = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
+// Landscape dossier stage (v1.0.2): the centre viewport is 620x720
+// (aspect 0.861 against the portrait 0.5625), so the main camera sits
+// a little lower and closer with a narrower cone — the table fills
+// its column the way it fills the portrait frame, and the wider cone
+// of the viewport lets the harbour wrap further around the cabinet.
+const CAM_MAIN_LAND = { eye: [0, 900, 1010], tgt: [0, 0, -40], fov: 46 };
+// The celebration camera keeps the portrait values outright: its
+// foreground set pieces (flippers, the big gold ball and its bead
+// arc) are anchored in world space against this exact eye, and the
+// wider viewport only widens what the harbour shows at the sides.
+const CAM_CELEB_LAND = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
 const SUN = [-0.45, 0.8, 0.55];
 const FOG = [0.05, 0.083, 0.15];
 
@@ -59,16 +71,22 @@ export function createScene3D(canvas) {
   function draw(G) {
     const r = G.rules;
     const s = celebrationStrength(r);
-    const eye = lerp3(CAM_MAIN.eye, CAM_CELEB.eye, s);
-    const tgt = lerp3(CAM_MAIN.tgt, CAM_CELEB.tgt, s);
-    const fov = lerp(CAM_MAIN.fov, CAM_CELEB.fov, s) * Math.PI / 180;
+    const camMain = STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
+    const camCeleb = STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
+    const eye = lerp3(camMain.eye, camCeleb.eye, s);
+    const tgt = lerp3(camMain.tgt, camCeleb.tgt, s);
+    const fov = lerp(camMain.fov, camCeleb.fov, s) * Math.PI / 180;
     // Celebration light: as the low camera takes over, the fog lifts
     // and warms so the city brightens instead of sinking into haze.
     const fog = lerp3(FOG, [0.08, 0.095, 0.16], s);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    // On the landscape stage the scene renders into the centre
+    // viewport only; the overlay's side panels own the columns.
+    const vpX = STAGE.landscape ? STAGE.tableX : 0;
+    const vpW = STAGE.landscape ? STAGE.tableW : canvas.width;
+    gl.viewport(vpX, 0, vpW, canvas.height);
     gl.clearColor(fog[0], fog[1], fog[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    m4Perspective(proj, fov, canvas.width / canvas.height, 10, 8000);
+    m4Perspective(proj, fov, vpW / canvas.height, 10, 8000);
     m4LookAt(view, eye, tgt, [0, 1, 0]);
     m4Multiply(pv, proj, view);
     gl.uniform3fv(loc.uSun, SUN);
@@ -77,8 +95,10 @@ export function createScene3D(canvas) {
     gl.uniform1f(loc.uFogFar, lerp(8000, 13000, s));
     gl.uniform3fv(loc.uCamPos, eye);
 
-    // World → screen projection (720×1280 overlay space), used for
-    // the crew name labels and the numbered shot badges.
+    // World → screen projection (overlay space), used for the crew
+    // name labels and the numbered shot badges. On the landscape
+    // stage the x axis maps into the centre viewport instead of the
+    // full frame; y always spans the canvas height.
     const toScreen = (x, y, z) => {
       const cx = pv[0] * x + pv[4] * y + pv[8] * z + pv[12];
       const cy = pv[1] * x + pv[5] * y + pv[9] * z + pv[13];
@@ -86,7 +106,7 @@ export function createScene3D(canvas) {
       if (cw <= 0) return null;
       const nx = cx / cw, ny = cy / cw;
       if (Math.abs(nx) > 1 || ny < -1 || ny > 1) return null;
-      return { x: (nx * 0.5 + 0.5) * 720, y: (0.5 - ny * 0.5) * 1280 };
+      return { x: vpX + (nx * 0.5 + 0.5) * vpW, y: (0.5 - ny * 0.5) * canvas.height };
     };
 
     // Static world.
