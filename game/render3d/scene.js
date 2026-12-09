@@ -258,21 +258,35 @@ function buildCrew(mb) {
   mb.box(0, 0, -640, 920, 12, 54, C.woodDark, C.wood); // quay strip, top at y=6
   crewFigure(mb, 0, -640, 6, [0.16, 0.22, 0.38], C.dark);
   CREW.push({ name: 'THE HARBOURMASTER', x: 0, y: 6 + 88, z: -640 });
-  // THE FERRYMAN and THE LAMPLIGHTER stand on the bottom quay decks
-  // at the front corners of the cabinet, flanking the flippers —
-  // inside the frustum (feet project to screen (82,1141) / (638,1141)
-  // under the lowered main camera) and ~113 screen px tall, so their
-  // faces and name labels read. Positions are the dressing decks'
-  // own (table 143/560, 1131 → world x -215/+215, z 513..575).
-  crewFigure(mb, -215, 560, 5, [0.75, 0.55, 0.2], C.dark, 1.75);
-  CREW.push({ name: 'THE FERRYMAN', x: -215, y: 5 + 152, z: 560 });
-  crewFigure(mb, 215, 560, 5, [0.3, 0.4, 0.55], C.dark, 1.75);
-  CREW.push({ name: 'THE LAMPLIGHTER', x: 215, y: 5 + 152, z: 560 });
-  // The lamplighter's hand lamp: pole in his right hand + gold lamp,
+  // THE FERRYMAN and THE LAMPLIGHTER stand on stacked-crate platforms
+  // on the bottom quay decks at the front corners of the cabinet,
+  // flanking the flippers — raised (deck 5 + crates 38 + 28 = base 71)
+  // and scaled k=2.3, so under the lowered main camera the pair
+  // projects ~162 screen px from feet (71,1091) to hat (262,928):
+  // full figures with faces and role props, not icons. Positions are
+  // the dressing decks' own (table 180/540, 1131 → world ∓180, z 560;
+  // platforms centred table 180/540, 1147). The pair stands inboard
+  // of the old ±215 spots: at the new height the perspective pushes
+  // raised figures outward, and ±215 clipped the frame edges.
+  const K = 2.3, BASE = 71;
+  for (const tx of [180, 540]) {
+    crate(mb, tx, 1147, 38, 5); // platform step 1: top at y=43
+    crate(mb, tx, 1147, 28, 43); // platform step 2: top at y=71
+  }
+  crewFigure(mb, -180, 560, BASE, [0.75, 0.55, 0.2], C.dark, K);
+  CREW.push({ name: 'THE FERRYMAN', x: -180, y: BASE + Math.round(88 * K), z: 560 });
+  crewFigure(mb, 180, 560, BASE, [0.3, 0.4, 0.55], C.dark, K);
+  CREW.push({ name: 'THE LAMPLIGHTER', x: 180, y: BASE + Math.round(88 * K), z: 560 });
+  // The ferryman's boat hook: a tall iron gaff in his outer hand with
+  // a brass tip, and a rope coil at his feet beside the platform.
+  mb.cylinder(-180 - 17 * K, 566, 2.4, BASE, 122, IRON, IRON, 8);
+  mb.sphere(-180 - 17 * K, BASE + 128, 566, 3.6, C.brass, 6, 8);
+  ropeCoil(mb, 146, 1155, 5, 9);
+  // The lamplighter's hand lamp: pole in his outer hand + gold lamp,
   // registered in LAMPS so the renderer halos it like the posts.
-  mb.cylinder(215 + 32, 566, 2.2, 40, 46, IRON, IRON, 8);
-  mb.sphere(215 + 32, 92, 566, 6, C.gold, 8, 10);
-  LAMPS.push({ x: 215 + 32, y: 92, z: 566 });
+  mb.cylinder(180 + 17 * K, 566, 2.2, BASE + 38, 68, IRON, IRON, 8);
+  mb.sphere(180 + 17 * K, BASE + 114, 566, 7, C.gold, 8, 10);
+  LAMPS.push({ x: 180 + 17 * K, y: BASE + 114, z: 566 });
 }
 
 /** Numbered shot badges for the play frame: one anchor (table coords)
@@ -290,8 +304,8 @@ export const SHOT_BADGES = [
   [423, 300], // 7 FERRY RAMP — above the top run
   [504, 505], // 8 GOLD LANE — the corridor mouth
   [138, 826], // 9 BALL LOCK — beside the lock cup
-  [112, 962], // 10 HARBOUR WALL — the kickback lane
-  [618, 950], // 11 WHARF INLANES — right inlane
+  [104, 1104], // 10 HARBOUR WALL — the kickback lane's mouth (moved from the wall run: the raised ferryman owns that projection now)
+  [596, 915], // 11 WHARF INLANES — above the right inlane entrance (clear of the lamplighter's hat)
   [362, 536], // 12 BUOY BUMPERS — above the middle buoy
   [574, 602], // 13 WHARF TARGETS — above the standups
   [112, 576], // 14 HARBOUR BEACON — beside the hub
@@ -398,6 +412,48 @@ export function buildScene(gl, table, tex) {
     mb.box(33, 8, 0, 66, 16, 21, C.cream, C.gold);
     mb.cylinder(0, 0, 13, 0, 19, C.brass, C.gold, 14);
     dyn.flipper = mb.build(gl);
+  }
+  {
+    // Foreground celebration flipper rebuilt as a MACHINE PART (the
+    // plain slab read as a block): a brass pivot barrel with a gold
+    // cap and a dark bolt, and a tapered bat — wide at the pivot,
+    // narrowing to the tip — whose striking end wears a proud deep-red
+    // rubber band. Same local frame as the unit flipper (pivot at the
+    // origin, bat along +x) so the renderer's pose formulas carry over.
+    const mb = new MeshBuilder();
+    mb.cylinder(0, 0, 15, 0, 24, C.brass, C.brass, 20); // pivot barrel
+    mb.cylinder(0, 0, 9.5, 24, 5, C.gold, C.gold, 16); // cap
+    mb.cylinder(0, 0, 3.2, 29, 4, C.steelDark, C.steelDark, 10); // bolt
+    const seg = (x0, hw0, yb0, yt0, x1, hw1, yb1, yt1, col) => {
+      mb.quad([x0, yt0, hw0], [x1, yt1, hw1], [x1, yt1, -hw1], [x0, yt0, -hw0], col); // top
+      mb.quad([x0, yb0, -hw0], [x1, yb1, -hw1], [x1, yb1, hw1], [x0, yb0, hw0], col); // bottom
+      mb.quad([x0, yb0, hw0], [x1, yb1, hw1], [x1, yt1, hw1], [x0, yt0, hw0], col); // +z side
+      mb.quad([x1, yb1, -hw1], [x0, yb0, -hw0], [x0, yt0, -hw0], [x1, yt1, -hw1], col); // -z side
+      mb.quad([x1, yb1, hw1], [x1, yb1, -hw1], [x1, yt1, -hw1], [x1, yt1, hw1], col); // tip cap
+    };
+    seg(8, 13, 3, 19, 68, 8.5, 4, 17, C.cream); // bat body, tapering
+    seg(68, 9.2, 3.3, 17.7, 92, 6.7, 4.3, 16.3, [0.45, 0.12, 0.1]); // rubber band, proud of the body
+    dyn.flipperFG = mb.build(gl);
+  }
+  {
+    // Gold ball for the celebration foreground (the jackpot ball
+    // redrawn large between the foreground flippers).
+    const mb = new MeshBuilder();
+    mb.sphere(0, 0, 0, TABLE.ballRadius, C.gold, 12, 16);
+    dyn.ballGold = mb.build(gl);
+  }
+  {
+    // Gold-lane light strip: one segment of the sequential light flow
+    // the renderer runs down the corridor while the gate is open.
+    const mb = new MeshBuilder();
+    mb.box(0, 1.5, 0, 54, 3, 110, C.gold, C.gold);
+    dyn.laneStrip = mb.build(gl);
+  }
+  {
+    // Translucent swept disc for the propeller spinner's motion blur.
+    const mb = new MeshBuilder();
+    disc(mb, 0, 0, 1, 0, [0.5, 0.62, 0.78], 24);
+    dyn.blurDisc = mb.build(gl);
   }
   {
     const mb = new MeshBuilder();

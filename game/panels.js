@@ -186,53 +186,197 @@ export function endOverlay(board) {
   };
 }
 
+/** Small vector glyph per cargo category, drawn in the book's ink
+ * at the category title — a crate, a coil, a lamp, a chart tube, a
+ * bell, a sail, a barrel, a compass, an anchor, a flag, a fish, a
+ * mail sack — so the taxonomy reads at a glance. */
+function glyph(ctx, name, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#3a2812';
+  ctx.fillStyle = '#3a2812';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  switch (name) {
+    case 'TEA CRATES':
+      ctx.strokeRect(-6, -5, 12, 10);
+      ctx.moveTo(-6, -5); ctx.lineTo(6, 5);
+      ctx.moveTo(6, -5); ctx.lineTo(-6, 5);
+      ctx.stroke();
+      break;
+    case 'ROPE COILS':
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case 'LAMP OIL':
+      ctx.moveTo(-3, -7); ctx.lineTo(3, -7); ctx.lineTo(5, 2); ctx.lineTo(-5, 2); ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-5, 5.5); ctx.lineTo(5, 5.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -1, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'CHART TUBES':
+      ctx.strokeRect(-8, -3, 11, 6);
+      ctx.beginPath();
+      ctx.arc(4.5, 0, 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(4.5, 0, 1, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'FERRY BELLS':
+      ctx.moveTo(-5, 4); ctx.quadraticCurveTo(-5, -4, 0, -5.5);
+      ctx.quadraticCurveTo(5, -4, 5, 4);
+      ctx.lineTo(6.5, 6); ctx.lineTo(-6.5, 6); ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 7.5 - 1.5, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'SAILCLOTH':
+      ctx.moveTo(0, -7); ctx.lineTo(6, 5); ctx.lineTo(0, 5); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-1.5, 5); ctx.lineTo(-6, 5); ctx.lineTo(-1.5, -3);
+      ctx.stroke();
+      break;
+    case 'BRINE BARRELS':
+      ctx.moveTo(-5, -6); ctx.lineTo(5, -6);
+      ctx.quadraticCurveTo(8, 0, 5, 6);
+      ctx.lineTo(-5, 6);
+      ctx.quadraticCurveTo(-8, 0, -5, -6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-6.8, -2); ctx.lineTo(6.8, -2);
+      ctx.moveTo(-6.8, 2); ctx.lineTo(6.8, 2);
+      ctx.stroke();
+      break;
+    case 'COMPASS PARTS':
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -4.5); ctx.lineTo(2, 0); ctx.lineTo(0, 4.5); ctx.lineTo(-2, 0); ctx.closePath();
+      ctx.fill();
+      break;
+    case 'ANCHOR CHAIN':
+      ctx.moveTo(0, -4); ctx.lineTo(0, 6);
+      ctx.moveTo(-4, -1.5); ctx.lineTo(4, -1.5);
+      ctx.moveTo(-6, 1); ctx.quadraticCurveTo(-6, 7, 0, 7);
+      ctx.quadraticCurveTo(6, 7, 6, 1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -5.5, 1.8, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case 'SIGNAL FLAGS':
+      ctx.moveTo(-5, -7); ctx.lineTo(-5, 7);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-5, -7); ctx.lineTo(6, -4.5); ctx.lineTo(-5, -2); ctx.closePath();
+      ctx.fill();
+      break;
+    case 'DRIED FISH':
+      ctx.moveTo(-7, 0); ctx.quadraticCurveTo(-2, -5, 3, 0);
+      ctx.quadraticCurveTo(-2, 5, -7, 0);
+      ctx.moveTo(3, 0); ctx.lineTo(7, -4); ctx.lineTo(7, 4); ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-3.5, -0.5, 1, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'MAIL SACKS':
+      ctx.moveTo(-4, -3); ctx.quadraticCurveTo(-5.5, 6, 0, 6);
+      ctx.quadraticCurveTo(5.5, 6, 4, -3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-4, -3); ctx.lineTo(-5, -6.5);
+      ctx.moveTo(4, -3); ctx.lineTo(5, -6.5);
+      ctx.moveTo(-4.5, -3); ctx.lineTo(4.5, -3);
+      ctx.stroke();
+      break;
+    default:
+      ctx.strokeRect(-5, -5, 10, 10);
+  }
+  ctx.restore();
+}
+
 /** The CARGO MANIFEST book: all 12 categories × 4 named pieces, each
  * piece shown loaded or with the hit count it still needs, each
- * category with its own progress bar. The book is a cream paper
- * ledger held up IN the harbour — the dim over the live table is
- * light and the page stops short of every edge, so the 3D table
- * and city peek in around it. Opened with M on the cover and the
- * end screen; the report's meta frame stages this same screen. */
+ * category with a glyph and a thick progress bar (gold when full,
+ * pale blue while partial). The book is a cream paper ledger held up
+ * IN the harbour — at ~78% of the frame width and ~84% of its
+ * height, with only a light dim (0.22) over the live table, the 3D
+ * table, lit city, crew labels and callouts stay clearly visible on
+ * all four sides, and a drop shadow with brass corners gives the
+ * page the weight of an object lying on the table. Opened with M on
+ * the cover and the end screen; the report's meta frame stages this
+ * same screen. */
 export function manifestOverlay() {
   return (ctx, text, G) => {
     const r = G.rules;
     const m = r.meta;
     const prog = manifestProgress(m.career);
-    ctx.fillStyle = 'rgba(13,21,38,0.45)';
+    ctx.fillStyle = 'rgba(13,21,38,0.22)';
     ctx.fillRect(0, 56, 720, 1174);
+    const BX = 79, BY = 104, BW = 562, BH = 1074;
+    // Drop shadow: the page as an object on the table.
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(BX + 12, BY + 16, BW, BH);
     // The paper page: cream ledger, brass rule, double border.
     ctx.fillStyle = INK.cream;
-    ctx.fillRect(44, 80, 632, 1130);
+    ctx.fillRect(BX, BY, BW, BH);
     ctx.strokeStyle = '#b98a2e';
     ctx.lineWidth = 2.5;
-    ctx.strokeRect(44, 80, 632, 1130);
+    ctx.strokeRect(BX, BY, BW, BH);
     ctx.strokeStyle = 'rgba(125,95,30,0.55)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(52, 88, 616, 1114);
+    ctx.strokeRect(BX + 8, BY + 8, BW - 16, BH - 16);
+    // Brass corner brackets.
+    ctx.strokeStyle = '#b98a2e';
+    ctx.lineWidth = 4;
+    for (const [cx, cy, sx, sy] of [
+      [BX + 5, BY + 5, 1, 1], [BX + BW - 5, BY + 5, -1, 1],
+      [BX + 5, BY + BH - 5, 1, -1], [BX + BW - 5, BY + BH - 5, -1, -1],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + sx * 26, cy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + sy * 26);
+      ctx.stroke();
+    }
     const paper = '#3a2812';
     const paperSoft = '#6b5b3e';
     const paperFaint = '#a08c5f';
     const brass = '#7d5f1e';
-    text('CARGO MANIFEST', 360, 120, 30, paper, 'center', 800);
-    text('EVERY PIECE IS LOADED BY A NAMED SHOT — THE HARBOUR KEEPS THE COUNT', 360, 148, 10.5, paperSoft, 'center', 700);
+    text('CARGO MANIFEST', 360, BY + 42, 30, paper, 'center', 800);
+    text('EVERY PIECE IS LOADED BY A NAMED SHOT — THE HARBOUR KEEPS THE COUNT', 360, BY + 68, 10.5, paperSoft, 'center', 700);
     text(`PIECES ${prog.piecesGot}/${prog.piecesTotal} · MARKS ${prog.marksGot}/${prog.marksTotal} · FERRY PASSENGERS ${fmt(m.passengersTotal)} · NIGHT ${m.night} OF 5`,
-      360, 176, 13.5, brass, 'center', 800);
-    const colX = [68, 380];
+      360, BY + 94, 13.5, brass, 'center', 800);
+    const colX = [101, 381];
+    const colW = 258;
     prog.categories.forEach((c, i) => {
       const x = colX[i % 2];
-      const y = 206 + Math.floor(i / 2) * 164;
-      text(c.name, x, y, 13, paper, 'left', 800);
-      text(`${c.got}/4`, x + 284, y, 13, brass, 'right', 800);
-      text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 19, 9.5, paperSoft, 'left', 600);
-      // Category progress bar: loaded pieces against the four slots.
+      const y = BY + 128 + Math.floor(i / 2) * 156;
+      glyph(ctx, c.name, x + 8, y - 5);
+      text(c.name, x + 22, y, 13, paper, 'left', 800);
+      text(`${c.got}/4`, x + colW, y, 13, brass, 'right', 800);
+      text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 19, 9, paperSoft, 'left', 600);
+      // Category progress bar: thick, gold when the category is
+      // complete, pale blue while pieces are still loading.
       ctx.fillStyle = '#ddcda6';
-      ctx.fillRect(x, y + 28, 284, 6);
-      ctx.fillStyle = '#b98a2e';
-      ctx.fillRect(x, y + 28, 284 * (c.got / 4), 6);
+      ctx.fillRect(x, y + 27, colW, 10);
+      ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#8fa9c4';
+      ctx.fillRect(x, y + 27, colW * (c.got / 4), 10);
       c.pieces.forEach((p, j) => {
-        const py = y + 54 + j * 25;
+        const py = y + 56 + j * 23;
         text(`${p.got ? '■' : '□'} ${p.name}`, x, py, 11.5, p.got ? '#2a2118' : paperFaint, 'left', 600);
-        text(p.got ? `${p.marks} MK` : `NEEDS ${p.need}`, x + 284, py, 10, p.got ? brass : paperFaint, 'right', 600);
+        text(p.got ? `${p.marks} MK` : `NEEDS ${p.need}`, x + colW, py, 10, p.got ? brass : paperFaint, 'right', 600);
       });
     });
   };

@@ -143,26 +143,46 @@ export function createScene3D(canvas) {
       pose(scene.dyn.ball, wx, h, wz, 0);
     }
 
-    // Foreground flippers (celebration only): the same unit flipper
-    // mesh redrawn at foreground scale between the low camera and
-    // the table, posed from the LIVE flipper angles (the left
-    // staged mid-stroke, the right at rest), fading in with the
-    // celebration strength. The left blade fills ~22% of the frame
-    // height from the bottom-left corner, the right ~13% from the
-    // bottom-right (projection-measured at the staged angles) —
-    // the extreme foreground pair of the winning frames.
+    // Foreground flippers (celebration only): the machine-part
+    // flipper mesh (brass pivot barrel, tapered bat, rubber tip)
+    // redrawn at foreground scale between the low camera and the
+    // table, posed from the LIVE flipper angles (the left staged
+    // mid-stroke, the right at rest), fading in with the celebration
+    // strength. The left blade fills ~22% of the frame height from
+    // the bottom-left corner, the right ~13% from the bottom-right
+    // (projection-measured at the staged angles) — the extreme
+    // foreground pair of the winning frames.
     if (s > 0.02) {
       const fg = (f, px, py, pz, S, rz) => {
         m4Model(model, px, py, pz, f.side > 0 ? Math.PI : 0, 0, rz, S);
         setMVP(model);
         m3Normal(nrm, model);
-        drawMesh(G3, scene.dyn.flipper, { model, normal: nrm, alpha: s });
+        drawMesh(G3, scene.dyn.flipperFG, { model, normal: nrm, alpha: s });
         setMVP(G3.identity);
       };
-      fg(G.flippers.left, -150, 30, 600, 2.2,
+      fg(G.flippers.left, -150, 30, 600, 1.7,
         -0.15 - 0.89 * (G.flippers.left.angle - FLIPPER.restAngle));
-      fg(G.flippers.right, 150, 55, 595, 2.2,
+      fg(G.flippers.right, 150, 55, 595, 1.7,
         -0.22 - 0.86 * ((Math.PI - G.flippers.right.angle) - FLIPPER.restAngle));
+    }
+
+    // Foreground jackpot ball (celebration only): the FIRST ball —
+    // the one staged out of the gold lane — redrawn large at the
+    // bottom centre, falling toward the foreground flippers as the
+    // celebration takes over (its table copy keeps its place, the
+    // same double-draw language as the flippers). At the anchor
+    // (0, 130, 630) and scale 1.15 its screen radius measures ~48 px
+    // under the celebration camera. The second multiball ball is
+    // never redrawn: it stays on the table.
+    if (s > 0.02 && G.balls.length && G.balls[0].mode !== 'gone') {
+      const b = G.balls[0];
+      const [wx, wz] = W(b.x, b.y);
+      const h = b.mode === 'ramp' ? rampHeightAt(b.x, b.y) + 11 : 11;
+      m4Model(model, lerp(wx, 0, s), lerp(h, 130, s), lerp(wz, 630, s), 0, 0, 0, lerp(1, 1.15, s));
+      setMVP(model);
+      m3Normal(nrm, model);
+      drawMesh(G3, scene.dyn.ballGold, { model, normal: nrm, unlit: true });
+      setMVP(G3.identity);
     }
 
     // Transparent pass (no depth writes).
@@ -196,10 +216,38 @@ export function createScene3D(canvas) {
         drawMesh(G3, scene.dyn.glow, { model, alpha: f * (0.10 + 0.30 * s), unlit: true });
       }
     }
-    // Gate + gold-lane light while the gate stands open. In the
-    // celebration a third, wide burst sits in the gate mouth — the
-    // warm explosion the jackpot frame was missing.
+    // Foreground-ball halo and fall trail (celebration): a soft gold
+    // shell around the big ball, and a dotted arc of shrinking gold
+    // spheres up and to the right — the path the ball fell along out
+    // of the gold lane. The arc's bead count is the length of the
+    // ball's own physics trail, so the streak is the state's, not a
+    // decoration count.
+    if (s > 0.02 && G.balls.length && G.balls[0].mode !== 'gone') {
+      const b = G.balls[0];
+      m4Model(model, 0, 130, 630, 0, 0, 0, 1.7);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.12 * s, unlit: true });
+      const n = Math.max(b.trail ? b.trail.length : 0, 1);
+      for (let i = 0; i < n; i += 1) {
+        const f = (i + 1) / n;
+        m4Model(model, (1 - f) * 125, 130 + (1 - f) * 170, 630 - (1 - f) * 55, 0, 0, 0, 0.3 + 0.55 * f);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.ballGold, { model, alpha: f * 0.4 * s, unlit: true });
+      }
+      setMVP(G3.identity);
+    }
+    // Gold-lane light flow + gate light while the gate stands open:
+    // three strips down the corridor light in sequence (phase from
+    // the rules clock), so the lane itself streams toward the gate.
+    // In the celebration a third, wide burst sits in the gate mouth —
+    // the warm explosion the jackpot frame was missing.
     if (gateIsOpen(r)) {
+      for (let i = 0; i < 3; i += 1) {
+        const [lx2, lz2] = W(502, 500 + i * 140);
+        const ph = 0.5 + 0.5 * Math.sin(r.now * 5 - i * 1.1);
+        pose(scene.dyn.laneStrip, lx2, 3, lz2, 0,
+          { unlit: true, alpha: (0.25 + 0.55 * ph) * (0.35 + 0.65 * s) });
+      }
       const boost = 1 + 0.6 * s;
       const [lx, lz] = W(502, 600);
       m4Model(model, lx, 3, lz, 0, 0, 0, 34);
@@ -210,9 +258,9 @@ export function createScene3D(canvas) {
       setMVP(model);
       drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38 * boost, unlit: true });
       if (s > 0.02) {
-        m4Model(model, lx, 6, lz, 0, 0, 0, 115);
+        m4Model(model, lx, 6, lz, 0, 0, 0, 145);
         setMVP(model);
-        drawMesh(G3, scene.dyn.glow, { model, alpha: 0.30 * s, unlit: true });
+        drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38 * s, unlit: true });
       }
     }
     // Bumper flashes.
@@ -229,6 +277,19 @@ export function createScene3D(canvas) {
       m4Model(model, l.x, l.y, l.z, 0, 0, 0, 17);
       setMVP(model);
       drawMesh(G3, scene.dyn.glow, { model, alpha: 0.28 + 0.20 * s, unlit: true });
+    }
+    // Lighthouse halo: the lamp that was a flat gold cylinder now
+    // burns with a soft gold shell, swelling in the celebration.
+    m4Model(model, -660, 323, -820, 0, 0, 0, 3.4);
+    setMVP(model);
+    drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.18 + 0.22 * s, unlit: true });
+    // Propeller blur: a translucent swept disc under the spinner
+    // panel — the propeller reads as spinning, not parked.
+    {
+      const [spx, spz] = W(sensors.spinner.x, sensors.spinner.y);
+      m4Model(model, spx, 18, spz, 0, 0, 0, 30);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.blurDisc, { model, alpha: 0.16 + 0.22 * s, unlit: true });
     }
     gl.depthMask(true);
 

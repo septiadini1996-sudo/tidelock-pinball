@@ -100,13 +100,17 @@ export function stageShot(name, deps) {
     });
     G.devices.gate.angle = GATE.openAngle;
     G.devices.gate.target = GATE.openAngle;
-    // Two live balls (the multiball the state claims): one AIRBORNE
-    // on the ferry ramp's right-hand drop (rampT 880 → screen
-    // (672,604) under the celebration camera — the top run projects
-    // behind the banner, the drop lands clear of it), dragging its
-    // glow trail down the rail; one in open play by the buoys.
+    // Two live balls (the multiball the state claims): b1 has just
+    // run the GOLD LANE — staged in open play at the foot of the
+    // lane's inner guide, falling toward the centre flippers with
+    // its trail still strung back up the corridor (the settle below
+    // appends the real steps); the renderer's celebration pass
+    // redraws THIS ball large in the foreground. b2 stays in open
+    // play by the buoys.
     const b1 = createBall();
-    b1.mode = BALL_MODE.RAMP; b1.rampT = 880;
+    b1.mode = BALL_MODE.PLAY;
+    b1.x = 470; b1.y = 950; b1.vx = -55; b1.vy = 60;
+    b1.trail = [{ x: 502, y: 700 }, { x: 500, y: 790 }, { x: 492, y: 870 }];
     const b2 = createBall();
     b2.mode = BALL_MODE.PLAY; b2.x = 255; b2.y = 660; b2.vx = 130; b2.vy = -40;
     G.balls = [b1, b2];
