@@ -41,7 +41,16 @@
 // raised-ribbon side face and support posts, and the orbit guide a
 // shaded canal wall, so neither reads as a guide line; and distant
 // tower silhouettes rise in the dark cabinet wedges at the table's top
-// shoulders, wrapping the city around the sides.
+// shoulders, wrapping the city around the sides. v1.12 attacks the
+// three specifics left in the v1.11 verdict (gap still THIN): the
+// stroke-built ramp still read as a glowing wire, so the ramp is now
+// a FILLED RIBBON — a wide steel deck polygon with a dark side face
+// and railed edges, a physical plate floating over the field; the
+// compass face gains a real dome (strong radial falloff, a specular
+// sheen, bevelled star points) so it reads convex, not printed; and
+// the backdrop spills past the table's top corners — tall towers flush
+// to the frame edges and a waterfront row at the horizon stand OUTSIDE
+// the trapezoid, so the city reads wider than the table.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -78,8 +87,9 @@ const WATERFRONT = [
  * hazier and dimmer — a second depth layer so the backdrop reads as a
  * city with distance in it, not a single cut-out strip. Same baseline. */
 const FAR_BUILDINGS = [
-  [58, 56, 172], [168, 74, 204], [282, 60, 164], [352, 80, 188],
-  [438, 54, 148], [508, 68, 178], [592, 60, 158], [648, 44, 132],
+  [2, 36, 150], [58, 56, 172], [168, 74, 204], [282, 60, 164],
+  [352, 80, 188], [438, 54, 148], [508, 68, 178], [592, 60, 158],
+  [648, 44, 132], [682, 36, 120],
 ];
 
 export function fmt(n) {
@@ -912,9 +922,13 @@ export function createRenderer(canvas) {
     ctx.strokeStyle = '#8a6d1f';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    const face = ctx.createRadialGradient(fx - 18, fy - 18, 8, fx, fy, R);
-    face.addColorStop(0, '#182a49');
-    face.addColorStop(1, '#0a1428');
+    // Domed face (v1.12): a strong radial falloff — lit toward the
+    // upper-left, falling to near-black at the rim — so the face reads
+    // CONVEX at 512 px instead of a flat navy print.
+    const face = ctx.createRadialGradient(fx - 26, fy - 26, 6, fx, fy, R * 1.05);
+    face.addColorStop(0, '#2a4a76');
+    face.addColorStop(0.5, '#16294a');
+    face.addColorStop(1, '#060d1c');
     ctx.beginPath();
     ctx.arc(fx, fy, R - 5, 0, Math.PI * 2);
     ctx.fillStyle = face;
@@ -941,6 +955,10 @@ export function createRenderer(canvas) {
       ctx.closePath();
       ctx.fillStyle = long ? '#ffd257' : '#c79c46';
       ctx.fill();
+      if (long) {
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.moveTo(fx + px * len, fy + py * len);
       ctx.lineTo(fx + py * wdt, fy - px * wdt);
@@ -948,6 +966,21 @@ export function createRenderer(canvas) {
       ctx.closePath();
       ctx.fillStyle = long ? '#d9a92f' : '#9c752c';
       ctx.fill();
+      if (long) {
+        ctx.fillStyle = 'rgba(0,0,0,0.13)';
+        ctx.fill();
+      }
+      // Bevelled edge (v1.12): a dark outline around the whole kite so
+      // each point reads as a chiselled inlay standing off the dome.
+      ctx.beginPath();
+      ctx.moveTo(fx + px * len, fy + py * len);
+      ctx.lineTo(fx - py * wdt, fy + px * wdt);
+      ctx.lineTo(fx, fy);
+      ctx.lineTo(fx + py * wdt, fy - px * wdt);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(46,30,3,0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
     // Hub: solid gold disc with a navy core.
     ctx.beginPath();
@@ -961,6 +994,24 @@ export function createRenderer(canvas) {
     ctx.arc(fx, fy, R * 0.07, 0, Math.PI * 2);
     ctx.fillStyle = '#0a1428';
     ctx.fill();
+    // Specular sheen (v1.12): a soft gloss pooling on the dome's
+    // upper-left, clipped to the face — the highlight a convex disc
+    // throws back at the viewer.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(fx, fy, R - 5, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(fx - R * 0.34, fy - R * 0.4);
+    ctx.rotate(-0.6);
+    ctx.scale(1, 0.55);
+    const sheen = ctx.createRadialGradient(0, 0, 2, 0, 0, R * 0.52);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.20)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.52, 0, Math.PI * 2);
+    ctx.fillStyle = sheen;
+    ctx.fill();
+    ctx.restore();
     // Minted-coin rim (v1.10): the medallion must read as a raised metal
     // disc, not a print — the rim's upper arc catches the light, its
     // lower arc falls into shade, and the face's inner edge carries the
@@ -1031,9 +1082,14 @@ export function createRenderer(canvas) {
     ctx.strokeStyle = '#8a6d1f';
     ctx.lineWidth = 2;
     ctx.stroke();
+    // Mild dome (v1.12): the same radial falloff as the compass face,
+    // gentler at this size — lit upper-left, dark at the rim.
+    const aFace = ctx.createRadialGradient(fx - 8, fy - 8, 2, fx, fy, R);
+    aFace.addColorStop(0, '#1d3357');
+    aFace.addColorStop(1, '#070f1f');
     ctx.beginPath();
     ctx.arc(fx, fy, R - 3, 0, Math.PI * 2);
-    ctx.fillStyle = '#0a1428';
+    ctx.fillStyle = aFace;
     ctx.fill();
     ctx.beginPath();
     ctx.arc(fx, fy, R - 7, 0, Math.PI * 2);
@@ -1203,57 +1259,93 @@ export function createRenderer(canvas) {
     }
   }
 
+  /** The ferry ramp as a FILLED RIBBON (v1.12). Every stroke-built
+   * version read as a glowing wire at 512 px — the v1.11 verdict named
+   * it the flattest element left on the table — so the ramp is now a
+   * wide steel plate: a polygon swept along RAMP_PATH (perpendicular
+   * offsets, ±14 px), drawn as contact shadow, then a dark side face
+   * (the same polygon shifted down-right, so a wall shows along the
+   * plate's lower edge), timber posts, a two-tone deck, railed edges,
+   * and a gold centre stripe while the ramp is live. Shading only:
+   * the path, the scoop and every collider are untouched. */
   function drawRamp(G) {
-    // Contact shadow (v1.7): the rail floats above the surface — the
-    // same path stroked dark, offset down-right (light from upper-left).
+    const P = RAMP_PATH;
+    const HW = 14;
+    const nrm = P.map((p, i) => {
+      const a = P[Math.max(0, i - 1)];
+      const b = P[Math.min(P.length - 1, i + 1)];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: -dy / len, y: dx / len };
+    });
+    const edge = (sgn, hw) => P.map((p, i) => ({
+      x: p.x + nrm[i].x * hw * sgn,
+      y: p.y + nrm[i].y * hw * sgn,
+    }));
+    const ribbon = (hw) => {
+      const top = edge(1, hw);
+      const bot = edge(-1, hw);
+      ctx.beginPath();
+      ctx.moveTo(top[0].x, top[0].y);
+      for (const p of top.slice(1)) ctx.lineTo(p.x, p.y);
+      for (const p of bot.reverse()) ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+    };
+    // Contact shadow: the plate floats above the surface.
     ctx.save();
-    ctx.translate(5, 7);
-    ctx.strokeStyle = 'rgba(3,8,18,0.30)';
-    ctx.lineWidth = 12;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(RAMP_PATH[0].x, RAMP_PATH[0].y);
-    for (const p of RAMP_PATH.slice(1)) ctx.lineTo(p.x, p.y);
-    ctx.stroke();
+    ctx.translate(7, 10);
+    ribbon(HW);
+    ctx.fillStyle = 'rgba(3,8,18,0.32)';
+    ctx.fill();
     ctx.restore();
-    // Raised-ribbon side face (v1.11): the same path stroked wider in a
-    // dark blue tone, offset down-right, so a side face shows along the
-    // ribbon's lower edge — the ramp reads as a raised structure, not a
-    // guide line. Short timber posts ground it at three points.
+    // Side face: the plate's wall, showing along its lower edge.
     ctx.save();
-    ctx.translate(4, 6);
-    ctx.strokeStyle = '#182c47';
-    ctx.lineWidth = 14;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(RAMP_PATH[0].x, RAMP_PATH[0].y);
-    for (const p of RAMP_PATH.slice(1)) ctx.lineTo(p.x, p.y);
-    ctx.stroke();
+    ctx.translate(4, 7);
+    ribbon(HW);
+    ctx.fillStyle = '#132239';
+    ctx.fill();
     ctx.restore();
+    // Timber posts grounding the plate at three points.
     for (const idx of [1, 3, 6]) {
-      const p = RAMP_PATH[idx];
+      const p = P[idx];
       ctx.fillStyle = '#241806';
-      ctx.fillRect(p.x - 2.5, p.y + 3, 5, 13);
+      ctx.fillRect(p.x - 2.5, p.y + 8, 5, 22);
       ctx.fillStyle = 'rgba(230,190,110,0.5)';
-      ctx.fillRect(p.x - 2.5, p.y + 3, 5, 1.5);
+      ctx.fillRect(p.x - 2.5, p.y + 8, 5, 1.5);
     }
-    const passes = G.rampActive
-      ? [[10, '#2c4a6e'], [5, INK.gold]]
-      : [[10, '#2c4a6e'], [5, 'rgba(127,166,201,0.8)']];
-    for (const [w, color] of passes) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = w;
+    // Deck: a darker steel border pass under a lighter inner plate.
+    ribbon(HW);
+    ctx.fillStyle = G.rampActive ? '#3a5c86' : '#2c4a6e';
+    ctx.fill();
+    ribbon(HW - 4);
+    ctx.fillStyle = G.rampActive ? '#4a6f9e' : '#3a5c84';
+    ctx.fill();
+    // Railed edges: both lips of the plate catch the light.
+    for (const sgn of [1, -1]) {
+      const e = edge(sgn, HW - 1);
+      ctx.beginPath();
+      ctx.moveTo(e[0].x, e[0].y);
+      for (const p of e.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = '#c49854';
+      ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    // Live stripe: gold down the centre while the ramp is hot.
+    if (G.rampActive) {
       ctx.beginPath();
-      ctx.moveTo(RAMP_PATH[0].x, RAMP_PATH[0].y);
-      for (const p of RAMP_PATH.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.moveTo(P[0].x, P[0].y);
+      for (const p of P.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = INK.gold;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.stroke();
     }
     ctx.save();
-    ctx.translate(46, 490);
+    ctx.translate(40, 490);
     ctx.rotate(-Math.PI / 2);
     text('FERRY RAMP', 0, 0, 11, INK.muted, 'center', 700);
     ctx.restore();
@@ -1266,6 +1358,14 @@ export function createRenderer(canvas) {
    * wall, not open water beside a line. Drawn under the rails, which
    * stroke the guide itself. Shading only: no geometry changes. */
   function drawOrbitChannel() {
+    // Defined channel floor (v1.12): a translucent dark deck fills the
+    // lane so the orbit reads as a dug channel with a floor of its own,
+    // not open water beside a line; the water motif still ghosts
+    // through, so the surface measure does not suffer.
+    ctx.fillStyle = 'rgba(9,18,34,0.38)';
+    ctx.fillRect(89, 492, 17, 190);
+    ctx.fillStyle = 'rgba(196,152,84,0.35)';
+    ctx.fillRect(89, 492, 1.5, 190);
     const g = ctx.createLinearGradient(92, 0, 106, 0);
     g.addColorStop(0, 'rgba(6,12,24,0)');
     g.addColorStop(1, 'rgba(6,12,24,0.52)');
@@ -1646,6 +1746,34 @@ export function createRenderer(canvas) {
     // Slanted-edge trim: the trapezoid's left edge runs from
     // (topInset, 0) to (0, H) in table-band coordinates.
     const topInset = Math.round((W - Math.round(W * WARP_TOP)) / 2);
+    // Backdrop spill (v1.12): the city stands OUTSIDE the table's top
+    // corners — tall towers flush to the frame edges, rising through
+    // the whole backdrop band, and the waterfront row runs along the
+    // horizon past both edges — so the backdrop reads wider than the
+    // table and wraps it from above. Drawn before the wedge towers
+    // and edge trim, which overlap their inner edges.
+    for (const flip of [1, -1]) {
+      const tx = flip === 1 ? 0 : W - 27;
+      const tTop = flip === 1 ? 16 : 30;
+      ctx.fillStyle = '#131f36';
+      ctx.fillRect(tx, yBase + tTop, 27, 336 - tTop);
+      ctx.fillStyle = 'rgba(150,180,225,0.28)';
+      ctx.fillRect(tx, yBase + tTop, 27, 1.5);
+      for (let wx = tx + 5; wx < tx + 23; wx += 9) {
+        for (let wy = yBase + tTop + 12; wy < yBase + 326; wy += 15) {
+          ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
+            ? 'rgba(245,234,210,0.55)' : 'rgba(245,234,210,0.10)';
+          ctx.fillRect(wx, wy, 3.5, 4.5);
+        }
+      }
+      // Waterfront spill: a low warehouse block at the horizon,
+      // running from the frame edge to the trapezoid's slanted edge.
+      const hx = flip === 1 ? 0 : W - 38;
+      ctx.fillStyle = '#060b14';
+      ctx.fillRect(hx, yBase + 308, 38, 28);
+      ctx.fillStyle = 'rgba(245,234,210,0.5)';
+      for (let wx = hx + 6; wx < hx + 32; wx += 11) ctx.fillRect(wx, yBase + 318, 4, 5);
+    }
     // Wedge towers (v1.11): distant silhouettes rising in the dark
     // cabinet wedges at the table's top shoulders, so the city wraps
     // the sides instead of ending at the backdrop band. Clipped to
