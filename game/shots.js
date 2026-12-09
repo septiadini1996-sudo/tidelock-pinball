@@ -9,6 +9,7 @@ import { BALL_MODE, createBall, stepBalls } from './ball.js';
 import { updateFlipper } from './flippers.js';
 import { updateDevices } from './devices.js';
 import { SCREEN } from './render.js';
+import { STAGE } from './render/palette.js';
 import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels } from './panels.js';
 
 const STEP = 1 / 60;
@@ -125,8 +126,16 @@ export function stageShot(name, deps) {
     G.sidePanels = jackpotSidePanels();
   } else if (name === 'end') {
     G.screen = SCREEN.OVER;
+    // v1.0.3: the end frame's table lives in the LEFT 40% of the
+    // frame (the ledger owns the right 60%) — move the stage
+    // viewport before the first paint. The scene reads STAGE at
+    // draw time, and every shot is its own page load, so frames
+    // 1–3 keep the centre viewport untouched.
+    STAGE.tableX = 0;
+    STAGE.tableW = 512;
     Object.assign(r, {
       score: 149503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, tide: 75, // FULL tide minus the 25 drain cost
+      letters: { T: true, I: true, D: true, E: false }, // the word the five TIDE WORDS were built from, still lit
       missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
       shotPoints: {
         'HARBOUR JACKPOT': 150000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
@@ -155,12 +164,34 @@ export function stageShot(name, deps) {
       marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },
       career: { ...r.shotCounts },
     });
+    // The drained ball itself, resting in the centre gap it fell
+    // through (drainY is 1166; posed just above it, trail still
+    // strung up the playfield), and one buoy still glowing from
+    // its last hit — the table behind the ledger is the moment
+    // the game ended, not an idle attract screen.
+    const drained = createBall();
+    drained.mode = BALL_MODE.PLAY;
+    drained.x = 360; drained.y = 1148; drained.vx = 0; drained.vy = 0;
+    drained.trail = [{ x: 336, y: 1052 }, { x: 348, y: 1102 }];
+    G.balls = [drained];
+    G.devices.bumperFlash.bumperB = 0.85;
+    // The board runs ten deep on the landscape sheet: the five
+    // standing rows, then the rest of the harbour's own cast —
+    // the two quay crew from the scene, the ferry's captain
+    // (his bell is a manifest piece) and the two ranks beneath
+    // him from the grade ladder — their scores stepped down from
+    // THE FERRYMAN's in the same shrinking gaps the top five use.
     G.overlay = endOverlay([
       { name: 'CAPT. AURELIA VOSS', score: 212400 },
       { name: 'YOU', score: 149503, you: true },
       { name: 'OLD TAM', score: 98760 },
       { name: 'BRINEY JO', score: 64210 },
       { name: 'THE FERRYMAN', score: 41905 },
+      { name: 'THE LAMPLIGHTER', score: 33480 },
+      { name: 'THE HARBOURMASTER', score: 27150 },
+      { name: 'THE CAPTAIN', score: 21860 },
+      { name: 'THE FIRST MATE', score: 17030 },
+      { name: 'THE DECKHAND', score: 12675 },
     ]);
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book

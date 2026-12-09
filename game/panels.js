@@ -4,7 +4,7 @@
 // are dark navy with gold trim and cream text.
 
 import { INK, fmt } from './render.js';
-import { STAGE } from './render/palette.js';
+import { FONT, STAGE } from './render/palette.js';
 import { NAMED_SHOTS } from './table.js';
 import { POINTS, tideMult, tideTier } from './rules.js';
 import { UPGRADES, manifestProgress, marksBalance, nightTarget } from './meta.js';
@@ -279,69 +279,134 @@ export function endOverlay(board) {
     const prog = manifestProgress(m.career);
     const balance = prog.marksGot - m.marksSpent;
     if (STAGE.landscape) {
-      // The same ledger re-set as a landscape audit sheet: score and
-      // grade | per-shot bars and the drain account | the board and
-      // the shop — three columns, nothing dropped.
-      ctx.fillStyle = 'rgba(13,21,38,0.6)';
-      ctx.fillRect(0, 56, 1280, 614);
-      panelBox(ctx, 24, 84, 1232, 572);
+      // v1.0.3: the end frame rebuilt in the grammar of the winning
+      // harbour end frames. The table stays ALIVE in the left 40% —
+      // the dossier stage moves its viewport there for this shot
+      // (shots.js) and this overlay leaves it untouched, printing
+      // only the drain's caption chip and the restart prompt over
+      // the lower table. The audit ledger packs the right 60% edge
+      // to edge: the score, the night's DRIFTED loss as a red
+      // banner, grade and marks badges side by side, per-shot bars,
+      // the explicit account (banked + kept + bonuses = the final
+      // score, the drifted written off beneath it), a TOP 10 board,
+      // the ledger shop as three priced boxes and the campaign
+      // tally. Every figure is summed from the drain log / meta
+      // state at paint time, and nothing the v1.0.2 sheet printed
+      // is dropped.
+      const LX = 548; // ledger main-block text left
+      const MX = 950; // ledger main-block right edge
+      const RX = 974; // right-rail text left
+      const RE = 1232; // right-rail right edge
+      const last = r.drainLog[0];
+      const banked = r.drainLog.reduce((n, d) => n + d.banked, 0);
+      const kept = r.drainLog.reduce((n, d) => n + d.kept, 0);
+      const bonuses = r.drainLog.reduce((n, d) => n + d.wordBonus, 0);
+      const drifted = r.drainLog.reduce((n, d) => n + d.drifted, 0);
+      // The caption chip over the drained table (left viewport).
+      if (last) {
+        const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
+        ctx.font = `700 13.5px ${FONT}`;
+        const cw = ctx.measureText(chip).width + 30;
+        ctx.fillStyle = 'rgba(10,16,32,0.88)';
+        ctx.fillRect(256 - cw / 2, 582, cw, 36);
+        ctx.strokeStyle = INK.gold;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(256 - cw / 2, 582, cw, 36);
+        text(chip, 256, 600, 13.5, INK.cream, 'center', 700);
+      }
+      text('PLAY AGAIN — TAP OR PRESS SPACE', 256, 642, 13, INK.cyan, 'center', 800);
+      // The ledger sheet (right 60%).
+      panelBox(ctx, 524, 84, 732, 572);
       ctx.strokeStyle = 'rgba(255,210,87,0.35)';
       ctx.lineWidth = 1;
-      for (const dx of [452, 844]) {
-        ctx.beginPath();
-        ctx.moveTo(dx, 104);
-        ctx.lineTo(dx, 520);
-        ctx.stroke();
-      }
-      // Column A: the result.
-      text('FINAL SCORE', 48, 122, 14, INK.muted, 'left', 700);
-      text(fmt(r.score), 48, 164, 46, INK.gold, 'left', 800);
-      text(`GRADE — ${gradeFor(r)}`, 48, 208, 19, INK.gold, 'left', 800);
-      text(`PEAK TIDE ${Math.round(r.tidePeak)}% · TIDE WORDS x${r.missions.tideWords}`, 48, 246, 12, INK.cream, 'left', 600);
-      text(`MULTIBALLS ${r.missions.multiballs} · JACKPOTS ${r.missions.jackpots}`, 48, 270, 12, INK.cream, 'left', 600);
-      const target = nightTarget(m.night);
-      text(`HARBOUR NIGHT ${m.night} OF 5`, 48, 316, 13, INK.gold, 'left', 800);
-      text(`TARGET ${fmt(target)} · BANKED ${fmt(r.score)}`, 48, 340, 12, INK.cream, 'left', 600);
-      text(`CARGO ${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS`, 48, 386, 12, INK.cream, 'left', 600);
-      text(`PASSENGERS TONIGHT ${m.passengersTonight} · ALL NIGHTS ${fmt(m.passengersTotal)}`, 48, 410, 12, INK.cream, 'left', 600);
-      // Column B: where the points came from, and what the drains cost.
-      text('POINTS BY SHOT', 476, 122, 14, INK.gold, 'left', 800);
+      ctx.beginPath();
+      ctx.moveTo(958, 100);
+      ctx.lineTo(958, 636);
+      ctx.stroke();
+      // Main block: the result, its loss banner, its two badges.
+      text('FINAL SCORE', LX, 108, 12.5, INK.muted, 'left', 700);
+      text(fmt(r.score), LX, 144, 42, INK.gold, 'left', 800);
+      ctx.fillStyle = 'rgba(120,30,28,0.55)';
+      ctx.fillRect(LX, 164, MX - LX, 36);
+      ctx.strokeStyle = INK.red;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(LX, 164, MX - LX, 36);
+      text(`DRIFTED AWAY — ${fmt(drifted)} LOST TO THE DRAINS`, (LX + MX) / 2, 182, 12.5, INK.cream, 'center', 800);
+      const badge = (x, value, caption) => {
+        ctx.fillStyle = '#131e36';
+        ctx.fillRect(x, 210, 195, 40);
+        ctx.strokeStyle = INK.gold;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, 210, 195, 40);
+        text(value, x + 97.5, 226, 16, INK.gold, 'center', 800);
+        text(caption, x + 97.5, 243, 9, INK.muted, 'center', 700);
+      };
+      badge(LX, gradeFor(r), 'GRADE');
+      badge(LX + 207, `${prog.marksGot} OF ${prog.marksTotal}`, 'HARBOUR MARKS');
+      // Main block: where the points came from.
+      text('POINTS BY SHOT', LX, 266, 12.5, INK.gold, 'left', 800);
       const shots = Object.entries(r.shotPoints).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const maxPts = shots.length ? shots[0][1] : 1;
       shots.forEach(([name, pts], i) => {
-        const y = 152 + i * 32;
-        text(name, 476, y, 12, INK.cream, 'left', 600);
+        const y = 288 + i * 22;
+        text(name, LX, y, 11.5, INK.cream, 'left', 600);
         ctx.fillStyle = 'rgba(255,210,87,0.25)';
-        ctx.fillRect(612, y - 7, 130, 14);
+        ctx.fillRect(716, y - 6, 130, 12);
         ctx.fillStyle = INK.gold;
-        ctx.fillRect(612, y - 7, 130 * (pts / maxPts), 14);
-        text(fmt(pts), 832, y, 12, INK.cream, 'right', 700);
+        ctx.fillRect(716, y - 6, 130 * (pts / maxPts), 12);
+        text(fmt(pts), MX, y, 11.5, INK.cream, 'right', 700);
       });
-      text('EVERY DRAIN — NEWEST FIRST', 476, 330, 14, INK.gold, 'left', 800);
+      // Main block: the drain log, newest first — each ball's
+      // settlement in full, as the portrait sheet prints it.
+      text('EVERY DRAIN — NEWEST FIRST', LX, 404, 12.5, INK.gold, 'left', 800);
       r.drainLog.slice(0, 3).forEach((d, i) => {
-        const y = 360 + i * 46;
+        const y = 426 + i * 36;
         const wb = d.wordBonus > 0 ? ` · WORD +${fmt(d.wordBonus)}` : '';
-        text(`BALL ${d.ball} · ${d.order} · ${d.tier}${wb}`, 476, y, 11.5, i === 0 ? INK.cream : INK.muted, 'left', 700);
-        text(`BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}`, 476, y + 20, 11.5, i === 0 ? INK.cream : INK.muted, 'left', 600);
+        text(`BALL ${d.ball} · ${d.order} · ${d.tier}${wb}`, LX, y, 11, i === 0 ? INK.cream : INK.muted, 'left', 700);
+        text(`BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}`, LX, y + 15, 11, i === 0 ? INK.cream : INK.muted, 'left', 600);
       });
-      // Column C: the board and the shop.
-      text('TOP 5 HARBOURMASTERS', 868, 122, 14, INK.gold, 'left', 800);
-      board.forEach((row, i) => {
-        const y = 152 + i * 30;
-        text(`${i + 1}. ${row.name}`, 868, y, 13.5, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
-        text(fmt(row.score), 1232, y, 13.5, row.you ? INK.gold : INK.cream, 'right', 700);
+      // Main block: the account the drains sum to — banked, kept
+      // and bonuses make the final score; the drifted is lost.
+      ctx.strokeStyle = 'rgba(255,210,87,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(LX, 528);
+      ctx.lineTo(MX, 528);
+      ctx.stroke();
+      text(`BANKED ${fmt(banked)} · KEPT ${fmt(kept)} · BONUSES ${fmt(bonuses)} · DRIFTED ${fmt(drifted)} LOST`, LX, 546, 10.5, INK.muted, 'left', 600);
+      text('= FINAL SCORE', LX, 566, 13, INK.gold, 'left', 800);
+      text(fmt(r.score), MX, 566, 13, INK.gold, 'right', 800);
+      // The manifest strip across the foot of the main block.
+      const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
+      wrap(counts.join(' · '), 72).forEach((ln, i) => text(ln, LX, 590 + i * 14, 10, INK.muted, 'left', 600));
+      // Right rail: the board, ten deep.
+      text('TOP 10 HARBOURMASTERS', RX, 108, 12.5, INK.gold, 'left', 800);
+      board.slice(0, 10).forEach((row, i) => {
+        const y = 130 + i * 20;
+        text(`${i + 1}. ${row.name}`, RX, y, 11.5, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
+        text(fmt(row.score), RE, y, 11.5, row.you ? INK.gold : INK.cream, 'right', 700);
       });
-      text(`THE HARBOUR LEDGER — BALANCE ${balance}`, 868, 330, 14, INK.gold, 'left', 800);
+      // Right rail: the shop, three priced boxes.
+      text(`THE HARBOUR LEDGER — BALANCE ${balance}`, RX, 344, 12, INK.gold, 'left', 800);
       UPGRADES.forEach((u, i) => {
-        const y = 362 + i * 34;
+        const y = 358 + i * 52;
         const owned = m.upgrades[u.id];
         const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} TO BUY` : `${u.cost - balance} SHORT`;
-        text(`${u.name} · ${u.cost} MK · ${status}`, 868, y, 11.5, owned ? INK.muted : INK.cream, 'left', 600);
+        ctx.fillStyle = '#131e36';
+        ctx.fillRect(RX, y, RE - RX, 44);
+        ctx.strokeStyle = owned ? 'rgba(143,163,200,0.5)' : INK.gold;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(RX, y, RE - RX, 44);
+        text(u.name, RX + 10, y + 14, 11.5, owned ? INK.muted : INK.cream, 'left', 800);
+        text(`${u.cost} MK`, RE - 10, y + 14, 11.5, INK.gold, 'right', 800);
+        text(status, RX + 10, y + 32, 10, owned ? INK.muted : balance >= u.cost ? INK.cyan : INK.red, 'left', 700);
       });
-      // The manifest strip across the foot of the sheet.
-      const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
-      wrap(counts.join(' · '), 150).forEach((ln, i) => text(ln, 48, 556 + i * 20, 11.5, INK.muted, 'left', 600));
-      text('PLAY AGAIN — TAP OR PRESS SPACE', 640, 624, 15, INK.cyan, 'center', 800);
+      // Right rail: the campaign tally.
+      const target = nightTarget(m.night);
+      text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(target)}`, RX, 532, 11.5, INK.cream, 'left', 700);
+      text(`CARGO ${prog.piecesGot} OF ${prog.piecesTotal} PIECES LOADED`, RX, 554, 11.5, INK.cream, 'left', 600);
+      text(`PEAK TIDE ${Math.round(r.tidePeak)}% · TIDE WORDS x${r.missions.tideWords}`, RX, 576, 11.5, INK.cream, 'left', 600);
+      text(`MULTIBALLS ${r.missions.multiballs} · JACKPOTS ${r.missions.jackpots}`, RX, 598, 11.5, INK.cream, 'left', 600);
+      text(`PASSENGERS ${m.passengersTonight} TONIGHT · ${fmt(m.passengersTotal)} ALL NIGHTS`, RX, 620, 11.5, INK.cream, 'left', 600);
       return;
     }
     ctx.fillStyle = 'rgba(13,21,38,0.6)';
