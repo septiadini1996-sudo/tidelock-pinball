@@ -164,8 +164,8 @@ export const NAMED_SHOTS = [
 
 /** Lamp count, counted from the build: 4 lane + 3 buoy + 10 tide-gauge +
  * 1 gold + 1 lock + 1 kickback + 1 gate + 2 wharf targets + 1 beacon hub +
- * 4 gold-lane bridge lamps (v1.4). */
-export const LAMP_COUNT = 4 + 3 + 10 + 1 + 1 + 1 + 1 + 2 + 1 + 4;
+ * 4 gold-lane bridge lamps (v1.4) + 4 gold-lane floor arrow lamps (v1.5). */
+export const LAMP_COUNT = 4 + 3 + 10 + 1 + 1 + 1 + 1 + 2 + 1 + 4 + 4;
 
 /** One-line quantified depth strip shown on every frame. */
 export function footerStrip() {

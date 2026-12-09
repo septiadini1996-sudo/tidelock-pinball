@@ -157,6 +157,17 @@ export function createRenderer(canvas) {
     ctx.stroke();
   }
 
+  /** A rounded-rect path (path only; caller fills/strokes). */
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
   /** Playfield base: navy filled with two repeating water layers — fine
    * scallops plus a coarser foam pattern that survives the 512 px shrink. */
   function drawSurface() {
@@ -458,6 +469,216 @@ export function createRenderer(canvas) {
     drawChain();
     goldChevron(490, 878, 0.5);
     goldChevron(483, 942, 0.34);
+    drawJetty();
+    drawLowerDock();
+    drawQuay();
+  }
+
+  /** A planked timber box: wood gradient, seam lines along its length,
+   * a dark frame beam and a lit inner edge. Shared by the jetty, the
+   * finger walkway, the lower dock and the bottom quay bands (v1.5). */
+  function plankBox(x, y, w, h, vertical) {
+    const g = ctx.createLinearGradient(x, y, vertical ? x + w : x, vertical ? y : y + h);
+    g.addColorStop(0, '#5d4423');
+    g.addColorStop(1, '#3a2812');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(16,9,2,0.6)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (vertical) {
+      const step = w > 40 ? 16 : 8;
+      for (let sx = x + step; sx < x + w - 2; sx += step) {
+        ctx.moveTo(sx, y + 3);
+        ctx.lineTo(sx, y + h - 3);
+      }
+    } else {
+      for (let sy = y + 7; sy < y + h - 2; sy += 7) {
+        ctx.moveTo(x + 3, sy);
+        ctx.lineTo(x + w - 3, sy);
+      }
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#241708';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    ctx.strokeStyle = 'rgba(216,172,96,0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x + 4.5, y + 4.5, w - 9, h - 9);
+  }
+
+  /** A mooring bollard seen from above: warm bronze disc, brass core. */
+  function bollard(x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x + 2, y + 3, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,8,18,0.35)';
+    ctx.fill();
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r);
+    g.addColorStop(0, '#5a4630');
+    g.addColorStop(1, '#241a10');
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = '#120b04';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.38, 0, Math.PI * 2);
+    ctx.fillStyle = INK.brass;
+    ctx.fill();
+  }
+
+  /** A flat coiled rope printed on the field: two heavy concentric rings. */
+  function ropeCoil(x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = '#54401f';
+    ctx.lineWidth = r * 0.45;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
+    ctx.strokeStyle = '#6b4c24';
+    ctx.lineWidth = r * 0.34;
+    ctx.stroke();
+  }
+
+  /** The left-centre jetty (v1.5): a planked deck on piles along the
+   * orbit's foot, cargo waiting on it, a boat moored beneath, and a
+   * finger walkway reaching down toward the lock with a lit lantern at
+   * its end — solid harbour mass where the critic found plain waves
+   * around the LOCK and below the BEACON. Floor art: nothing collides. */
+  function drawJetty() {
+    // Finger walkway first (the deck and boat layer over its head).
+    plankBox(224, 742, 24, 94, true);
+    // Piles under the deck.
+    ctx.fillStyle = '#241708';
+    for (const px of [126, 176, 238]) ctx.fillRect(px, 714, 9, 20);
+    ctx.fillStyle = INK.brass;
+    for (const px of [126, 176, 238]) ctx.fillRect(px, 714, 9, 3);
+    // The moored boat, riding below the deck.
+    const hg = ctx.createLinearGradient(0, 718, 0, 750);
+    hg.addColorStop(0, '#6b4c24');
+    hg.addColorStop(1, '#2c1e0c');
+    ctx.beginPath();
+    ctx.moveTo(130, 720);
+    ctx.lineTo(242, 720);
+    ctx.lineTo(230, 740);
+    ctx.quadraticCurveTo(186, 750, 142, 740);
+    ctx.closePath();
+    ctx.fillStyle = hg;
+    ctx.fill();
+    ctx.strokeStyle = '#1c1206';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,210,87,0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(130, 720);
+    ctx.lineTo(242, 720);
+    ctx.stroke();
+    ctx.fillStyle = '#8a6130';
+    ctx.fillRect(152, 724, 16, 4);
+    ctx.fillRect(198, 724, 16, 4);
+    ctx.fillStyle = 'rgba(245,234,210,0.13)';
+    ctx.fillRect(146, 756, 44, 2.5);
+    ctx.fillRect(196, 756, 30, 2.5);
+    // The deck itself, with cargo and bollards on top.
+    plankBox(120, 696, 132, 18, false);
+    drawCrate(146, 687, 9);
+    drawBarrel(205, 677);
+    bollard(132, 705, 5);
+    bollard(240, 705, 5);
+    // Lantern at the walkway's end: pole plus a lit lamp head.
+    ctx.fillStyle = '#241708';
+    ctx.fillRect(234.5, 836, 3, 10);
+    const halo = ctx.createRadialGradient(236, 850, 1, 236, 850, 16);
+    halo.addColorStop(0, 'rgba(255,210,87,0.45)');
+    halo.addColorStop(1, 'rgba(255,210,87,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(220, 834, 32, 32);
+    const head = ctx.createRadialGradient(234.5, 848.5, 0.5, 236, 850, 5.5);
+    head.addColorStop(0, '#fff6cf');
+    head.addColorStop(1, INK.gold);
+    ctx.beginPath();
+    ctx.arc(236, 850, 5, 0, Math.PI * 2);
+    ctx.fillStyle = head;
+    ctx.fill();
+    // A net platform reaching toward the buoys, and a pontoon below the
+    // boat — the patch right of the walkway and under the hull is worked
+    // harbour too, not plain water.
+    plankBox(254, 678, 44, 52, true);
+    ropeCoil(276, 664, 9);
+    bollard(276, 704, 7);
+    plankBox(118, 820, 74, 16, false);
+    bollard(130, 828, 4);
+    bollard(180, 828, 4);
+    // A timber raft with a rope coil, moored between the boat and the
+    // lock, under the beacon's sweep.
+    plankBox(156, 786, 84, 15, false);
+    bollard(168, 793, 4);
+    bollard(228, 793, 4);
+    ropeCoil(200, 764, 10);
+  }
+
+  /** The lower-right dock (v1.5): a planked loading platform below the
+   * wharf island with bollards and a rope coil — solid mass in the
+   * patch the critic flagged under the wharf. Floor art only. */
+  function drawLowerDock() {
+    plankBox(566, 796, 80, 138, true);
+    bollard(584, 820, 8);
+    bollard(628, 820, 8);
+    bollard(584, 908, 8);
+    bollard(628, 908, 8);
+    ropeCoil(606, 864, 12);
+  }
+
+  /** The bottom quay (v1.5): two timber bands with pile bollards fill
+   * the dead bottom corners outside the slingshots, leaving the centre
+   * drain gap open; two flat details dress the corners above them. */
+  function drawQuay() {
+    plankBox(40, 1100, 206, 62, false);
+    plankBox(474, 1100, 172, 62, false);
+    for (const px of [72, 132, 192, 512, 572, 624]) bollard(px, 1138, 9);
+    ropeCoil(80, 948, 11);
+    bollard(114, 974, 7);
+    bollard(620, 948, 7);
+    // Crates staged in the dead corners outside the slingshots, below
+    // the bottom guides in the drain margins.
+    drawCrate(64, 1072, 13);
+    drawCrate(632, 1072, 13);
+  }
+
+  /** Rollover-lane deck plates (v1.5): a planked wooden plate fills each
+   * T-I-D-E corridor between the divider posts, framed by the divider
+   * rails and carrying the lane lens on top — the upper lane band reads
+   * as built decking, not open water between posts. */
+  function drawLaneDecks() {
+    for (const [x0, x1] of [[44, 134], [146, 226], [238, 318], [330, 410]]) {
+      const g = ctx.createLinearGradient(x0, 430, x0, 514);
+      g.addColorStop(0, '#503d1e');
+      g.addColorStop(1, '#33260f');
+      rrect(x0, 430, x1 - x0, 84, 7);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = '#1c1206';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(14,8,2,0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let sy = 451; sy < 514; sy += 21) {
+        ctx.moveTo(x0 + 5, sy);
+        ctx.lineTo(x1 - 5, sy);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#c79c46';
+      for (const [sx, sy] of [[x0 + 8, 438], [x1 - 8, 438], [x0 + 8, 506], [x1 - 8, 506]]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   function drawCompassRose(cx, cy, R) {
@@ -628,8 +849,7 @@ export function createRenderer(canvas) {
 
   /** A floating cargo crate: solid panel, thick dark frame beams,
    * cross-brace and corner bolts — a heavy object, not an outline. */
-  function drawCrate(cx, cy) {
-    const s = 19;
+  function drawCrate(cx, cy, s = 19) {
     ctx.fillStyle = 'rgba(3,8,18,0.4)';
     ctx.fillRect(cx - s + 3, cy + s - 2, s * 2, 7);
     const g = ctx.createLinearGradient(cx - s, cy - s, cx + s, cy + s);
@@ -722,6 +942,31 @@ export function createRenderer(canvas) {
    * a deep navy mass with a warehouse silhouette and a lit apex lamp, so
    * the right-centre field reads as a built wharf, not water. */
   function drawIslandFace() {
+    // The wharf deck (v1.5): planked timber fills the diamond, so the
+    // island reads as a built wooden wharf the cargo sits on — not a
+    // dark field inside a rim.
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(603, 596);
+    ctx.lineTo(647, 686);
+    ctx.lineTo(603, 776);
+    ctx.lineTo(559, 686);
+    ctx.closePath();
+    ctx.clip();
+    const dg = ctx.createLinearGradient(559, 596, 647, 776);
+    dg.addColorStop(0, '#5d4423');
+    dg.addColorStop(1, '#3a2812');
+    ctx.fillStyle = dg;
+    ctx.fillRect(559, 596, 88, 180);
+    ctx.strokeStyle = 'rgba(16,9,2,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let sx = 575; sx < 647; sx += 16) {
+      ctx.moveTo(sx, 596);
+      ctx.lineTo(sx, 776);
+    }
+    ctx.stroke();
+    ctx.restore();
     ctx.beginPath();
     ctx.moveTo(603, 596);
     ctx.lineTo(647, 686);
@@ -729,8 +974,8 @@ export function createRenderer(canvas) {
     ctx.lineTo(559, 686);
     ctx.closePath();
     const g = ctx.createLinearGradient(559, 596, 647, 776);
-    g.addColorStop(0, '#1b2c4c');
-    g.addColorStop(1, '#0a1428');
+    g.addColorStop(0, 'rgba(27,44,76,0.25)');
+    g.addColorStop(1, 'rgba(10,20,40,0.25)');
     ctx.fillStyle = g;
     ctx.fill();
     // Warehouse block at the island's heart.
@@ -745,6 +990,43 @@ export function createRenderer(canvas) {
     ctx.fillStyle = 'rgba(245,234,210,0.85)';
     ctx.fillRect(594, 684, 5, 6);
     ctx.fillRect(606, 684, 5, 6);
+    // Cargo filling the island's interior (v1.5), clipped to the diamond
+    // so the stacks sit INSIDE the wharf: a crate and a barrel low in the
+    // hull, a rope coil toward the apex — the interior is loaded, not a
+    // dark field behind a wireframe rim.
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(603, 596);
+    ctx.lineTo(647, 686);
+    ctx.lineTo(603, 776);
+    ctx.lineTo(559, 686);
+    ctx.closePath();
+    ctx.clip();
+    drawCrate(588, 732, 13);
+    drawBarrel(620, 718);
+    drawCrate(606, 758, 9);
+    ctx.beginPath();
+    ctx.arc(603, 638, 10, 0, Math.PI * 2);
+    ctx.strokeStyle = '#54401f';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+    // A lamp hung from the apex into the island's heart.
+    ctx.strokeStyle = '#241708';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(603, 600);
+    ctx.lineTo(603, 618);
+    ctx.stroke();
+    const lampHalo = ctx.createRadialGradient(603, 624, 1, 603, 624, 15);
+    lampHalo.addColorStop(0, 'rgba(255,210,87,0.5)');
+    lampHalo.addColorStop(1, 'rgba(255,210,87,0)');
+    ctx.fillStyle = lampHalo;
+    ctx.fillRect(588, 609, 30, 30);
+    ctx.beginPath();
+    ctx.arc(603, 624, 4, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
+    ctx.fill();
     // Apex lamp.
     ctx.beginPath();
     ctx.arc(603, 596, 4.5, 0, Math.PI * 2);
@@ -825,8 +1107,10 @@ export function createRenderer(canvas) {
     drawBackdrop();
     drawTideWater(r);
     drawGoldLaneFill(G);
+    drawGoldLaneFloor(G);
     drawIslandFace();
     drawPlayfieldArt();
+    drawLaneDecks();
     drawRails(G);
     drawRamp(G);
     drawLanes(r);
@@ -881,6 +1165,21 @@ export function createRenderer(canvas) {
   /** The gold lane's glowing fill (under the rails); gate + label come later. */
   function drawGoldLaneFill(G) {
     const open = gateIsOpen(G.rules);
+    // Paved channel floor (v1.5): warm stone slabs with grout seams fill
+    // the corridor under everything else, so its interior is built
+    // surface; the gold state-glow still washes over it.
+    ctx.fillStyle = '#38313e';
+    ctx.fillRect(454, 462, 100, 368);
+    ctx.strokeStyle = 'rgba(12,8,16,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let sy = 488; sy < 830; sy += 26) {
+      ctx.moveTo(454, sy);
+      ctx.lineTo(554, sy);
+    }
+    ctx.moveTo(504, 462);
+    ctx.lineTo(504, 830);
+    ctx.stroke();
     const grad = ctx.createLinearGradient(0, 462, 0, 830);
     if (open) {
       grad.addColorStop(0, 'rgba(255,210,87,0.42)');
@@ -912,6 +1211,70 @@ export function createRenderer(canvas) {
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.restore();
+  }
+
+  /** Gold-lane floor arrow lamps (v1.5): four inset plates embedded in
+   * the corridor floor, each carrying a solid downward arrow. They are
+   * real lamp state, not paint: a lit pulse travels down the plates —
+   * slow amber while the gate is closed, fast bright gold once it opens —
+   * so the corridor interior itself shows the lane's state. The ball
+   * rolls over the inserts; the bridge beams still cross above them. */
+  function drawGoldLaneFloor(G) {
+    const r = G.rules;
+    const open = gateIsOpen(r);
+    // Canal sills: full-width timber beams across the corridor floor
+    // between the arrow plates — the lane reads as a locked canal whose
+    // floor is built, not open water.
+    for (const by of [615, 700]) {
+      ctx.fillStyle = 'rgba(3,8,18,0.35)';
+      ctx.fillRect(461, by + 3, 86, 14);
+      const bg = ctx.createLinearGradient(0, by, 0, by + 14);
+      bg.addColorStop(0, '#6b4c24');
+      bg.addColorStop(1, '#3a2812');
+      ctx.fillStyle = bg;
+      ctx.fillRect(459, by, 90, 14);
+      ctx.fillStyle = 'rgba(216,172,96,0.6)';
+      ctx.fillRect(459, by, 90, 2);
+      ctx.fillStyle = INK.brass;
+      for (const bx of [466, 542]) {
+        ctx.beginPath();
+        ctx.arc(bx, by + 7, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const plates = [496, 581, 666, 751];
+    const phase = Math.floor(r.now * (open ? 3.2 : 1.4)) % (plates.length + 1);
+    plates.forEach((cy, i) => {
+      const lit = phase === i;
+      rrect(483, cy - 14, 42, 34, 8);
+      ctx.fillStyle = 'rgba(3,8,18,0.35)';
+      ctx.fill();
+      if (lit) {
+        const halo = ctx.createRadialGradient(504, cy, 2, 504, cy, 30);
+        halo.addColorStop(0, `rgba(255,210,87,${open ? 0.5 : 0.28})`);
+        halo.addColorStop(1, 'rgba(255,210,87,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(474, cy - 30, 60, 60);
+      }
+      rrect(480, cy - 17, 48, 34, 8);
+      ctx.fillStyle = lit ? '#43300a' : '#0c1730';
+      ctx.fill();
+      ctx.strokeStyle = lit ? INK.gold : INK.brass;
+      ctx.lineWidth = lit ? 2.5 : 1.5;
+      ctx.stroke();
+      // The arrow: a filled shaft-and-head glyph pointing down-lane.
+      ctx.beginPath();
+      ctx.moveTo(499, cy - 11);
+      ctx.lineTo(509, cy - 11);
+      ctx.lineTo(509, cy + 1);
+      ctx.lineTo(516, cy + 1);
+      ctx.lineTo(504, cy + 13);
+      ctx.lineTo(492, cy + 1);
+      ctx.lineTo(499, cy + 1);
+      ctx.closePath();
+      ctx.fillStyle = lit ? (open ? '#ffe98a' : INK.gold) : '#7d5f1e';
+      ctx.fill();
+    });
   }
 
   /** Channel edge lights: solid lamp heads along BOTH edges of the gold
