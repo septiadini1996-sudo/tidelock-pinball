@@ -53,7 +53,7 @@ function makeWaterPattern(ctx) {
   tile.width = 72;
   tile.height = 72;
   const t = tile.getContext('2d');
-  t.strokeStyle = 'rgba(96,166,198,0.15)';
+  t.strokeStyle = 'rgba(96,166,198,0.12)';
   t.lineWidth = 2.25;
   for (const [rowY, off] of [[22, 0], [58, 36]]) {
     for (let cx = off - 36; cx < 108; cx += 36) {
@@ -71,26 +71,37 @@ function makeWaterPattern(ctx) {
   return ctx.createPattern(tile, 'repeat');
 }
 
-/** A second, larger water layer: broad scalloped crests and foam flecks,
- * coarse enough that the surface still reads as texture at 512 px. */
-function makeFoamPattern(ctx) {
+/** The BOLD chart layer (v1.6): large two-tone scallop bands plus chart
+ * dots, drawn at a scale and luminance step that still read as MOTIF
+ * once the frame is shrunk to 512 px. Two blind critics in a row found
+ * the old hairline wave shimmer (alpha 0.10–0.15, step ~17) invisible at
+ * contact-sheet size — the surface read as emptiness however many
+ * objects sat on it. Each scallop here is a wide mid-blue body band
+ * (step ~+40 over the deep base) carrying a pale crest line (step ~+74),
+ * and the dots step ~+35: filled shapes, not shimmer. Navy family only. */
+function makeChartPattern(ctx) {
   const tile = document.createElement('canvas');
-  tile.width = 156;
-  tile.height = 156;
+  tile.width = 136;
+  tile.height = 128;
   const t = tile.getContext('2d');
-  t.strokeStyle = 'rgba(150,200,235,0.10)';
-  t.lineWidth = 3;
-  for (const [rowY, off] of [[44, 0], [120, 52]]) {
-    for (let cx = off - 52; cx < 208; cx += 52) {
+  for (const [rowY, off] of [[30, 0], [94, 34]]) {
+    for (let cx = off - 68; cx < off + 204; cx += 68) {
+      t.strokeStyle = 'rgba(96,158,205,0.34)';
+      t.lineWidth = 10;
       t.beginPath();
-      t.arc(cx, rowY, 26, 0.15 * Math.PI, 0.85 * Math.PI);
+      t.arc(cx, rowY, 30, 0.12 * Math.PI, 0.88 * Math.PI);
+      t.stroke();
+      t.strokeStyle = 'rgba(190,225,250,0.50)';
+      t.lineWidth = 3.5;
+      t.beginPath();
+      t.arc(cx, rowY - 5, 30, 0.18 * Math.PI, 0.82 * Math.PI);
       t.stroke();
     }
   }
-  t.fillStyle = 'rgba(190,220,245,0.13)';
-  for (const [dx, dy, dr] of [[26, 18, 2.4], [96, 30, 1.8], [132, 74, 2.6], [58, 96, 1.8], [18, 138, 2.2], [118, 142, 1.7]]) {
+  t.fillStyle = 'rgba(170,215,245,0.20)';
+  for (const [dx, dy] of [[34, 62], [102, 62], [0, 126], [68, 126], [136, 126]]) {
     t.beginPath();
-    t.arc(dx, dy, dr, 0, Math.PI * 2);
+    t.arc(dx, dy, 5, 0, Math.PI * 2);
     t.fill();
   }
   return ctx.createPattern(tile, 'repeat');
@@ -99,7 +110,7 @@ function makeFoamPattern(ctx) {
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const waterPattern = makeWaterPattern(ctx);
-  const foamPattern = makeFoamPattern(ctx);
+  const chartPattern = makeChartPattern(ctx);
 
   function text(str, x, y, size, color, align = 'left', weight = 600) {
     ctx.font = `${weight} ${size}px ${FONT}`;
@@ -168,14 +179,15 @@ export function createRenderer(canvas) {
     ctx.closePath();
   }
 
-  /** Playfield base: navy filled with two repeating water layers — fine
-   * scallops plus a coarser foam pattern that survives the 512 px shrink. */
+  /** Playfield base: navy filled with two repeating water layers — a
+   * fine grain scallop under the bold chart motif (v1.6) whose two-tone
+   * bands and dots survive the 512 px shrink as readable surface. */
   function drawSurface() {
     ctx.fillStyle = INK.deep;
     ctx.fillRect(0, 0, TABLE.width, TABLE.height);
     ctx.fillStyle = waterPattern;
     ctx.fillRect(0, 0, TABLE.width, TABLE.height);
-    ctx.fillStyle = foamPattern;
+    ctx.fillStyle = chartPattern;
     ctx.fillRect(0, 0, TABLE.width, TABLE.height);
   }
 
@@ -457,12 +469,15 @@ export function createRenderer(canvas) {
     }
   }
 
-  /** Playfield print and dressing for the quiet zones: an engraved compass
-   * rose amidships, an anchor medallion, floating cargo (barrel, crate), a
-   * slack anchor chain and gold-lane guide chevrons. Pure decoration — no
-   * device lives in these zones and nothing here collides. */
+  /** Playfield print and dressing for the quiet zones: a bold printed
+   * chart ring under the glass with the compass medallion at its centre
+   * (v1.6: the central graphic mass the critics asked for), an anchor
+   * medallion, floating cargo (barrel, crate), a slack anchor chain and
+   * gold-lane guide chevrons. Pure decoration — no device lives in these
+   * zones and nothing here collides. */
   function drawPlayfieldArt() {
-    drawCompassRose(325, 858, 70);
+    drawChartRing(330, 890, 118);
+    drawCompassRose(330, 890, 84);
     drawAnchorMedallion(465, 895, 30);
     drawBarrel(408, 800);
     drawCrate(120, 795);
@@ -678,6 +693,46 @@ export function createRenderer(canvas) {
         ctx.arc(sx, sy, 2.1, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+  }
+
+  /** A bold navigational-chart ring printed UNDER the glass around the
+   * compass medallion (v1.6): twelve alternating two-tone segments in a
+   * thick band, four cardinal tick bars and a fine inner ring — graphic
+   * mass that fills the mid-field at 512 px while staying in the muted
+   * navy print register, clearly below the gold devices in brightness.
+   * Print only: it passes under the barrel, lock and walkway, which are
+   * painted after it, exactly as playfield art passes under hardware. */
+  function drawChartRing(cx, cy, R) {
+    ctx.lineCap = 'butt';
+    for (let i = 0; i < 12; i += 1) {
+      const a0 = (i / 12) * Math.PI * 2 + 0.03;
+      const a1 = ((i + 1) / 12) * Math.PI * 2 - 0.03;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, a0, a1);
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(120,175,220,0.30)' : 'rgba(64,110,160,0.30)';
+      ctx.lineWidth = 13;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 15, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(140,190,228,0.25)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(150,198,232,0.34)';
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
+      const x0 = cx + Math.cos(a) * (R + 9);
+      const y0 = cy + Math.sin(a) * (R + 9);
+      const x1 = cx + Math.cos(a) * (R + 27);
+      const y1 = cy + Math.sin(a) * (R + 27);
+      ctx.beginPath();
+      ctx.moveTo(x0 - Math.sin(a) * 5, y0 + Math.cos(a) * 5);
+      ctx.lineTo(x1 - Math.sin(a) * 5, y1 + Math.cos(a) * 5);
+      ctx.lineTo(x1 + Math.sin(a) * 5, y1 - Math.cos(a) * 5);
+      ctx.lineTo(x0 + Math.sin(a) * 5, y0 - Math.cos(a) * 5);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 
