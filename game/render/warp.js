@@ -5,6 +5,7 @@
 
 import { TABLE } from '../table.js';
 import { INK, VIEW } from './palette.js';
+import { celebrationStrength } from './celebrate.js';
 
 export function createWarp(S) {
   /** Blit the offscreen table scene onto the main canvas as a
@@ -186,7 +187,17 @@ export function createWarp(S) {
     S.drawBridgeBeams(G);
     S.ctx.restore();
     S.ctx = mainCtx;
-    blitWarpedTable();
+    // v1.17 celebration camera: while the HARBOUR JACKPOT banner is
+    // up, the table is blitted through the low camera instead of the
+    // normal warp, with the foreground drawn over it. Any other
+    // state takes the normal path, pixel for pixel.
+    const s = celebrationStrength(r);
+    if (s > 0) {
+      S.blitCelebrationTable(G, s);
+      S.drawCelebrationForeground(s);
+    } else {
+      blitWarpedTable();
+    }
   }
 
   return { blitWarpedTable, drawTable };

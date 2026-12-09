@@ -70,6 +70,11 @@
 // module factories together and paints the frame in order.
 // The split is a mechanical move only — captures stay
 // byte-identical to v1.15.
+//
+// v1.17 adds the celebration camera (render/celebrate.js): while
+// the HARBOUR JACKPOT banner is up, drawTable blits the table
+// through a low camera behind the flippers instead of the normal
+// warp. Every non-jackpot frame stays byte-identical to v1.16.
 
 import { TABLE } from './table.js';
 import { VIEW, SCREEN, INK, FONT } from './render/palette.js';
@@ -84,6 +89,7 @@ import { createCabinet } from './render/cabinet.js';
 import { createLanes } from './render/lanes.js';
 import { createFieldDevices } from './render/fielddevices.js';
 import { createWarp } from './render/warp.js';
+import { createCelebrate } from './render/celebrate.js';
 
 export { VIEW, SCREEN, INK, fmt } from './render/palette.js';
 
@@ -158,7 +164,7 @@ export function createRenderer(canvas) {
     createHud(S), createSurface(S), createBackdrop(S), createPlayfield(S),
     createRails(S), createCabinet(S), createLanes(S), createFieldDevices(S),
     createMedallions(S),
-    createWarp(S));
+    createWarp(S), createCelebrate(S));
 
   function draw(G) {
     ctx.fillStyle = INK.base;

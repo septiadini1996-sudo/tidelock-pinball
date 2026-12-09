@@ -73,7 +73,10 @@ export function stageShot(name, deps) {
       score: 312400, hold: 48300, tide: 100, gateTimer: 14,
       ballNumber: 3, serveAt: -99, multiball: true,
       letters: { T: true, I: true, D: false, E: false },
-      banner: { text: 'HARBOUR JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1e9 },
+      // A realistic mid-life banner: the celebration camera reads the
+      // banner's remaining life, so the staged frame must carry the
+      // same state a real jackpot shows mid-celebration (strength 1).
+      banner: { text: 'HARBOUR JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1.7 },
     });
     G.devices.gate.angle = GATE.openAngle;
     G.devices.gate.target = GATE.openAngle;
