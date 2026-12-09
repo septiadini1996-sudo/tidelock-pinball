@@ -14,7 +14,16 @@
 // cabinet depth on top of all that: timber side walls and an apron (the
 // table sits in a trough), a backdrop that wraps down both shoulders, a
 // soft central light pool, and one consistent drop-shadow/bevel treatment
-// (light from upper-left) grounding every solid device.
+// (light from upper-left) grounding every solid device. v1.8 carries the
+// depth fight into the FRAMING: the side walls become layered rails
+// (dark outer band, hairline, grooved plank body, gold trim), timber
+// backglass posts frame the backdrop's top corners, and the wrap towers
+// fall further down both shoulders. A slice-warp perspective (offscreen
+// table + drawImage blits) was built and REJECTED during v1.8
+// verification: its captures were bistable — a few hundred shadow-edge
+// pixels flipped between two states across identical runs, tripping
+// the byte-identical gate the v1.7 build passes cleanly. The warp is
+// not in this file; framing does the work instead.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -1228,14 +1237,17 @@ export function createRenderer(canvas) {
     }
   }
 
-  /** Cabinet depth (v1.7): the table sits in a TROUGH, not on a sheet
-   * of paper. Timber wall bands run down both outer walls from the
-   * horizon to the apron — plank seams with a lit lower lip every 26 px
-   * (a strong luminance step, so the bands stay textured surface at
-   * 512 px, never dead), a gold trim line on the inner lip where the
-   * wall meets the field, and a full-width timber apron closing the
-   * bottom. Pure cabinet: every band lives OUTSIDE the play walls
-   * (x < 34, x > 694, y > 1142) — no ball path is touched. */
+  /** Cabinet depth (v1.7, layered v1.8): the table sits in a TROUGH,
+   * not on a sheet of paper. Timber wall bands run down both outer
+   * walls from the horizon to the apron. v1.8 stacks them into
+   * LAYERED RAILS, outside-in: a dark outer band with its own dim
+   * hairline, the seamed plank body (a groove with a lit lip every
+   * 26 px — a strong luminance step, so the bands stay textured
+   * surface at 512 px, never dead), a groove of shadow, and the gold
+   * trim line on the inner lip where the wall meets the field. A
+   * full-width timber apron closes the bottom. Pure cabinet: every
+   * band lives OUTSIDE the play walls (x < 34, x > 694, y > 1142) —
+   * no ball path is touched. */
   function drawSideWall(x, w, lipAtRight) {
     const g = ctx.createLinearGradient(x, 336, x, 1174);
     g.addColorStop(0, '#4a3418');
@@ -1250,6 +1262,23 @@ export function createRenderer(canvas) {
       ctx.fillStyle = 'rgba(230,190,110,0.30)';
       ctx.fillRect(x, sy + 2.5, w, 1.5);
     }
+    // Layer 1 (v1.8): the dark outer band and its dim hairline — the
+    // rail's outer shell, a step darker than the plank body.
+    const bandX = lipAtRight ? x : x + w - 7;
+    ctx.fillStyle = '#170d04';
+    ctx.fillRect(bandX, 336, 7, 838);
+    ctx.fillStyle = 'rgba(196,152,84,0.45)';
+    ctx.fillRect(lipAtRight ? bandX + 7 : bandX - 1.5, 336, 1.5, 838);
+    // Layer 3 (v1.8): a groove of shadow just outside the trim, so
+    // the gold line sits in a recessed channel, not on the surface.
+    // Darkest at the trim edge, fading outward into the plank body.
+    const gx0 = lipAtRight ? x + w : x;
+    const gx1 = lipAtRight ? x + w - 11 : x + 11;
+    const groove = ctx.createLinearGradient(gx0, 0, gx1, 0);
+    groove.addColorStop(0, 'rgba(0,0,0,0.42)');
+    groove.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = groove;
+    ctx.fillRect(Math.min(gx0, gx1), 336, 11, 838);
     // Inner lip: a dark parting line, then the gold trim catching light.
     const lipX = lipAtRight ? x + w - 4 : x + 1;
     ctx.fillStyle = 'rgba(5,3,1,0.65)';
@@ -1261,7 +1290,42 @@ export function createRenderer(canvas) {
     ctx.fillRect(lipX, 336, 3, 838);
   }
 
+  /** Backglass posts (v1.8): the side rails continue ABOVE the
+   * horizon as two timber posts framing the backdrop, so the sky
+   * reads as a framed backglass panel set into the cabinet, not a
+   * picture pasted on top. Same construction as the rails below the
+   * horizon (dark outer band, plank body, gold trim toward the
+   * picture) in the same x bands — one continuous frame. */
+  function drawBackglassPost(x, w, lipAtRight) {
+    const g = ctx.createLinearGradient(x, 0, x, 336);
+    g.addColorStop(0, '#3a2812');
+    g.addColorStop(1, '#4a3418');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, w, 336);
+    for (let sy = 20; sy < 336; sy += 26) {
+      ctx.fillStyle = 'rgba(8,5,2,0.60)';
+      ctx.fillRect(x, sy, w, 2.5);
+      ctx.fillStyle = 'rgba(230,190,110,0.30)';
+      ctx.fillRect(x, sy + 2.5, w, 1.5);
+    }
+    const bandX = lipAtRight ? x : x + w - 7;
+    ctx.fillStyle = '#170d04';
+    ctx.fillRect(bandX, 0, 7, 336);
+    ctx.fillStyle = 'rgba(196,152,84,0.45)';
+    ctx.fillRect(lipAtRight ? bandX + 7 : bandX - 1.5, 0, 1.5, 336);
+    const lipX = lipAtRight ? x + w - 4 : x + 1;
+    ctx.fillStyle = 'rgba(5,3,1,0.65)';
+    ctx.fillRect(lipAtRight ? x + w - 5.5 : x, 0, 1.5, 336);
+    const trim = ctx.createLinearGradient(0, 0, 0, 336);
+    trim.addColorStop(0, 'rgba(196,152,84,0.40)');
+    trim.addColorStop(1, 'rgba(230,190,110,0.85)');
+    ctx.fillStyle = trim;
+    ctx.fillRect(lipX, 0, 3, 336);
+  }
+
   function drawCabinet() {
+    drawBackglassPost(0, 34, true);
+    drawBackglassPost(694, 26, false);
     drawSideWall(0, 34, true);
     drawSideWall(694, 26, false);
     // The apron: a timber base band across the foot of the table, its
@@ -1281,20 +1345,28 @@ export function createRenderer(canvas) {
     ctx.fillRect(0, 1142, TABLE.width, 2.5);
     ctx.fillStyle = 'rgba(5,3,1,0.6)';
     ctx.fillRect(0, 1144.5, TABLE.width, 1.5);
+    // A second, dimmer trim line lower down (v1.8): the apron's
+    // layered edge, echoing the rails' stacked bands.
+    ctx.fillStyle = 'rgba(196,152,84,0.35)';
+    ctx.fillRect(0, 1156, TABLE.width, 1.5);
+    ctx.fillStyle = 'rgba(5,3,1,0.5)';
+    ctx.fillRect(0, 1157.5, TABLE.width, 1.5);
   }
 
-  /** Backdrop wrap (v1.7): two waterfront towers step down the far
-   * edges below the horizon, so the city wraps the table's shoulders
-   * instead of ending at a straight skyline cut. Same window treatment
-   * as the main skyline (dense lit panes — texture, not void). They
-   * hug the outer walls (x < 34, x > 690): outside every ball path. */
+  /** Backdrop wrap (v1.7, lengthened v1.8): two waterfront towers step
+   * down the far edges below the horizon, so the city wraps the table's
+   * shoulders instead of ending at a straight skyline cut. v1.8 lets
+   * them fall roughly 100 px further, deepening the wrap. Same window
+   * treatment as the main skyline (dense lit panes — texture, not
+   * void). They hug the outer walls (x < 34, x > 690): outside every
+   * ball path. */
   function drawBackdropWrap() {
     ctx.fillStyle = INK.silhouette;
-    ctx.fillRect(0, 336, 30, 128);
-    ctx.fillRect(0, 336, 18, 196);
-    ctx.fillRect(690, 336, 30, 118);
-    ctx.fillRect(702, 336, 18, 186);
-    for (const [bx, bw, yEnd] of [[0, 30, 464], [0, 18, 532], [690, 30, 454], [702, 18, 522]]) {
+    ctx.fillRect(0, 336, 30, 190);
+    ctx.fillRect(0, 336, 18, 300);
+    ctx.fillRect(690, 336, 30, 180);
+    ctx.fillRect(702, 336, 18, 290);
+    for (const [bx, bw, yEnd] of [[0, 30, 526], [0, 18, 636], [690, 30, 516], [702, 18, 626]]) {
       for (let wx = bx + 5; wx < bx + bw - 4; wx += 10) {
         for (let wy = 348; wy < yEnd - 8; wy += 15) {
           ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
