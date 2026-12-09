@@ -10,7 +10,11 @@
 // lit beam, a ferry at the horizon), the rising tide as a translucent water
 // fill on the lower playfield (warm gold at FULL tide), solid filled
 // playfield medallions and cargo dressing in the quiet zones, wooden rails,
-// solid lamp-glow devices with shaded volume, and a glossy ball.
+// solid lamp-glow devices with shaded volume, and a glossy ball. v1.7 adds
+// cabinet depth on top of all that: timber side walls and an apron (the
+// table sits in a trough), a backdrop that wraps down both shoulders, a
+// soft central light pool, and one consistent drop-shadow/bevel treatment
+// (light from upper-left) grounding every solid device.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -670,6 +674,10 @@ export function createRenderer(canvas) {
    * as built decking, not open water between posts. */
   function drawLaneDecks() {
     for (const [x0, x1] of [[44, 134], [146, 226], [238, 318], [330, 410]]) {
+      // Contact shadow (v1.7): the plate sits raised off the surface.
+      rrect(x0 + 5, 437, x1 - x0, 84, 7);
+      ctx.fillStyle = 'rgba(3,8,18,0.35)';
+      ctx.fill();
       const g = ctx.createLinearGradient(x0, 430, x0, 514);
       g.addColorStop(0, '#503d1e');
       g.addColorStop(1, '#33260f');
@@ -693,6 +701,20 @@ export function createRenderer(canvas) {
         ctx.arc(sx, sy, 2.1, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Bevel (v1.7): lit top and left edges, shaded bottom edge.
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0 + 5, 432);
+      ctx.lineTo(x1 - 5, 432);
+      ctx.moveTo(x0 + 2, 435);
+      ctx.lineTo(x0 + 2, 509);
+      ctx.strokeStyle = 'rgba(255,220,140,0.50)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x0 + 5, 512);
+      ctx.lineTo(x1 - 5, 512);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.stroke();
     }
   }
 
@@ -740,13 +762,14 @@ export function createRenderer(canvas) {
     // A SOLID medallion, not an engraving: a heavy gold annulus around a
     // deep navy face, with FILLED two-tone star points and a solid hub —
     // an object with weight that survives the 512 px shrink.
-    // Contact shadow grounds it on the field.
+    // Contact shadow grounds it on the field (v1.7: offset down-right,
+    // matching the one light direction used across the whole table).
     ctx.save();
-    ctx.translate(cx, cy + 7);
+    ctx.translate(cx + 6, cy + 8);
     ctx.scale(1, 0.9);
     ctx.beginPath();
     ctx.arc(0, 0, R + 8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(3,8,18,0.38)';
+    ctx.fillStyle = 'rgba(3,8,18,0.42)';
     ctx.fill();
     ctx.restore();
     // Outer rim: solid gold disc, dark brass edge, navy face on top.
@@ -811,6 +834,15 @@ export function createRenderer(canvas) {
   function drawAnchorMedallion(cx, cy, R) {
     // A SOLID coin: filled gold annulus, filled navy face, and a THICK
     // gold anchor with solid flukes — no line engraving.
+    // Contact shadow (v1.7), same treatment as the compass medallion.
+    ctx.save();
+    ctx.translate(cx + 4, cy + 6);
+    ctx.scale(1, 0.9);
+    ctx.beginPath();
+    ctx.arc(0, 0, R + 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,8,18,0.40)';
+    ctx.fill();
+    ctx.restore();
     ctx.beginPath();
     ctx.arc(cx, cy, R + 3, 0, Math.PI * 2);
     ctx.fillStyle = INK.gold;
@@ -973,6 +1005,19 @@ export function createRenderer(canvas) {
   }
 
   function drawRamp(G) {
+    // Contact shadow (v1.7): the rail floats above the surface — the
+    // same path stroked dark, offset down-right (light from upper-left).
+    ctx.save();
+    ctx.translate(5, 7);
+    ctx.strokeStyle = 'rgba(3,8,18,0.30)';
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(RAMP_PATH[0].x, RAMP_PATH[0].y);
+    for (const p of RAMP_PATH.slice(1)) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.restore();
     const passes = G.rampActive
       ? [[10, '#2c4a6e'], [5, INK.gold]]
       : [[10, '#2c4a6e'], [5, 'rgba(127,166,201,0.8)']];
@@ -997,6 +1042,17 @@ export function createRenderer(canvas) {
    * a deep navy mass with a warehouse silhouette and a lit apex lamp, so
    * the right-centre field reads as a built wharf, not water. */
   function drawIslandFace() {
+    // Contact shadow (v1.7): the whole massif is grounded on the field
+    // before its deck is painted — the diamond silhouette, offset
+    // down-right under one consistent light (from upper-left).
+    ctx.beginPath();
+    ctx.moveTo(610, 605);
+    ctx.lineTo(654, 695);
+    ctx.lineTo(610, 785);
+    ctx.lineTo(566, 695);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(3,8,18,0.32)';
+    ctx.fill();
     // The wharf deck (v1.5): planked timber fills the diamond, so the
     // island reads as a built wooden wharf the cargo sits on — not a
     // dark field inside a rim.
@@ -1104,6 +1160,21 @@ export function createRenderer(canvas) {
     ctx.arc(75, 778, 3, 0, Math.PI * 2);
     ctx.fillStyle = INK.gold;
     ctx.fill();
+    // Bevel (v1.7): light catches the island's upper-left slope; the
+    // lower-right slope falls into shade — the massif reads raised.
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(562, 683);
+    ctx.lineTo(601, 600);
+    ctx.strokeStyle = 'rgba(255,220,140,0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(644, 689);
+    ctx.lineTo(605, 772);
+    ctx.strokeStyle = 'rgba(0,0,0,0.40)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
   }
 
   /** Bridge posts at the gold lane's edges (the physical bodies live in
@@ -1111,6 +1182,10 @@ export function createRenderer(canvas) {
   function drawBridgePosts() {
     for (const y of [540, 742]) {
       for (const x of [461, 547]) {
+        ctx.beginPath();
+        ctx.arc(x + 3, y + 4, 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(3,8,18,0.30)';
+        ctx.fill();
         ctx.beginPath();
         ctx.arc(x, y, 9, 0, Math.PI * 2);
         ctx.fillStyle = '#3a2812';
@@ -1153,6 +1228,99 @@ export function createRenderer(canvas) {
     }
   }
 
+  /** Cabinet depth (v1.7): the table sits in a TROUGH, not on a sheet
+   * of paper. Timber wall bands run down both outer walls from the
+   * horizon to the apron — plank seams with a lit lower lip every 26 px
+   * (a strong luminance step, so the bands stay textured surface at
+   * 512 px, never dead), a gold trim line on the inner lip where the
+   * wall meets the field, and a full-width timber apron closing the
+   * bottom. Pure cabinet: every band lives OUTSIDE the play walls
+   * (x < 34, x > 694, y > 1142) — no ball path is touched. */
+  function drawSideWall(x, w, lipAtRight) {
+    const g = ctx.createLinearGradient(x, 336, x, 1174);
+    g.addColorStop(0, '#4a3418');
+    g.addColorStop(0.25, '#3a2812');
+    g.addColorStop(1, '#241708');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 336, w, 838);
+    // Plank seams: a dark groove with a lit lip under it.
+    for (let sy = 362; sy < 1170; sy += 26) {
+      ctx.fillStyle = 'rgba(8,5,2,0.60)';
+      ctx.fillRect(x, sy, w, 2.5);
+      ctx.fillStyle = 'rgba(230,190,110,0.30)';
+      ctx.fillRect(x, sy + 2.5, w, 1.5);
+    }
+    // Inner lip: a dark parting line, then the gold trim catching light.
+    const lipX = lipAtRight ? x + w - 4 : x + 1;
+    ctx.fillStyle = 'rgba(5,3,1,0.65)';
+    ctx.fillRect(lipAtRight ? x + w - 5.5 : x, 336, 1.5, 838);
+    const trim = ctx.createLinearGradient(0, 336, 0, 1174);
+    trim.addColorStop(0, 'rgba(230,190,110,0.85)');
+    trim.addColorStop(1, 'rgba(196,152,84,0.40)');
+    ctx.fillStyle = trim;
+    ctx.fillRect(lipX, 336, 3, 838);
+  }
+
+  function drawCabinet() {
+    drawSideWall(0, 34, true);
+    drawSideWall(694, 26, false);
+    // The apron: a timber base band across the foot of the table, its
+    // top edge trimmed in gold; the quay decks sit on it (drawn later).
+    const g = ctx.createLinearGradient(0, 1142, 0, 1174);
+    g.addColorStop(0, '#4a3418');
+    g.addColorStop(1, '#1c1106');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 1142, TABLE.width, 32);
+    for (let sx = 24; sx < 720; sx += 48) {
+      ctx.fillStyle = 'rgba(8,5,2,0.55)';
+      ctx.fillRect(sx, 1145, 2.5, 26);
+      ctx.fillStyle = 'rgba(230,190,110,0.22)';
+      ctx.fillRect(sx + 2.5, 1145, 1.5, 26);
+    }
+    ctx.fillStyle = 'rgba(230,190,110,0.75)';
+    ctx.fillRect(0, 1142, TABLE.width, 2.5);
+    ctx.fillStyle = 'rgba(5,3,1,0.6)';
+    ctx.fillRect(0, 1144.5, TABLE.width, 1.5);
+  }
+
+  /** Backdrop wrap (v1.7): two waterfront towers step down the far
+   * edges below the horizon, so the city wraps the table's shoulders
+   * instead of ending at a straight skyline cut. Same window treatment
+   * as the main skyline (dense lit panes — texture, not void). They
+   * hug the outer walls (x < 34, x > 690): outside every ball path. */
+  function drawBackdropWrap() {
+    ctx.fillStyle = INK.silhouette;
+    ctx.fillRect(0, 336, 30, 128);
+    ctx.fillRect(0, 336, 18, 196);
+    ctx.fillRect(690, 336, 30, 118);
+    ctx.fillRect(702, 336, 18, 186);
+    for (const [bx, bw, yEnd] of [[0, 30, 464], [0, 18, 532], [690, 30, 454], [702, 18, 522]]) {
+      for (let wx = bx + 5; wx < bx + bw - 4; wx += 10) {
+        for (let wy = 348; wy < yEnd - 8; wy += 15) {
+          ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
+            ? 'rgba(245,234,210,0.72)' : 'rgba(245,234,210,0.12)';
+          ctx.fillRect(wx, wy, 3.5, 4.5);
+        }
+      }
+    }
+    ctx.fillStyle = INK.silhouette;
+  }
+
+  /** The central light pool (v1.7): a very soft warm radial glow over
+   * the mid-field, so the surface falls off toward the walls like a
+   * lit trough. It is a smooth gradient — within any 15 px window it
+   * shifts luminance by ~1, far under the scallop motif's step, so
+   * the chart pattern's readability (and the K5 measurement) is
+   * untouched. */
+  function drawCenterPool() {
+    const pool = ctx.createRadialGradient(350, 810, 40, 350, 810, 370);
+    pool.addColorStop(0, 'rgba(255,196,92,0.13)');
+    pool.addColorStop(0.6, 'rgba(255,196,92,0.05)');
+    pool.addColorStop(1, 'rgba(255,196,92,0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, 440, TABLE.width, 734);
+  }
+
   function drawTable(G) {
     const r = G.rules;
     ctx.save();
@@ -1160,7 +1328,10 @@ export function createRenderer(canvas) {
     ctx.translate(shake, VIEW.hud);
     drawSurface();
     drawBackdrop();
+    drawBackdropWrap();
     drawTideWater(r);
+    drawCabinet();
+    drawCenterPool();
     drawGoldLaneFill(G);
     drawGoldLaneFloor(G);
     drawIslandFace();
@@ -1175,6 +1346,11 @@ export function createRenderer(canvas) {
     drawBridgePosts();
     drawDevices(G);
     for (const f of [G.flippers.left, G.flippers.right]) {
+      // Contact shadow (v1.7) under each flipper bat.
+      ctx.save();
+      ctx.translate(4, 6);
+      strokeSeg(f.segment, 'rgba(3,8,18,0.35)', 17);
+      ctx.restore();
       strokeSeg(f.segment, INK.brass, 17);
       strokeSeg(f.segment, INK.cream, 11);
     }
@@ -1445,6 +1621,11 @@ export function createRenderer(canvas) {
     // gate's SHAPE, not from the label.
     const g = G.devices.gate;
     if (open) drawGateArc(g);
+    // Contact shadow (v1.7) under the paddle, offset down-right.
+    ctx.save();
+    ctx.translate(5, 7);
+    strokeSeg(g.segment, 'rgba(3,8,18,0.35)', 23);
+    ctx.restore();
     strokeSeg(g.segment, '#4a3510', 23);
     strokeSeg(g.segment, INK.brass, 19);
     strokeSeg(g.segment, INK.gold, 13);
@@ -1546,6 +1727,10 @@ export function createRenderer(canvas) {
         ctx.fillStyle = glow;
         ctx.fillRect(c.x - c.r - 16, c.y - c.r - 16, (c.r + 16) * 2, (c.r + 16) * 2);
       }
+      ctx.beginPath();
+      ctx.arc(c.x + 4, c.y + 6, c.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(3,8,18,0.30)';
+      ctx.fill();
       const disc = ctx.createRadialGradient(c.x - 3, c.y - 3, 1, c.x, c.y, c.r);
       disc.addColorStop(0, flash > 0.3 ? '#fff3c4' : '#f7c873');
       disc.addColorStop(1, '#b97e1e');
@@ -1573,6 +1758,15 @@ export function createRenderer(canvas) {
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
+      // Contact shadows (v1.7) under the boom and its hub.
+      ctx.save();
+      ctx.translate(4, 5);
+      strokeSeg(b.segment, 'rgba(3,8,18,0.30)', 11);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(156, 623, 9, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(3,8,18,0.30)';
+      ctx.fill();
       strokeSeg(b.segment, INK.brass, 11);
       strokeSeg(b.segment, INK.gold, 6);
       ctx.beginPath();
@@ -1594,6 +1788,12 @@ export function createRenderer(canvas) {
     }
     // Slingshots as solid filled triangles, deep teal with gold trim.
     for (const tri of [[[190, 962], [190, 1032], [264, 1058]], [[530, 962], [530, 1032], [456, 1058]]]) {
+      // Contact shadow (v1.7), offset down-right.
+      ctx.beginPath();
+      ctx.moveTo(tri[0][0] + 6, tri[0][1] + 8); ctx.lineTo(tri[1][0] + 6, tri[1][1] + 8); ctx.lineTo(tri[2][0] + 6, tri[2][1] + 8);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(3,8,18,0.35)';
+      ctx.fill();
       ctx.beginPath();
       ctx.moveTo(tri[0][0], tri[0][1]); ctx.lineTo(tri[1][0], tri[1][1]); ctx.lineTo(tri[2][0], tri[2][1]);
       ctx.closePath();
@@ -1602,7 +1802,32 @@ export function createRenderer(canvas) {
       ctx.strokeStyle = 'rgba(255,210,87,0.8)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      // Bevel (v1.7): the long hypotenuse catches the light on both
+      // slings; the vertical post edge is lit on the left sling (it
+      // faces the light) and shaded on the right; the bottom kick
+      // edge falls into shade on both.
+      ctx.beginPath();
+      ctx.moveTo(tri[0][0], tri[0][1]);
+      ctx.lineTo(tri[2][0], tri[2][1]);
+      ctx.strokeStyle = 'rgba(255,235,180,0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(tri[0][0], tri[0][1]);
+      ctx.lineTo(tri[1][0], tri[1][1]);
+      ctx.strokeStyle = tri[0][0] < 360 ? 'rgba(255,235,180,0.55)' : 'rgba(0,0,0,0.30)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(tri[1][0], tri[1][1]);
+      ctx.lineTo(tri[2][0], tri[2][1]);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.stroke();
     }
+    // Spinner contact shadow (v1.7).
+    ctx.beginPath();
+    ctx.ellipse(78, 518, 20, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,8,18,0.30)';
+    ctx.fill();
     ctx.save();
     ctx.translate(74, 512);
     ctx.rotate(G.spinnerAngle);
@@ -1629,12 +1854,28 @@ export function createRenderer(canvas) {
       ctx.fillStyle = glow;
       ctx.fillRect(142, 840, 72, 72);
     }
+    // Saucer contact shadow (v1.7).
+    ctx.beginPath();
+    ctx.ellipse(183, 886, 24, 10, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,8,18,0.35)';
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(178, 876, 22, 0, Math.PI * 2);
     ctx.fillStyle = '#101c33';
     ctx.fill();
     ctx.strokeStyle = r.lockCount ? INK.gold : INK.muted;
     ctx.lineWidth = 3;
+    ctx.stroke();
+    // Cup bevel (v1.7): lit inner arc upper-left, shade lower-right —
+    // the saucer reads as a recessed cup, not a flat ring.
+    ctx.beginPath();
+    ctx.arc(178, 876, 17, Math.PI * 0.95, Math.PI * 1.55);
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(178, 876, 17, Math.PI * 0.15, Math.PI * 0.6);
+    ctx.strokeStyle = 'rgba(0,0,0,0.40)';
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(178, 876, 12, 0, Math.PI * 2);
@@ -1649,6 +1890,10 @@ export function createRenderer(canvas) {
       ctx.fillStyle = glow;
       ctx.fillRect(52, 976, 48, 48);
     }
+    ctx.beginPath();
+    ctx.arc(79, 1005, 13, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,8,18,0.30)';
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(76, 1000, 13, 0, Math.PI * 2);
     ctx.fillStyle = devices.kickbackArmed ? INK.gold : '#1b2947';
@@ -1671,6 +1916,9 @@ export function createRenderer(canvas) {
     const cx = 49;
     const top = 620;
     const h = 340;
+    // Panel contact shadow (v1.7).
+    ctx.fillStyle = 'rgba(3,8,18,0.35)';
+    ctx.fillRect(cx - 18, top - 29, 46, h + 62);
     ctx.fillStyle = 'rgba(10,16,32,0.82)';
     ctx.fillRect(cx - 23, top - 36, 46, h + 62);
     ctx.strokeStyle = INK.gold;
