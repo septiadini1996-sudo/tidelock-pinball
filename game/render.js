@@ -922,76 +922,66 @@ export function createRenderer(canvas) {
     ctx.strokeStyle = '#8a6d1f';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    // Domed face (v1.12): a strong radial falloff — lit toward the
-    // upper-left, falling to near-black at the rim — so the face reads
-    // CONVEX at 512 px instead of a flat navy print.
-    const face = ctx.createRadialGradient(fx - 26, fy - 26, 6, fx, fy, R * 1.05);
-    face.addColorStop(0, '#2a4a76');
-    face.addColorStop(0.5, '#16294a');
-    face.addColorStop(1, '#060d1c');
+    // Faceted compass rose (v1.13): two rounds of dome shading still
+    // left the face reading as a flat navy print at 512 px — a smooth
+    // gradient over an inlay star loses to the shrink. The flat star
+    // is GONE. The face is now a true mariner's rose: SIXTEEN
+    // triangular facets radiating from the hub, alternating light and
+    // dark gold like a cut gem, the cardinal facets reaching furthest
+    // (0.96), the intercardinal next (0.80), the minor facets shortest
+    // (0.64). The whole face is faceted surface — no flat field is
+    // left for the eye to read as print.
+    const Rf = R - 5;
+    // Grout disc under the fan: near-black navy, so the hairline
+    // notches between a long facet and its shorter neighbours read as
+    // the shadowed seams of the inlay, not as missing paint.
     ctx.beginPath();
-    ctx.arc(fx, fy, R - 5, 0, Math.PI * 2);
-    ctx.fillStyle = face;
+    ctx.arc(fx, fy, Rf, 0, Math.PI * 2);
+    ctx.fillStyle = '#081120';
     ctx.fill();
-    // Inner pinstripe ring, solid enough to register at 512 px.
-    ctx.beginPath();
-    ctx.arc(fx, fy, R * 0.8, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,210,87,0.6)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    // Eight FILLED points: each a two-tone kite (light half, dark half)
-    // so the star reads as a solid object with volume.
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-      const long = i % 2 === 0;
-      const len = R * (long ? 0.74 : 0.48);
-      const wdt = R * (long ? 0.17 : 0.12);
-      const px = Math.cos(a);
-      const py = Math.sin(a);
+    for (let i = 0; i < 16; i += 1) {
+      const aMid = (i / 16) * Math.PI * 2 - Math.PI / 2;
+      const half = Math.PI / 16;
+      const reach = i % 4 === 0 ? 0.96 : (i % 2 === 0 ? 0.8 : 0.64);
+      const rOut = Rf * reach;
       ctx.beginPath();
-      ctx.moveTo(fx + px * len, fy + py * len);
-      ctx.lineTo(fx - py * wdt, fy + px * wdt);
-      ctx.lineTo(fx, fy);
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + Math.cos(aMid - half) * rOut, fy + Math.sin(aMid - half) * rOut);
+      ctx.lineTo(fx + Math.cos(aMid + half) * rOut, fy + Math.sin(aMid + half) * rOut);
       ctx.closePath();
-      ctx.fillStyle = long ? '#ffd257' : '#c79c46';
+      ctx.fillStyle = i % 2 === 0 ? '#e8c268' : '#96702a';
       ctx.fill();
-      if (long) {
-        ctx.fillStyle = 'rgba(255,255,255,0.15)';
-        ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.moveTo(fx + px * len, fy + py * len);
-      ctx.lineTo(fx + py * wdt, fy - px * wdt);
-      ctx.lineTo(fx, fy);
-      ctx.closePath();
-      ctx.fillStyle = long ? '#d9a92f' : '#9c752c';
-      ctx.fill();
-      if (long) {
-        ctx.fillStyle = 'rgba(0,0,0,0.13)';
-        ctx.fill();
-      }
-      // Bevelled edge (v1.12): a dark outline around the whole kite so
-      // each point reads as a chiselled inlay standing off the dome.
-      ctx.beginPath();
-      ctx.moveTo(fx + px * len, fy + py * len);
-      ctx.lineTo(fx - py * wdt, fy + px * wdt);
-      ctx.lineTo(fx, fy);
-      ctx.lineTo(fx + py * wdt, fy - px * wdt);
-      ctx.closePath();
       ctx.strokeStyle = 'rgba(46,30,3,0.55)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-    // Hub: solid gold disc with a navy core.
+    // Dome wash over the fan: a transparent radial light, pooled
+    // toward the upper-left, falling to shade at the rim — the facets
+    // carry the volume; this unifies them under the table's one light
+    // direction and keeps the face convex.
+    const dome = ctx.createRadialGradient(fx - 26, fy - 26, 6, fx, fy, R * 1.05);
+    dome.addColorStop(0, 'rgba(255,255,255,0.13)');
+    dome.addColorStop(0.5, 'rgba(255,255,255,0)');
+    dome.addColorStop(1, 'rgba(0,0,0,0.36)');
     ctx.beginPath();
-    ctx.arc(fx, fy, R * 0.16, 0, Math.PI * 2);
-    ctx.fillStyle = INK.gold;
+    ctx.arc(fx, fy, Rf, 0, Math.PI * 2);
+    ctx.fillStyle = dome;
     ctx.fill();
-    ctx.strokeStyle = '#8a6d1f';
+    // Hub: a small DOMED cap — radial gold lit upper-left — seated
+    // over the facet roots, with a dark pivot dot at its centre.
+    const hub = ctx.createRadialGradient(fx - 4, fy - 4, 1, fx, fy, R * 0.17);
+    hub.addColorStop(0, '#ffedb0');
+    hub.addColorStop(0.55, '#d9a92f');
+    hub.addColorStop(1, '#8a6d1f');
+    ctx.beginPath();
+    ctx.arc(fx, fy, R * 0.17, 0, Math.PI * 2);
+    ctx.fillStyle = hub;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(46,30,3,0.6)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(fx, fy, R * 0.07, 0, Math.PI * 2);
+    ctx.arc(fx, fy, R * 0.06, 0, Math.PI * 2);
     ctx.fillStyle = '#0a1428';
     ctx.fill();
     // Specular sheen (v1.12): a soft gloss pooling on the dome's
@@ -1082,15 +1072,37 @@ export function createRenderer(canvas) {
     ctx.strokeStyle = '#8a6d1f';
     ctx.lineWidth = 2;
     ctx.stroke();
-    // Mild dome (v1.12): the same radial falloff as the compass face,
-    // gentler at this size — lit upper-left, dark at the rim.
+    // Firmer dome (v1.12, strengthened v1.13): the same radial
+    // falloff as the compass face — lit upper-left, dark at the rim,
+    // with a deeper falloff so the small face holds its convexity.
     const aFace = ctx.createRadialGradient(fx - 8, fy - 8, 2, fx, fy, R);
-    aFace.addColorStop(0, '#1d3357');
-    aFace.addColorStop(1, '#070f1f');
+    aFace.addColorStop(0, '#274a75');
+    aFace.addColorStop(0.55, '#12233f');
+    aFace.addColorStop(1, '#04080f');
     ctx.beginPath();
     ctx.arc(fx, fy, R - 3, 0, Math.PI * 2);
     ctx.fillStyle = aFace;
     ctx.fill();
+    // Light facets (v1.13): eight shallow wedges alternating light
+    // and shade under the glyph, clipped to the face — the same
+    // faceted construction as the compass rose, at this coin's scale,
+    // so the small face is surface too, not a print under the anchor.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(fx, fy, R - 3, 0, Math.PI * 2);
+    ctx.clip();
+    for (let i = 0; i < 8; i += 1) {
+      const aMid = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const half = Math.PI / 8;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + Math.cos(aMid - half) * R, fy + Math.sin(aMid - half) * R);
+      ctx.lineTo(fx + Math.cos(aMid + half) * R, fy + Math.sin(aMid + half) * R);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,214,110,0.07)' : 'rgba(0,0,0,0.18)';
+      ctx.fill();
+    }
+    ctx.restore();
     ctx.beginPath();
     ctx.arc(fx, fy, R - 7, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(255,210,87,0.55)';
@@ -1373,6 +1385,35 @@ export function createRenderer(canvas) {
     ctx.fillRect(92, 492, 14, 190);
     ctx.fillStyle = 'rgba(4,8,16,0.65)';
     ctx.fillRect(103.5, 492, 2.5, 190);
+  }
+
+  /** Channel floor for the orbit's upper-right run (v1.13): the left
+   * orbit guide gained a defined floor in v1.12, but the arch's right
+   * descent — the guide line the orbit follows across the top right,
+   * named the flattest line left in the v1.12 verdict — was still a
+   * bare rail over open water. A translucent deck band now hugs the
+   * inside of the arch from its top-right shoulder down to the
+   * plunger throat, with a dark foot line and a brass lip along its
+   * inner edge: the left channel's floor-and-lip treatment, bent
+   * along the curve. Shading only: the arch segments and every
+   * collider are untouched. Drawn before the rails, which stroke the
+   * arch itself over the band's outer edge. */
+  function drawOrbitArchFloor() {
+    ctx.beginPath();
+    ctx.arc(364, 330, 313, -1.15, 0);
+    ctx.strokeStyle = 'rgba(9,18,34,0.38)';
+    ctx.lineWidth = 34;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(364, 330, 294, -1.15, 0);
+    ctx.strokeStyle = 'rgba(4,8,16,0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(364, 330, 290, -1.15, 0);
+    ctx.strokeStyle = 'rgba(196,152,84,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   /** The wharf island's filled face (its wooden rim comes from drawRails):
@@ -1774,33 +1815,52 @@ export function createRenderer(canvas) {
       ctx.fillStyle = 'rgba(245,234,210,0.5)';
       for (let wx = hx + 6; wx < hx + 32; wx += 11) ctx.fillRect(wx, yBase + 318, 4, 5);
     }
-    // Wedge towers (v1.11): distant silhouettes rising in the dark
-    // cabinet wedges at the table's top shoulders, so the city wraps
-    // the sides instead of ending at the backdrop band. Clipped to
-    // each wedge's slant (upper 430 px of the band); a hazier tone than
-    // the main skyline, dim lit windows — texture, not void. Drawn
-    // before the edge trim so the trim bands overlap their inner edge.
-    const inset430 = Math.round((W - Math.round(W * (WARP_TOP + (1 - WARP_TOP) * (430 / H)))) / 2);
+    // Wedge towers (v1.11, extended v1.13): distant silhouettes rising
+    // in the dark cabinet wedges at the table's top shoulders, so the
+    // city wraps the sides instead of ending at the backdrop band.
+    // v1.13 runs the work DOWN the wedges to band y 690 (~58% of the
+    // frame height): below the v1.11 towers, lower waterfront blocks
+    // and a pier storey follow the wedge as it narrows, all clipped to
+    // the slant. A hazier tone than the main skyline, dim lit windows
+    // at full contrast — texture, not void. Drawn before the edge trim
+    // so the trim bands overlap their inner edge.
+    const yLow = 690;
+    const insetAt = (yy) => Math.round((W - Math.round(W * (WARP_TOP + (1 - WARP_TOP) * (yy / H)))) / 2);
+    const insetLow = insetAt(yLow);
     for (const flip of [1, -1]) {
       const x0 = flip === 1 ? 0 : W;
       const xTopIn = flip === 1 ? topInset : W - topInset;
-      const xLowIn = flip === 1 ? inset430 : W - inset430;
+      const xLowIn = flip === 1 ? insetLow : W - insetLow;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(x0, yBase);
       ctx.lineTo(xTopIn, yBase);
-      ctx.lineTo(xLowIn, yBase + 430);
-      ctx.lineTo(x0, yBase + 430);
+      ctx.lineTo(xLowIn, yBase + yLow);
+      ctx.lineTo(x0, yBase + yLow);
       ctx.closePath();
       ctx.clip();
       ctx.fillStyle = '#131f36';
       const towers = flip === 1 ? [[3, 128, 21], [25, 216, 15]] : [[696, 128, 21], [680, 216, 15]];
       for (const [tx, ty, tw] of towers) ctx.fillRect(tx, yBase + ty, tw, 430 - ty + 2);
+      // Lower wrap blocks (v1.13): a waterfront storey and a pier
+      // block hugging the frame edge as the wedge narrows.
+      const lowBlocks = flip === 1 ? [[0, 415, 26], [2, 545, 16]] : [[694, 415, 26], [702, 545, 16]];
+      for (const [tx, ty, tw] of lowBlocks) ctx.fillRect(tx, yBase + ty, tw, yLow - ty + 2);
       ctx.fillStyle = 'rgba(150,180,225,0.28)';
       for (const [tx, ty, tw] of towers) ctx.fillRect(tx, yBase + ty, tw, 1.5);
+      for (const [tx, ty, tw] of lowBlocks) ctx.fillRect(tx, yBase + ty, tw, 1.5);
       for (const [tx, ty, tw] of towers) {
         for (let wx = tx + 4; wx < tx + tw - 3; wx += 8) {
           for (let wy = yBase + ty + 10; wy < yBase + 424; wy += 13) {
+            ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
+              ? 'rgba(245,234,210,0.55)' : 'rgba(245,234,210,0.10)';
+            ctx.fillRect(wx, wy, 3, 4);
+          }
+        }
+      }
+      for (const [tx, ty, tw] of lowBlocks) {
+        for (let wx = tx + 4; wx < tx + tw - 3; wx += 8) {
+          for (let wy = yBase + ty + 10; wy < yBase + yLow - 6; wy += 13) {
             ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
               ? 'rgba(245,234,210,0.55)' : 'rgba(245,234,210,0.10)';
             ctx.fillRect(wx, wy, 3, 4);
@@ -1857,6 +1917,7 @@ export function createRenderer(canvas) {
     drawPlayfieldArt();
     drawLaneDecks();
     drawOrbitChannel();
+    drawOrbitArchFloor();
     drawRails(G);
     drawRamp(G);
     drawLanes(r);
