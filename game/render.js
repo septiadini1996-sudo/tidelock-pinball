@@ -26,7 +26,13 @@
 // the warp back with the determinism fixed at the root (see
 // createRenderer): the table scene now renders into an offscreen and
 // is blitted back as a trapezoid, and the framing above rides on top
-// of that geometry.
+// of that geometry. v1.10 attacks the last blind-critic verdict — the
+// geometric gap is closed, what remains is RENDERING volume: bumpers
+// and wharf targets gain cylinder walls under their caps, the two
+// medallions gain minted-coin rim shading (lit upper arc, shaded lower
+// arc, inner ring shadow), and the backdrop gains a second, taller,
+// hazier skyline row behind the first plus warm hanging lanterns in
+// its upper corners — all shading still from the one upper-left light.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -57,6 +63,14 @@ const BUILDINGS = [
 /** A nearer, darker waterfront row (warehouses) on the same baseline. */
 const WATERFRONT = [
   [96, 70, 30], [238, 88, 26], [330, 64, 34], [30, 52, 22],
+];
+
+/** Far skyline row (v1.10): taller blocks BEHIND the main city row,
+ * hazier and dimmer — a second depth layer so the backdrop reads as a
+ * city with distance in it, not a single cut-out strip. Same baseline. */
+const FAR_BUILDINGS = [
+  [58, 56, 172], [168, 74, 204], [282, 60, 164], [352, 80, 188],
+  [438, 54, 148], [508, 68, 178], [592, 60, 158], [648, 44, 132],
 ];
 
 export function fmt(n) {
@@ -267,10 +281,61 @@ export function createRenderer(canvas) {
     haze.addColorStop(1, 'rgba(140,170,210,0.10)');
     ctx.fillStyle = haze;
     ctx.fillRect(0, 236, TABLE.width, 100);
+    drawFarCity();
     drawCity();
     drawCrane();
     drawLighthouse();
     drawFerry();
+    drawLanterns();
+  }
+
+  /** Far skyline (v1.10): a taller, hazier row behind the main city,
+   * dim blue-grey with only a few faint windows — distance, not detail. */
+  function drawFarCity() {
+    ctx.fillStyle = 'rgba(22,38,64,0.9)';
+    for (const [bx, bw, bh] of FAR_BUILDINGS) ctx.fillRect(bx, 336 - bh, bw, bh);
+    for (const [bx, bw, bh] of FAR_BUILDINGS) {
+      for (let wx = bx + 8; wx < bx + bw - 6; wx += 15) {
+        for (let wy = 336 - bh + 12; wy < 322; wy += 19) {
+          if ((wx * 11 + wy * 7) % 6 !== 0) continue;
+          ctx.fillStyle = 'rgba(245,234,210,0.28)';
+          ctx.fillRect(wx, wy, 4, 5);
+        }
+      }
+    }
+  }
+
+  /** Hanging lanterns (v1.10): warm foreground accents in the backdrop
+   * band's upper corners, hung just below the HUD strip — a near layer
+   * in front of the skyline. Cord, brass cap, glowing amber body. */
+  function drawLanterns() {
+    for (const x of [46, 674]) {
+      const top = 88;
+      const bodyY = 104;
+      const glow = ctx.createRadialGradient(x, bodyY + 9, 2, x, bodyY + 9, 30);
+      glow.addColorStop(0, 'rgba(255,190,90,0.38)');
+      glow.addColorStop(1, 'rgba(255,190,90,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 30, bodyY - 21, 60, 60);
+      ctx.strokeStyle = 'rgba(200,152,84,0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bodyY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 6, bodyY + 18);
+      ctx.lineTo(x, bodyY - 3);
+      ctx.lineTo(x + 6, bodyY + 18);
+      ctx.closePath();
+      ctx.fillStyle = '#2a1c08';
+      ctx.fill();
+      ctx.fillStyle = '#ffca7a';
+      ctx.fillRect(x - 4.5, bodyY + 3, 9, 12);
+      ctx.strokeStyle = INK.brass;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - 4.5, bodyY + 3, 9, 12);
+    }
   }
 
   /** Thin moonlit cloud wisps across the upper sky (deterministic). */
@@ -860,6 +925,31 @@ export function createRenderer(canvas) {
     ctx.arc(cx, cy, R * 0.07, 0, Math.PI * 2);
     ctx.fillStyle = '#0a1428';
     ctx.fill();
+    // Minted-coin rim (v1.10): the medallion must read as a raised metal
+    // disc, not a print — the rim's upper arc catches the light, its
+    // lower arc falls into shade, and the face's inner edge carries the
+    // shadow the rim throws onto it (lower-right) with a faint bounce
+    // of light on the opposite edge.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 2, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.strokeStyle = 'rgba(255,242,196,0.75)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 2, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.strokeStyle = 'rgba(52,34,4,0.65)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 8, Math.PI * 0.1, Math.PI * 0.62);
+    ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 8, Math.PI * 1.15, Math.PI * 1.6);
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
   }
 
   function drawAnchorMedallion(cx, cy, R) {
@@ -916,6 +1006,23 @@ export function createRenderer(canvas) {
       ctx.fillStyle = INK.gold;
       ctx.fill();
     }
+    // Minted-coin rim (v1.10), same treatment as the compass medallion:
+    // lit upper arc, shaded lower arc, inner rim shadow on the face.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 1, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.strokeStyle = 'rgba(255,242,196,0.75)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 1, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.strokeStyle = 'rgba(52,34,4,0.65)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 5, Math.PI * 0.1, Math.PI * 0.62);
+    ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
   }
 
   /** A floating barrel: staved wooden body, dark hoops, soft shadow. */
@@ -1823,6 +1930,23 @@ export function createRenderer(canvas) {
       ctx.arc(0, 0, c.r * 1.15, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+      // Cylinder wall (v1.10): a shaded band below the cap so the buoy
+      // reads as a drum standing on the field, not a flat disc — darker
+      // at its foot, catching a little light just under the cap's lip.
+      // Shading only: the collision radius above is untouched.
+      const WALL = 12;
+      const wallGrad = ctx.createLinearGradient(0, c.y, 0, c.y + WALL);
+      wallGrad.addColorStop(0, '#caa452');
+      wallGrad.addColorStop(0.35, '#a37c31');
+      wallGrad.addColorStop(1, '#6e5016');
+      ctx.beginPath();
+      ctx.moveTo(c.x - c.r, c.y);
+      ctx.lineTo(c.x - c.r, c.y + WALL);
+      ctx.arc(c.x, c.y + WALL, c.r, Math.PI, 0, true);
+      ctx.lineTo(c.x + c.r, c.y);
+      ctx.closePath();
+      ctx.fillStyle = wallGrad;
+      ctx.fill();
       // Solid buoy: cream body shaded to a dark base, brass ring, amber cap.
       const body = ctx.createRadialGradient(c.x - 7, c.y - 7, 3, c.x, c.y, c.r);
       body.addColorStop(0, flash > 0.3 ? '#fffbee' : '#fdf6dd');
@@ -1842,6 +1966,18 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
       ctx.strokeStyle = INK.brass;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Cap rim shading (v1.10): shade along the cap's lower edge where
+      // it overhangs the wall, light along its upper edge.
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r - 2, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.strokeStyle = 'rgba(80,54,10,0.45)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r - 2, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.strokeStyle = 'rgba(255,246,214,0.5)';
       ctx.lineWidth = 3;
       ctx.stroke();
       // Specular highlight, upper left.
@@ -1883,6 +2019,20 @@ export function createRenderer(canvas) {
       ctx.arc(c.x + 4, c.y + 6, c.r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(3,8,18,0.30)';
       ctx.fill();
+      // Cylinder wall (v1.10), a shorter drum than the buoys': the
+      // standup target stands proud of the island face it is mounted on.
+      const TWALL = 8;
+      const tWallGrad = ctx.createLinearGradient(0, c.y, 0, c.y + TWALL);
+      tWallGrad.addColorStop(0, '#a87f33');
+      tWallGrad.addColorStop(1, '#5d3f0e');
+      ctx.beginPath();
+      ctx.moveTo(c.x - c.r, c.y);
+      ctx.lineTo(c.x - c.r, c.y + TWALL);
+      ctx.arc(c.x, c.y + TWALL, c.r, Math.PI, 0, true);
+      ctx.lineTo(c.x + c.r, c.y);
+      ctx.closePath();
+      ctx.fillStyle = tWallGrad;
+      ctx.fill();
       const disc = ctx.createRadialGradient(c.x - 3, c.y - 3, 1, c.x, c.y, c.r);
       disc.addColorStop(0, flash > 0.3 ? '#fff3c4' : '#f7c873');
       disc.addColorStop(1, '#b97e1e');
@@ -1891,6 +2041,12 @@ export function createRenderer(canvas) {
       ctx.fillStyle = disc;
       ctx.fill();
       ctx.strokeStyle = '#5d4510';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Rim shade (v1.10) on the target's lower edge.
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r - 1.5, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.strokeStyle = 'rgba(70,46,8,0.5)';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.beginPath();
