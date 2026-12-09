@@ -50,7 +50,16 @@
 // sheen, bevelled star points) so it reads convex, not printed; and
 // the backdrop spills past the table's top corners — tall towers flush
 // to the frame edges and a waterfront row at the horizon stand OUTSIDE
-// the trapezoid, so the city reads wider than the table.
+// the trapezoid, so the city reads wider than the table. v1.13
+// redraws the compass face as a faceted mariner's rose, runs the
+// wedge silhouettes down both cabinet sides, and floors the orbit's
+// arch channel. v1.14 closes the last closable item in the v1.13
+// verdict (the other one left — a backdrop wrapping down the table's
+// full length — is structural in the warp geometry): the arch's
+// upper-right rail, still three thin centred strokes over its own
+// channel floor, becomes a filled arc band with a two-tone deck,
+// firm brass lips and a shaded wall face — the ramp ribbon's
+// construction bent along the curve.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -1416,6 +1425,70 @@ export function createRenderer(canvas) {
     ctx.stroke();
   }
 
+  /** The orbit arch's upper-right rail as a FILLED BAND (v1.14).
+   * The v1.13 verdict left exactly two nameable gaps; this closes
+   * the closable one (the other — backdrop wrap down the table's
+   * full length — is structural). The arch's right descent still
+   * carried the generic rail treatment, three centred strokes
+   * (12 / 8 / 2.5 px), and read as a thin linear guide floating over
+   * the channel floor v1.13 laid beneath it. The band re-uses the
+   * v1.12 ramp construction in arc form: concentric filled bands
+   * around the arch centre (364, 330) over the floor's own angular
+   * run (theta -1.15..0) — a contact shadow, a shaded wall face
+   * dropping from the deck's inner lip to the channel floor, a dark
+   * back rim, a two-tone wooden deck, and firm brass lips on both
+   * edges. Drawn over drawRails, so the thin strokes survive only
+   * outside this run. Shading only: the arch segments and every
+   * collider are untouched. */
+  function drawArchRailBand() {
+    const CX = 364;
+    const CY = 330;
+    const A0 = -1.15;
+    const A1 = 0;
+    const band = (rIn, rOut) => {
+      ctx.beginPath();
+      ctx.arc(CX, CY, rOut, A0, A1);
+      ctx.arc(CX, CY, rIn, A1, A0, true);
+      ctx.closePath();
+    };
+    // Contact shadow: the built-up rail floats over the water.
+    ctx.save();
+    ctx.translate(5, 7);
+    band(320, 338);
+    ctx.fillStyle = 'rgba(3,8,18,0.30)';
+    ctx.fill();
+    ctx.restore();
+    // Back rim: a dark outer edge standing against the backdrop.
+    band(334, 339);
+    ctx.fillStyle = INK.woodDark;
+    ctx.fill();
+    // Wall face: shaded from the deck's inner lip down to the
+    // channel floor, darkest at its foot — the left canal wall's
+    // treatment (v1.11) in radial form.
+    const g = ctx.createRadialGradient(CX, CY, 318, CX, CY, 323.4);
+    g.addColorStop(0, '#0a1424');
+    g.addColorStop(1, '#1d3049');
+    band(318, 323.4);
+    ctx.fillStyle = g;
+    ctx.fill();
+    // Deck: a darker wooden border under a lighter inner plate,
+    // the ramp ribbon's two-tone construction along the arc.
+    band(325, 334.5);
+    ctx.fillStyle = INK.wood;
+    ctx.fill();
+    band(327.5, 332);
+    ctx.fillStyle = INK.woodMid;
+    ctx.fill();
+    // Lips: both edges of the deck catch the light as firm bands,
+    // not hairlines.
+    band(333.2, 334.8);
+    ctx.fillStyle = 'rgba(196,152,84,0.85)';
+    ctx.fill();
+    band(323.2, 325.2);
+    ctx.fillStyle = 'rgba(196,152,84,0.95)';
+    ctx.fill();
+  }
+
   /** The wharf island's filled face (its wooden rim comes from drawRails):
    * a deep navy mass with a warehouse silhouette and a lit apex lamp, so
    * the right-centre field reads as a built wharf, not water. */
@@ -1919,6 +1992,7 @@ export function createRenderer(canvas) {
     drawOrbitChannel();
     drawOrbitArchFloor();
     drawRails(G);
+    drawArchRailBand();
     drawRamp(G);
     drawLanes(r);
     drawLaneMarkers();
