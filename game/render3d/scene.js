@@ -6,7 +6,7 @@
 // parts (flippers, gate, beacon, spinner, balls) are unit meshes the
 // renderer poses with model matrices.
 
-import { GATE, RAMP_PATH, TABLE } from '../table.js';
+import { GATE, NAMED_SHOTS, RAMP_PATH, TABLE } from '../table.js';
 import { MeshBuilder } from './gl.js';
 
 export const W = (x, y) => [x - TABLE.width / 2, y - TABLE.height / 2]; // table -> world xz
@@ -233,33 +233,69 @@ function buildDressing(mb, lit) {
   lampPost(mb, lit, 596, 614, 0, 24);
 }
 
-/** A low-poly harbour crew figure, ~83 units tall, built from boxes,
- * cylinders and a sphere head. Posed on the side docks. */
-function crewFigure(mb, x, z, baseY, coat, hat) {
+/** A low-poly harbour crew figure built from boxes, cylinders and a
+ * sphere head, scaled by k (k=1 → ~83 units tall; the front-quay pair
+ * is built at k=1.75 → ~145 units, with a simple face — two eyes and
+ * a mouth — so it reads as a character, not an icon). */
+function crewFigure(mb, x, z, baseY, coat, hat, k = 1) {
   const skin = [0.85, 0.65, 0.5];
-  for (const s of [-1, 1]) mb.box(x + s * 6, baseY + 13, z, 7, 26, 8, C.dark);
-  mb.box(x, baseY + 43, z, 26, 34, 13, coat, C.cream);
-  for (const s of [-1, 1]) mb.box(x + s * 17, baseY + 42, z, 7, 28, 7, coat);
-  mb.sphere(x, baseY + 68, z, 8.5, skin, 8, 10);
-  mb.cylinder(x, z, 11, baseY + 74, 3, hat, hat, 12);
-  mb.cylinder(x, z, 7.5, baseY + 76, 7, hat, hat, 10);
+  for (const s of [-1, 1]) mb.box(x + s * 6 * k, baseY + 13 * k, z, 7 * k, 26 * k, 8 * k, C.dark);
+  mb.box(x, baseY + 43 * k, z, 26 * k, 34 * k, 13 * k, coat, C.cream);
+  for (const s of [-1, 1]) mb.box(x + s * 17 * k, baseY + 42 * k, z, 7 * k, 28 * k, 7 * k, coat);
+  mb.sphere(x, baseY + 68 * k, z, 8.5 * k, skin, 8, 10);
+  if (k > 1.2) { // simple face on the camera side of the head
+    for (const s of [-1, 1]) mb.box(x + s * 3.4 * k, baseY + 70 * k, z + 7.6 * k, 2.2 * k, 2.8 * k, 1.8 * k, C.dark);
+    mb.box(x, baseY + 63.5 * k, z + 8 * k, 4.4 * k, 1.4 * k, 1.8 * k, C.dark);
+  }
+  mb.cylinder(x, z, 11 * k, baseY + 74 * k, 3 * k, hat, hat, 12);
+  mb.cylinder(x, z, 7.5 * k, baseY + 76 * k, 7 * k, hat, hat, 10);
 }
 
 function buildCrew(mb) {
-  // The crew stands on the rear quay strip behind the cabinet — the
-  // one stretch of harbour the portrait main camera can actually see
-  // past the table (side docks fall outside its frustum entirely).
+  // The HARBOURMASTER keeps the rear quay strip behind the cabinet —
+  // the stretch of harbour the portrait main camera sees past the
+  // table (side docks fall outside its frustum entirely).
   mb.box(0, 0, -640, 920, 12, 54, C.woodDark, C.wood); // quay strip, top at y=6
-  const figures = [
-    { name: 'THE LAMPLIGHTER', x: -300, coat: [0.3, 0.4, 0.55] },
-    { name: 'THE HARBOURMASTER', x: 0, coat: [0.16, 0.22, 0.38] },
-    { name: 'THE FERRYMAN', x: 300, coat: [0.75, 0.55, 0.2] },
-  ];
-  for (const f of figures) {
-    crewFigure(mb, f.x, -640, 6, f.coat, C.dark);
-    CREW.push({ name: f.name, x: f.x, y: 6 + 88, z: -640 });
-  }
+  crewFigure(mb, 0, -640, 6, [0.16, 0.22, 0.38], C.dark);
+  CREW.push({ name: 'THE HARBOURMASTER', x: 0, y: 6 + 88, z: -640 });
+  // THE FERRYMAN and THE LAMPLIGHTER stand on the bottom quay decks
+  // at the front corners of the cabinet, flanking the flippers —
+  // inside the frustum (feet project to screen (82,1141) / (638,1141)
+  // under the lowered main camera) and ~113 screen px tall, so their
+  // faces and name labels read. Positions are the dressing decks'
+  // own (table 143/560, 1131 → world x -215/+215, z 513..575).
+  crewFigure(mb, -215, 560, 5, [0.75, 0.55, 0.2], C.dark, 1.75);
+  CREW.push({ name: 'THE FERRYMAN', x: -215, y: 5 + 152, z: 560 });
+  crewFigure(mb, 215, 560, 5, [0.3, 0.4, 0.55], C.dark, 1.75);
+  CREW.push({ name: 'THE LAMPLIGHTER', x: 215, y: 5 + 152, z: 560 });
+  // The lamplighter's hand lamp: pole in his right hand + gold lamp,
+  // registered in LAMPS so the renderer halos it like the posts.
+  mb.cylinder(215 + 32, 566, 2.2, 40, 46, IRON, IRON, 8);
+  mb.sphere(215 + 32, 92, 566, 6, C.gold, 8, 10);
+  LAMPS.push({ x: 215 + 32, y: 92, z: 566 });
 }
+
+/** Numbered shot badges for the play frame: one anchor (table coords)
+ * per NAMED_SHOTS entry, in the same order — the renderer projects
+ * them to screen space and the overlay draws glowing number chips,
+ * keyed to the shot index strip in the HUD. Anchors sit just off
+ * each device so the chip points at it without covering it. */
+export const SHOT_BADGES = [
+  [672, 392], // 1 SKILL SHOT — head of the plunger lane
+  [84, 424], // 2 T-LANE
+  [186, 424], // 3 I-LANE
+  [278, 424], // 4 D-LANE
+  [370, 424], // 5 E-LANE
+  [116, 552], // 6 PROPELLER — beside the spinner
+  [423, 300], // 7 FERRY RAMP — above the top run
+  [504, 505], // 8 GOLD LANE — the corridor mouth
+  [138, 826], // 9 BALL LOCK — beside the lock cup
+  [112, 962], // 10 HARBOUR WALL — the kickback lane
+  [618, 950], // 11 WHARF INLANES — right inlane
+  [362, 536], // 12 BUOY BUMPERS — above the middle buoy
+  [574, 602], // 13 WHARF TARGETS — above the standups
+  [112, 576], // 14 HARBOUR BEACON — beside the hub
+].map(([x, y], i) => ({ n: i + 1, name: NAMED_SHOTS[i], x, y }));
 
 export function buildScene(gl, table, tex) {
   const items = [];

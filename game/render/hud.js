@@ -3,8 +3,8 @@
 // functions receive the shared renderer scope S and call siblings
 // in other modules through it.
 
-import { formulaLine, statusLine, tideMult, tideTier } from '../rules.js';
-import { footerStrip } from '../table.js';
+import { POINTS, formulaLine, statusLine, tideMult, tideTier } from '../rules.js';
+import { NAMED_SHOTS, footerStrip } from '../table.js';
 import { manifestProgress, nightTarget } from '../meta.js';
 import { FONT, INK, SCREEN, VIEW, fmt } from './palette.js';
 
@@ -86,6 +86,70 @@ export function createHud(S) {
     ]);
   }
 
+  /** The shot index (play frame): the 14 numbered badges on the
+   * table keyed to their names, in two lines under the NOW strip —
+   * the legend that makes the badges a readable density system. */
+  function drawShotIndex() {
+    S.ctx.fillStyle = 'rgba(10,16,32,0.85)';
+    S.ctx.fillRect(0, VIEW.hud + 26, VIEW.width, 42);
+    S.ctx.fillStyle = INK.gold;
+    S.ctx.fillRect(0, VIEW.hud + 68, VIEW.width, 1);
+    const label = (from, to) => NAMED_SHOTS.slice(from, to)
+      .map((n, i) => `${from + i + 1} ${n}`).join(' · ');
+    S.text(label(0, 7), VIEW.width / 2, VIEW.hud + 37, 10, INK.cream, 'center', 600);
+    S.text(label(7, 14), VIEW.width / 2, VIEW.hud + 57, 10, INK.cream, 'center', 600);
+  }
+
+  /** The big action callout (play frame): one wide panel over the
+   * lower-centre water naming the shot that matters NOW and its
+   * arithmetic, read live from state — what the ferry ramp banks,
+   * or what the gold lane pays when the tide fills. Hidden while a
+   * banner owns the frame. */
+  function drawActionCallout(r) {
+    if (r.banner) return;
+    let title;
+    let sub;
+    if (r.gateTimer > 0) {
+      title = `GOLD LANE LIT — PAYS ${fmt(POINTS.jackpot * tideMult(r))}`;
+      sub = `FERRY GATE OPEN ${Math.ceil(r.gateTimer)}s — THROUGH THE GATE, INTO THE HOLD`;
+    } else if (r.hold > 0) {
+      title = `FERRY RAMP — BANKS ${fmt(r.hold)}`;
+      sub = `AT FULL TIDE: GOLD LANE ${fmt(POINTS.jackpot)} x3 = ${fmt(POINTS.jackpot * 3)} INTO THE HOLD`;
+    } else {
+      title = 'RAISE THE TIDE';
+      sub = `BUOY BUMPERS +6 TIDE · T-I-D-E LANES +8 · FULL TIDE OPENS THE FERRY GATE`;
+    }
+    const x = 110;
+    const y = 970;
+    const w = 500;
+    S.ctx.fillStyle = 'rgba(10,16,32,0.92)';
+    S.ctx.fillRect(x, y, w, 68);
+    S.ctx.strokeStyle = INK.gold;
+    S.ctx.lineWidth = 2;
+    S.ctx.strokeRect(x, y, w, 68);
+    S.text(title, VIEW.width / 2, y + 24, 19, INK.gold, 'center', 800);
+    S.text(sub, VIEW.width / 2, y + 51, 11.5, INK.cream, 'center', 600);
+  }
+
+  /** Proof panels (jackpot frame): two quantified state panels
+   * flanking the celebration — the tide/gate fact and the hold at
+   * stake with its multiplier — printed from the same state the
+   * banner celebrates, never decoration. */
+  function drawProofPanels(r) {
+    if (!r.banner || r.banner.text !== 'HARBOUR JACKPOT!') return;
+    const panel = (x, title, line) => {
+      S.ctx.fillStyle = 'rgba(10,16,32,0.9)';
+      S.ctx.fillRect(x, 660, 250, 62);
+      S.ctx.strokeStyle = INK.gold;
+      S.ctx.lineWidth = 1.5;
+      S.ctx.strokeRect(x, 660, 250, 62);
+      S.text(title, x + 12, 679, 13, INK.gold, 'left', 800);
+      S.text(line, x + 12, 702, 11.5, INK.cream, 'left', 600);
+    };
+    panel(10, `TIDE ${Math.round(r.tide)}% — ${tideTier(r).label}`, `FERRY GATE OPEN · GOLD LANE LIT`);
+    panel(460, `HOLD ${fmt(r.hold)} AT STAKE`, `GOLD LANE PAYS x${tideMult(r)} — INTO THE HOLD`);
+  }
+
   function drawBanner(r) {
     if (!r.banner) return;
     const b = r.banner;
@@ -99,5 +163,5 @@ export function createHud(S) {
     S.text(b.sub, 360, 604, 14, INK.cream, 'center', 600);
   }
 
-  return { drawHud, drawNowLine, drawFooter, drawChip, drawBanner, drawCallouts };
+  return { drawHud, drawNowLine, drawFooter, drawChip, drawBanner, drawCallouts, drawShotIndex, drawActionCallout, drawProofPanels };
 }

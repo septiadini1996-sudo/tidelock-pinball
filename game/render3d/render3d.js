@@ -6,12 +6,18 @@
 
 import { BEACON, GATE, buildTable } from '../table.js';
 import { gateIsOpen } from '../rules.js';
+import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';
 import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture } from './gl.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
-import { buildScene, rampHeightAt, CREW, LAMPS, W } from './scene.js';
+import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
 
-const CAM_MAIN = { eye: [0, 1550, 800], tgt: [0, 0, 50], fov: 44 };
+// The main camera sits lower than the first gen3d framing (eye 1550
+// → 980, fov 44 → 50): the far corners still land inside the frame
+// (projected (105,390) / (615,390)), the waterfront row rises over
+// the arch, and vertical figures stop collapsing into icons — the
+// front-quay crew stands ~113 screen px tall under this camera.
+const CAM_MAIN = { eye: [0, 980, 1120], tgt: [0, 0, -40], fov: 50 };
 const CAM_CELEB = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
 const SUN = [-0.45, 0.8, 0.55];
 const FOG = [0.05, 0.083, 0.15];
@@ -56,17 +62,32 @@ export function createScene3D(canvas) {
     const eye = lerp3(CAM_MAIN.eye, CAM_CELEB.eye, s);
     const tgt = lerp3(CAM_MAIN.tgt, CAM_CELEB.tgt, s);
     const fov = lerp(CAM_MAIN.fov, CAM_CELEB.fov, s) * Math.PI / 180;
+    // Celebration light: as the low camera takes over, the fog lifts
+    // and warms so the city brightens instead of sinking into haze.
+    const fog = lerp3(FOG, [0.08, 0.095, 0.16], s);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(FOG[0], FOG[1], FOG[2], 1);
+    gl.clearColor(fog[0], fog[1], fog[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     m4Perspective(proj, fov, canvas.width / canvas.height, 10, 8000);
     m4LookAt(view, eye, tgt, [0, 1, 0]);
     m4Multiply(pv, proj, view);
     gl.uniform3fv(loc.uSun, SUN);
-    gl.uniform3fv(loc.uFogColor, FOG);
-    gl.uniform1f(loc.uFogNear, 3200);
-    gl.uniform1f(loc.uFogFar, 8000);
+    gl.uniform3fv(loc.uFogColor, fog);
+    gl.uniform1f(loc.uFogNear, lerp(3200, 6000, s));
+    gl.uniform1f(loc.uFogFar, lerp(8000, 13000, s));
     gl.uniform3fv(loc.uCamPos, eye);
+
+    // World → screen projection (720×1280 overlay space), used for
+    // the crew name labels and the numbered shot badges.
+    const toScreen = (x, y, z) => {
+      const cx = pv[0] * x + pv[4] * y + pv[8] * z + pv[12];
+      const cy = pv[1] * x + pv[5] * y + pv[9] * z + pv[13];
+      const cw = pv[3] * x + pv[7] * y + pv[11] * z + pv[15];
+      if (cw <= 0) return null;
+      const nx = cx / cw, ny = cy / cw;
+      if (Math.abs(nx) > 1 || ny < -1 || ny > 1) return null;
+      return { x: (nx * 0.5 + 0.5) * 720, y: (0.5 - ny * 0.5) * 1280 };
+    };
 
     // Static world.
     setMVP(G3.identity);
@@ -122,6 +143,28 @@ export function createScene3D(canvas) {
       pose(scene.dyn.ball, wx, h, wz, 0);
     }
 
+    // Foreground flippers (celebration only): the same unit flipper
+    // mesh redrawn at foreground scale between the low camera and
+    // the table, posed from the LIVE flipper angles (the left
+    // staged mid-stroke, the right at rest), fading in with the
+    // celebration strength. The left blade fills ~22% of the frame
+    // height from the bottom-left corner, the right ~13% from the
+    // bottom-right (projection-measured at the staged angles) —
+    // the extreme foreground pair of the winning frames.
+    if (s > 0.02) {
+      const fg = (f, px, py, pz, S, rz) => {
+        m4Model(model, px, py, pz, f.side > 0 ? Math.PI : 0, 0, rz, S);
+        setMVP(model);
+        m3Normal(nrm, model);
+        drawMesh(G3, scene.dyn.flipper, { model, normal: nrm, alpha: s });
+        setMVP(G3.identity);
+      };
+      fg(G.flippers.left, -150, 30, 600, 2.2,
+        -0.15 - 0.89 * (G.flippers.left.angle - FLIPPER.restAngle));
+      fg(G.flippers.right, 150, 55, 595, 2.2,
+        -0.22 - 0.86 * ((Math.PI - G.flippers.right.angle) - FLIPPER.restAngle));
+    }
+
     // Transparent pass (no depth writes).
     gl.depthMask(false);
     if (r.tide > 2) {
@@ -136,16 +179,41 @@ export function createScene3D(canvas) {
     m4Model(model, -660, 320, -820, sweep, 0, -0.05);
     setMVP(model); m3Normal(nrm, model);
     drawMesh(G3, scene.dyn.beam, { model, normal: nrm, alpha: 0.10, unlit: true });
-    // Gate + gold-lane light while the gate stands open.
+    // Ball glow trails: soft gold discs along each ball's recorded
+    // trail (positions the physics itself kept), swelling toward the
+    // ball — a whisper in normal play, a light streak in the
+    // celebration, where the airborne ramp ball drags it visibly.
+    for (const ball of G.balls) {
+      if (ball.mode === 'gone' || !ball.trail) continue;
+      const n = ball.trail.length;
+      for (let i = 0; i < n; i += 1) {
+        const pt = ball.trail[i];
+        const [wx, wz] = W(pt.x, pt.y);
+        const h = ball.mode === 'ramp' ? rampHeightAt(pt.x, pt.y) + 11 : 12;
+        const f = (i + 1) / n;
+        m4Model(model, wx, h, wz, 0, 0, 0, 5 + 11 * f);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.glow, { model, alpha: f * (0.10 + 0.30 * s), unlit: true });
+      }
+    }
+    // Gate + gold-lane light while the gate stands open. In the
+    // celebration a third, wide burst sits in the gate mouth — the
+    // warm explosion the jackpot frame was missing.
     if (gateIsOpen(r)) {
+      const boost = 1 + 0.6 * s;
       const [lx, lz] = W(502, 600);
       m4Model(model, lx, 3, lz, 0, 0, 0, 34);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.30, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.30 * boost, unlit: true });
       const [mx, mz] = W(472, 452);
       m4Model(model, mx, 4, mz, 0, 0, 0, 27);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38 * boost, unlit: true });
+      if (s > 0.02) {
+        m4Model(model, lx, 6, lz, 0, 0, 0, 115);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.glow, { model, alpha: 0.30 * s, unlit: true });
+      }
     }
     // Bumper flashes.
     for (const b of scene.bumpers) {
@@ -155,28 +223,33 @@ export function createScene3D(canvas) {
       setMVP(model);
       drawMesh(G3, scene.dyn.glow, { model, alpha: f * 0.55, unlit: true });
     }
-    // Lamp-post halos (soft, constant — the lamps burn all night).
+    // Lamp-post halos (soft, constant — the lamps burn all night,
+    // and burn brighter while the harbour celebrates).
     for (const l of LAMPS) {
       m4Model(model, l.x, l.y, l.z, 0, 0, 0, 17);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.28, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.28 + 0.20 * s, unlit: true });
     }
     gl.depthMask(true);
 
     // Project the crew figures' heads to screen space for the
     // overlay's name labels (main camera only — the celebration
-    // camera is too low for the side docks).
+    // camera is too low for the quays).
     G.__crewLabels = [];
     if (s < 0.6) {
       for (const c of CREW) {
-        const v = [c.x, c.y, c.z, 1];
-        const cx = pv[0] * v[0] + pv[4] * v[1] + pv[8] * v[2] + pv[12];
-        const cy = pv[1] * v[0] + pv[5] * v[1] + pv[9] * v[2] + pv[13];
-        const cw = pv[3] * v[0] + pv[7] * v[1] + pv[11] * v[2] + pv[15];
-        if (cw <= 0) continue;
-        const nx = cx / cw, ny = cy / cw;
-        if (Math.abs(nx) > 1 || ny < -1 || ny > 1) continue;
-        G.__crewLabels.push({ name: c.name, x: (nx * 0.5 + 0.5) * 720, y: (0.5 - ny * 0.5) * 1280 });
+        const p = toScreen(c.x, c.y, c.z);
+        if (p) G.__crewLabels.push({ name: c.name, ...p });
+      }
+    }
+    // Numbered shot badges (play frame, main camera): anchor points
+    // from scene.js projected for the overlay's glowing chips.
+    G.__badges = [];
+    if (s < 0.6 && G.screen === 'play') {
+      for (const b of SHOT_BADGES) {
+        const [wx, wz] = W(b.x, b.y);
+        const p = toScreen(wx, 14, wz);
+        if (p) G.__badges.push({ n: b.n, ...p });
       }
     }
     setMVP(G3.identity);

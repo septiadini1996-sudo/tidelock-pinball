@@ -187,32 +187,52 @@ export function endOverlay(board) {
 }
 
 /** The CARGO MANIFEST book: all 12 categories × 4 named pieces, each
- * piece shown loaded or with the hit count it still needs, over the
- * dimmed table. Opened with M on the cover and the end screen; the
- * report's meta frame stages this same screen. */
+ * piece shown loaded or with the hit count it still needs, each
+ * category with its own progress bar. The book is a cream paper
+ * ledger held up IN the harbour — the dim over the live table is
+ * light and the page stops short of every edge, so the 3D table
+ * and city peek in around it. Opened with M on the cover and the
+ * end screen; the report's meta frame stages this same screen. */
 export function manifestOverlay() {
   return (ctx, text, G) => {
     const r = G.rules;
     const m = r.meta;
     const prog = manifestProgress(m.career);
-    ctx.fillStyle = 'rgba(13,21,38,0.72)';
+    ctx.fillStyle = 'rgba(13,21,38,0.45)';
     ctx.fillRect(0, 56, 720, 1174);
-    panelBox(ctx, 16, 70, 688, 1140);
-    text('CARGO MANIFEST', 360, 112, 30, INK.gold, 'center', 800);
-    text('EVERY PIECE IS LOADED BY A NAMED SHOT — THE HARBOUR KEEPS THE COUNT', 360, 140, 11, INK.muted, 'center', 700);
+    // The paper page: cream ledger, brass rule, double border.
+    ctx.fillStyle = INK.cream;
+    ctx.fillRect(44, 80, 632, 1130);
+    ctx.strokeStyle = '#b98a2e';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(44, 80, 632, 1130);
+    ctx.strokeStyle = 'rgba(125,95,30,0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(52, 88, 616, 1114);
+    const paper = '#3a2812';
+    const paperSoft = '#6b5b3e';
+    const paperFaint = '#a08c5f';
+    const brass = '#7d5f1e';
+    text('CARGO MANIFEST', 360, 120, 30, paper, 'center', 800);
+    text('EVERY PIECE IS LOADED BY A NAMED SHOT — THE HARBOUR KEEPS THE COUNT', 360, 148, 10.5, paperSoft, 'center', 700);
     text(`PIECES ${prog.piecesGot}/${prog.piecesTotal} · MARKS ${prog.marksGot}/${prog.marksTotal} · FERRY PASSENGERS ${fmt(m.passengersTotal)} · NIGHT ${m.night} OF 5`,
-      360, 168, 13.5, INK.gold, 'center', 700);
-    const colX = [40, 372];
+      360, 176, 13.5, brass, 'center', 800);
+    const colX = [68, 380];
     prog.categories.forEach((c, i) => {
       const x = colX[i % 2];
-      const y = 196 + Math.floor(i / 2) * 166;
-      text(c.name, x, y, 13, INK.gold, 'left', 800);
-      text(`${c.got}/4`, x + 308, y, 13, INK.gold, 'right', 800);
-      text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 19, 9.5, INK.muted, 'left', 600);
+      const y = 206 + Math.floor(i / 2) * 164;
+      text(c.name, x, y, 13, paper, 'left', 800);
+      text(`${c.got}/4`, x + 284, y, 13, brass, 'right', 800);
+      text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 19, 9.5, paperSoft, 'left', 600);
+      // Category progress bar: loaded pieces against the four slots.
+      ctx.fillStyle = '#ddcda6';
+      ctx.fillRect(x, y + 28, 284, 6);
+      ctx.fillStyle = '#b98a2e';
+      ctx.fillRect(x, y + 28, 284 * (c.got / 4), 6);
       c.pieces.forEach((p, j) => {
-        const py = y + 44 + j * 26;
-        text(`${p.got ? '■' : '□'} ${p.name}`, x, py, 11.5, p.got ? INK.cream : '#5a6c8f', 'left', 600);
-        text(p.got ? `${p.marks} MK` : `NEEDS ${p.need}`, x + 308, py, 10, p.got ? INK.amber : '#5a6c8f', 'right', 600);
+        const py = y + 54 + j * 25;
+        text(`${p.got ? '■' : '□'} ${p.name}`, x, py, 11.5, p.got ? '#2a2118' : paperFaint, 'left', 600);
+        text(p.got ? `${p.marks} MK` : `NEEDS ${p.need}`, x + 284, py, 10, p.got ? brass : paperFaint, 'right', 600);
       });
     });
   };

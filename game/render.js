@@ -49,6 +49,30 @@ export function createRenderer(canvas) {
       hud.drawChip(G.rules);
       hud.drawBanner(G.rules);
       hud.drawCallouts(G.rules);
+      // The attack layer (shot index, big action callout, jackpot
+      // proof panels, numbered badges) belongs to the clean play
+      // frames only — never under a staged overlay panel.
+      if (!G.overlay) {
+        hud.drawShotIndex();
+        hud.drawActionCallout(G.rules);
+        hud.drawProofPanels(G.rules);
+        if (G.__badges) {
+          for (const b of G.__badges) {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 16, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,210,87,0.22)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 12.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#0a1020';
+            ctx.fill();
+            ctx.strokeStyle = INK.gold;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            text(`${b.n}`, b.x, b.y + 0.5, 12, INK.gold, 'center', 800);
+          }
+        }
+      }
     }
     // Crew name labels: the 3D renderer projects the harbour crew
     // figures' head positions into screen space each frame.

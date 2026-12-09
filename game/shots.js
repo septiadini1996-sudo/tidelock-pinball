@@ -100,12 +100,23 @@ export function stageShot(name, deps) {
     });
     G.devices.gate.angle = GATE.openAngle;
     G.devices.gate.target = GATE.openAngle;
+    // Two live balls (the multiball the state claims): one AIRBORNE
+    // on the ferry ramp's right-hand drop (rampT 880 → screen
+    // (672,604) under the celebration camera — the top run projects
+    // behind the banner, the drop lands clear of it), dragging its
+    // glow trail down the rail; one in open play by the buoys.
     const b1 = createBall();
-    b1.mode = BALL_MODE.PLAY; b1.x = 504; b1.y = 392; b1.vx = 0; b1.vy = 240;
+    b1.mode = BALL_MODE.RAMP; b1.rampT = 880;
     const b2 = createBall();
     b2.mode = BALL_MODE.PLAY; b2.x = 255; b2.y = 660; b2.vx = 130; b2.vy = -40;
     G.balls = [b1, b2];
     settle(6);
+    // The left flipper caught mid-stroke (the foreground celebration
+    // pair poses from the live angles): set after the settle, since
+    // the step would relax it back to rest, then rebuild its segment
+    // exactly as createFlippers does for frame 1.
+    G.flippers.left.angle = -0.18;
+    updateFlipper(G.flippers.left, 0);
   } else if (name === 'end') {
     G.screen = SCREEN.OVER;
     Object.assign(r, {
