@@ -5,6 +5,7 @@
 
 import { INK, fmt } from './render.js';
 import { NAMED_SHOTS } from './table.js';
+import { UPGRADES, manifestProgress, marksBalance, nightTarget } from './meta.js';
 
 export const STAKE = 'RAISE THE TIDE BEFORE THE LAST FERRY SAILS — FILL THE TIDE GAUGE AND THE FERRY GATE SWINGS OPEN: THE GOLD LANE PAYS THE HARBOUR JACKPOT.';
 
@@ -112,23 +113,39 @@ export function drainOverlay(entry, isLast) {
   };
 }
 
-/** Final audit ledger: score, per-shot bars, drain log, local top 5, manifest. */
+/** Ledger rows on the end screen: tap/keyboard hit zones in canvas coords. */
+export const LEDGER_ROWS = UPGRADES.map((u, i) => ({ id: u.id, y0: 931 + i * 28, y1: 957 + i * 28 }));
+
+/** Final audit ledger: score, campaign status, per-shot bars, drain log,
+ * local top 5, table manifest, and THE HARBOUR LEDGER shop. */
 export function endOverlay(board) {
   return (ctx, text, G) => {
     const r = G.rules;
+    const m = r.meta;
+    const prog = manifestProgress(m.career);
+    const balance = prog.marksGot - m.marksSpent;
     ctx.fillStyle = 'rgba(13,21,38,0.6)';
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 36, 96, 648, 1088);
     text('FINAL SCORE', 360, 140, 15, INK.muted, 'center', 700);
     text(fmt(r.score), 360, 182, 52, INK.gold, 'center', 800);
     text(`PEAK TIDE ${Math.round(r.tidePeak)}% · TIDE WORDS x${r.missions.tideWords} · MULTIBALLS ${r.missions.multiballs} · JACKPOTS ${r.missions.jackpots}`,
-      360, 224, 12.5, INK.cream, 'center', 700);
+      360, 218, 12.5, INK.cream, 'center', 700);
+    // Campaign status: the night just played, its target, the manifest
+    // count and the ferry's passengers — all read from game/meta.js.
+    const target = nightTarget(m.night);
+    const nightLine = m.pendingAdvance
+      ? `HARBOUR NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} MET · NIGHT ${m.night + 1} BEGINS NEXT GAME`
+      : `HARBOUR NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} · BANKED ${fmt(r.score)}`;
+    text(nightLine, 360, 246, 12, INK.gold, 'center', 700);
+    text(`CARGO ${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS · PASSENGERS TONIGHT ${m.passengersTonight} · ALL NIGHTS ${fmt(m.passengersTotal)}`,
+      360, 270, 12, INK.cream, 'center', 700);
     // Points by shot, top 5 bars.
-    text('POINTS BY SHOT', 64, 268, 14, INK.gold, 'left', 800);
+    text('POINTS BY SHOT', 64, 306, 14, INK.gold, 'left', 800);
     const shots = Object.entries(r.shotPoints).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const maxPts = shots.length ? shots[0][1] : 1;
     shots.forEach(([name, pts], i) => {
-      const y = 300 + i * 34;
+      const y = 336 + i * 30;
       text(name, 64, y, 13, INK.cream, 'left', 600);
       ctx.fillStyle = 'rgba(255,210,87,0.25)';
       ctx.fillRect(210, y - 8, 300, 16);
@@ -137,27 +154,67 @@ export function endOverlay(board) {
       text(fmt(pts), 656, y, 13, INK.cream, 'right', 700);
     });
     // Drain log, newest first.
-    text('EVERY DRAIN — NEWEST FIRST', 64, 492, 14, INK.gold, 'left', 800);
+    text('EVERY DRAIN — NEWEST FIRST', 64, 500, 14, INK.gold, 'left', 800);
     r.drainLog.slice(0, 3).forEach((d, i) => {
-      const y = 524 + i * 26;
+      const y = 528 + i * 26;
       const wb = d.wordBonus > 0 ? ` · WORD +${fmt(d.wordBonus)}` : '';
       text(`BALL ${d.ball} · ${d.order} · ${d.tier} · BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}${wb}`,
         64, y, 11.5, i === 0 ? INK.cream : INK.muted, 'left', 600);
     });
     // Local top 5 harbourmasters, player placed.
-    text('TOP 5 HARBOURMASTERS', 64, 622, 14, INK.gold, 'left', 800);
+    text('TOP 5 HARBOURMASTERS', 64, 614, 14, INK.gold, 'left', 800);
     board.forEach((row, i) => {
-      const y = 654 + i * 30;
+      const y = 642 + i * 30;
       text(`${i + 1}. ${row.name}`, 64, y, 15, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
       text(fmt(row.score), 656, y, 15, row.you ? INK.gold : INK.cream, 'right', 700);
     });
     // Manifest strip: every named shot with its hit count.
-    text('TABLE MANIFEST — NAMED SHOTS × TIMES HIT', 64, 826, 14, INK.gold, 'left', 800);
+    text('TABLE MANIFEST — NAMED SHOTS × TIMES HIT', 64, 796, 14, INK.gold, 'left', 800);
     const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
     const lines = wrap(counts.join(' · '), 58);
-    lines.forEach((ln, i) => text(ln, 64, 846 + i * 22, 12, INK.muted, 'left', 600));
-    text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE HARBOURMASTER', 360, 966, 12, INK.muted, 'center');
-    text('PLAY AGAIN — TAP OR PRESS SPACE', 360, 1014, 17, INK.cyan, 'center', 800);
+    lines.forEach((ln, i) => text(ln, 64, 816 + i * 20, 12, INK.muted, 'left', 600));
+    // THE HARBOUR LEDGER: spend marks on upgrades that change the rules.
+    text(`THE HARBOUR LEDGER — MARKS BALANCE ${balance}`, 64, 916, 14, INK.gold, 'left', 800);
+    UPGRADES.forEach((u, i) => {
+      const y = 944 + i * 28;
+      const owned = m.upgrades[u.id];
+      const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} OR TAP TO BUY` : `${u.cost - balance} MARKS SHORT`;
+      text(`${u.name} — ${u.desc} · ${u.cost} MARKS · ${status}`, 64, y, 12, owned ? INK.muted : INK.cream, 'left', 600);
+    });
+    text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE HARBOURMASTER', 360, 1040, 12, INK.muted, 'center');
+    text('PLAY AGAIN — TAP OR PRESS SPACE', 360, 1086, 17, INK.cyan, 'center', 800);
+  };
+}
+
+/** The CARGO MANIFEST book: all 12 categories × 4 named pieces, each
+ * piece shown loaded or with the hit count it still needs, over the
+ * dimmed table. Opened with M on the cover and the end screen; the
+ * report's meta frame stages this same screen. */
+export function manifestOverlay() {
+  return (ctx, text, G) => {
+    const r = G.rules;
+    const m = r.meta;
+    const prog = manifestProgress(m.career);
+    ctx.fillStyle = 'rgba(13,21,38,0.72)';
+    ctx.fillRect(0, 56, 720, 1174);
+    panelBox(ctx, 16, 70, 688, 1140);
+    text('CARGO MANIFEST', 360, 112, 30, INK.gold, 'center', 800);
+    text('EVERY PIECE IS LOADED BY A NAMED SHOT — THE HARBOUR KEEPS THE COUNT', 360, 140, 11, INK.muted, 'center', 700);
+    text(`PIECES ${prog.piecesGot}/${prog.piecesTotal} · MARKS ${prog.marksGot}/${prog.marksTotal} · FERRY PASSENGERS ${fmt(m.passengersTotal)} · NIGHT ${m.night} OF 5`,
+      360, 168, 13.5, INK.gold, 'center', 700);
+    const colX = [40, 372];
+    prog.categories.forEach((c, i) => {
+      const x = colX[i % 2];
+      const y = 196 + Math.floor(i / 2) * 166;
+      text(c.name, x, y, 13, INK.gold, 'left', 800);
+      text(`${c.got}/4`, x + 308, y, 13, INK.gold, 'right', 800);
+      text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 19, 9.5, INK.muted, 'left', 600);
+      c.pieces.forEach((p, j) => {
+        const py = y + 44 + j * 26;
+        text(`${p.got ? '■' : '□'} ${p.name}`, x, py, 11.5, p.got ? INK.cream : '#5a6c8f', 'left', 600);
+        text(p.got ? `${p.marks} MK` : `NEEDS ${p.need}`, x + 308, py, 10, p.got ? INK.amber : '#5a6c8f', 'right', 600);
+      });
+    });
   };
 }
 

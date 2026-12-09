@@ -9,6 +9,10 @@ export const ACTION_PAUSE = 8;
 export const ACTION_ORDER_1 = 16;
 export const ACTION_ORDER_2 = 32;
 export const ACTION_ORDER_3 = 64;
+export const ACTION_LEDGER_1 = 128;
+export const ACTION_LEDGER_2 = 256;
+export const ACTION_LEDGER_3 = 512;
+export const ACTION_MANIFEST = 1024;
 
 export function createInput(canvas, onFirstGesture) {
   const held = { left: false, right: false, plunger: false };
@@ -73,6 +77,10 @@ export function createInput(canvas, onFirstGesture) {
     else if (e.code === 'Digit1') actions |= ACTION_ORDER_1;
     else if (e.code === 'Digit2') actions |= ACTION_ORDER_2;
     else if (e.code === 'Digit3') actions |= ACTION_ORDER_3;
+    else if (e.code === 'Digit4') actions |= ACTION_LEDGER_1;
+    else if (e.code === 'Digit5') actions |= ACTION_LEDGER_2;
+    else if (e.code === 'Digit6') actions |= ACTION_LEDGER_3;
+    else if (e.code === 'KeyC') actions |= ACTION_MANIFEST;
     else if (e.code === 'Enter') actions |= ACTION_CONFIRM;
     else if (e.code === 'KeyP' || e.code === 'Escape') actions |= ACTION_PAUSE;
   });

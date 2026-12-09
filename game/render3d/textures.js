@@ -33,12 +33,28 @@ export function makeFloorTexture() {
     for (let col = 0; col < 7; col += 1) {
       const cx = col * 170 + (row % 2 ? 85 : 0);
       const cy = row * 150 + 40;
-      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.055)' : 'rgba(110,160,215,0.07)';
+      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.10)' : 'rgba(110,160,215,0.12)';
       g.beginPath();
       g.arc(cx, cy, 78, Math.PI * 0.08, Math.PI * 0.92);
       g.stroke();
     }
   }
+  // Chart ring under the compass medallion (the 2D build's central print).
+  g.strokeStyle = 'rgba(255,210,87,0.28)';
+  g.lineWidth = 5;
+  g.beginPath(); g.arc(X(330), Y(890), X(118), 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(245,234,210,0.16)';
+  g.lineWidth = 2;
+  g.beginPath(); g.arc(X(330), Y(890), X(100), 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(X(330), Y(890), X(136), 0, Math.PI * 2); g.stroke();
+  // Deck tints under the 3D dressing: lane plates, jetty, docks, quay.
+  g.fillStyle = 'rgba(93,68,35,0.30)';
+  g.fillRect(X(40), Y(424), X(412), Y(96));
+  g.fillRect(X(112), Y(688), X(196), Y(160));
+  g.fillRect(X(560), Y(790), X(92), Y(150));
+  g.fillStyle = 'rgba(93,68,35,0.38)';
+  g.fillRect(X(40), Y(1096), X(206), Y(70));
+  g.fillRect(X(474), Y(1096), X(172), Y(70));
   // Centre light pool.
   const pool = g.createRadialGradient(X(360), Y(700), 40, X(360), Y(700), X(400));
   pool.addColorStop(0, 'rgba(255,240,200,0.07)');
@@ -84,28 +100,33 @@ export function makeFloorTexture() {
     g.fillRect(X(35), Y(y - 2), X(28), Y(4));
   }
   // Quay planks in the quiet lower corners (echo of the 2D dressing).
-  g.fillStyle = 'rgba(93,68,35,0.35)';
+  g.fillStyle = 'rgba(140,105,55,0.30)';
   for (let i = 0; i < 4; i += 1) g.fillRect(X(560), Y(880 + i * 34), X(120), Y(24));
   for (let i = 0; i < 3; i += 1) g.fillRect(X(52), Y(1060 + i * 30), X(110), Y(20));
+  // Plank seams on the quay bands.
+  g.fillStyle = 'rgba(20,12,4,0.35)';
+  for (let i = 0; i < 5; i += 1) g.fillRect(X(56 + i * 40), Y(1100), X(3), Y(62));
+  for (let i = 0; i < 4; i += 1) g.fillRect(X(490 + i * 40), Y(1100), X(3), Y(62));
   return c;
 }
 
-/** City facade: dark tower face with a deterministic lit-window grid. */
+/** City facade: dark tower face with a deterministic lit-window grid —
+ * dense and warm, so the city reads lit from the celebration camera. */
 export function makeFacadeTexture(seed = 7) {
   const [c, g] = canvas(256, 256);
   const rnd = lcg(seed);
   g.fillStyle = '#111d38';
   g.fillRect(0, 0, 256, 256);
-  for (let row = 0; row < 12; row += 1) {
-    for (let col = 0; col < 8; col += 1) {
-      const x = 14 + col * 29, y = 12 + row * 20;
+  for (let row = 0; row < 14; row += 1) {
+    for (let col = 0; col < 9; col += 1) {
+      const x = 10 + col * 27, y = 8 + row * 17.5;
       const r = rnd();
-      if (r < 0.5) {
-        g.fillStyle = r < 0.2 ? 'rgba(255,210,87,0.95)' : 'rgba(245,234,210,0.85)';
+      if (r < 0.68) {
+        g.fillStyle = r < 0.30 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.9)';
       } else {
-        g.fillStyle = '#182540';
+        g.fillStyle = '#1a2a48';
       }
-      g.fillRect(x, y, 15, 11);
+      g.fillRect(x, y, 14, 10);
     }
   }
   return c;

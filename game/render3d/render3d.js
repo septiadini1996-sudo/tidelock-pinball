@@ -9,7 +9,7 @@ import { gateIsOpen } from '../rules.js';
 import { celebrationStrength } from '../render/celebrate.js';
 import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture } from './gl.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
-import { buildScene, rampHeightAt, W } from './scene.js';
+import { buildScene, rampHeightAt, CREW, LAMPS, W } from './scene.js';
 
 const CAM_MAIN = { eye: [0, 1550, 800], tgt: [0, 0, 50], fov: 44 };
 const CAM_CELEB = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
@@ -32,6 +32,7 @@ export function createScene3D(canvas) {
   const tex = {
     floor: makeTexture(gl, makeFloorTexture()),
     facade: makeTexture(gl, makeFacadeTexture(7)),
+    facade2: makeTexture(gl, makeFacadeTexture(21)),
     compass: makeTexture(gl, makeCompassTexture()),
     anchor: makeTexture(gl, makeAnchorTexture()),
   };
@@ -154,7 +155,30 @@ export function createScene3D(canvas) {
       setMVP(model);
       drawMesh(G3, scene.dyn.glow, { model, alpha: f * 0.55, unlit: true });
     }
+    // Lamp-post halos (soft, constant — the lamps burn all night).
+    for (const l of LAMPS) {
+      m4Model(model, l.x, l.y, l.z, 0, 0, 0, 17);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.28, unlit: true });
+    }
     gl.depthMask(true);
+
+    // Project the crew figures' heads to screen space for the
+    // overlay's name labels (main camera only — the celebration
+    // camera is too low for the side docks).
+    G.__crewLabels = [];
+    if (s < 0.6) {
+      for (const c of CREW) {
+        const v = [c.x, c.y, c.z, 1];
+        const cx = pv[0] * v[0] + pv[4] * v[1] + pv[8] * v[2] + pv[12];
+        const cy = pv[1] * v[0] + pv[5] * v[1] + pv[9] * v[2] + pv[13];
+        const cw = pv[3] * v[0] + pv[7] * v[1] + pv[11] * v[2] + pv[15];
+        if (cw <= 0) continue;
+        const nx = cx / cw, ny = cy / cw;
+        if (Math.abs(nx) > 1 || ny < -1 || ny > 1) continue;
+        G.__crewLabels.push({ name: c.name, x: (nx * 0.5 + 0.5) * 720, y: (0.5 - ny * 0.5) * 1280 });
+      }
+    }
     setMVP(G3.identity);
   }
 

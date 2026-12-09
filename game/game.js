@@ -15,15 +15,18 @@ import {
 import {
   createInput, ACTION_CONFIRM, ACTION_NUDGE_L, ACTION_NUDGE_R, ACTION_PAUSE,
   ACTION_ORDER_1, ACTION_ORDER_2, ACTION_ORDER_3,
+  ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3, ACTION_MANIFEST,
 } from './input.js';
 import { createRenderer, SCREEN } from './render.js';
-import { coverOverlay, drainOverlay, endOverlay, ordersOverlay, ORDERS_ROWS } from './panels.js';
+import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay, LEDGER_ROWS, ORDERS_ROWS } from './panels.js';
+import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
 import { attract, stageShot } from './shots.js';
 import { createSfx } from './sfx.js';
 
 const STEP = 1 / 60;
 const BEST_KEY = 'tidelock-best';
 const BOARD_KEY = 'tidelock-board';
+const META_KEY = 'tidelock-meta';
 const ENG = { hz: PHYSICS_HZ, strokeMs: flipperStrokeMs() };
 const DEFAULT_BOARD = [
   { name: 'CAPT. AURELIA VOSS', score: 212400 },
@@ -49,14 +52,22 @@ function writeJSON(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
 }
 
-function makeWorld(best) {
+function loadMeta() {
+  return reviveMeta(readJSON(META_KEY, null));
+}
+function saveMeta() {
+  writeJSON(META_KEY, G.rules.meta);
+}
+
+function makeWorld(best, meta = null) {
   return {
-    rules: createRules(best),
+    rules: createRules(best, meta ?? loadMeta()),
     table: buildTable(),
     devices: createDevices(),
     flippers: createFlippers(),
     balls: [],
     screen: SCREEN.COVER,
+    manifestOpen: false,
     spinnerAngle: 0,
     rampActive: false,
     overlay: null,
@@ -89,7 +100,11 @@ function serve() {
 
 function startGame() {
   const best = Math.max(G.rules.best, readJSON(BEST_KEY, 0));
-  G = makeWorld(best);
+  const meta = loadMeta();
+  G = makeWorld(best, meta);
+  // A met target turns the harbour night as the next game begins.
+  if (applyNightAdvance(G.rules)) saveMeta();
+  if (meta.upgrades.kickback) G.devices.kickbackUses = 2; // TWIN KICKBACK
   G.screen = SCREEN.PLAY;
   serve();
   status.textContent = 'TIDELOCK. Ball 1 of 3.';
@@ -111,6 +126,8 @@ function gameOver() {
     r.best = r.score;
     writeJSON(BEST_KEY, r.best);
   }
+  if (nightTargetMet(r)) r.meta.pendingAdvance = true; // applied at next start
+  saveMeta();
   G.overlay = endOverlay(currentBoard(r.score));
   status.textContent = `Game over. Final score ${r.score}.`;
 }
@@ -180,7 +197,8 @@ function runActions(actions, ev) {
       }
     } else if (a.action === 'armKickback') {
       G.devices.kickbackArmed = true;
-      G.devices.kickbackUses = Math.max(G.devices.kickbackUses, 1);
+      // TWIN KICKBACK (harbour ledger): the wall re-arms with 2 saves.
+      G.devices.kickbackUses = Math.max(G.devices.kickbackUses, G.rules.meta.upgrades.kickback ? 2 : 1);
     }
   }
   void ev;
@@ -265,6 +283,29 @@ function pickOrder(n) {
 
 function handleActions(input) {
   const a = input.takeActions();
+  if ((a & ACTION_MANIFEST) && (G.screen === SCREEN.COVER || G.screen === SCREEN.OVER)) {
+    // C toggles the CARGO MANIFEST book over the cover / end screens.
+    G.manifestOpen = !G.manifestOpen;
+    G.overlay = G.manifestOpen
+      ? manifestOverlay()
+      : G.screen === SCREEN.COVER ? coverOverlay(ENG) : endOverlay(currentBoard(G.rules.score));
+    return;
+  }
+  if (G.screen === SCREEN.OVER && !G.manifestOpen) {
+    // THE HARBOUR LEDGER: keys 4/5/6 or a tap on a row buys the upgrade.
+    let buy = 0;
+    if (a & ACTION_LEDGER_1) buy = 1;
+    else if (a & ACTION_LEDGER_2) buy = 2;
+    else if (a & ACTION_LEDGER_3) buy = 3;
+    else if ((a & ACTION_CONFIRM) && input.lastTap) {
+      const idx = LEDGER_ROWS.findIndex((row) => input.lastTap.y >= row.y0 && input.lastTap.y <= row.y1);
+      if (idx >= 0) buy = idx + 1;
+    }
+    if (buy) {
+      if (buyUpgrade(G.rules, LEDGER_ROWS[buy - 1].id)) { saveMeta(); sfx.plunger(); }
+      return; // a ledger tap must not also restart the game
+    }
+  }
   if (G.ordersPending) { // the game waits: keys 1/2/3 or a tap on a row
     let pick = 0;
     if (a & ACTION_ORDER_1) pick = 1;
@@ -279,8 +320,8 @@ function handleActions(input) {
   }
   if (a & ACTION_PAUSE && G.screen === SCREEN.PLAY) G.paused = !G.paused;
   if (a & ACTION_CONFIRM) {
-    if (G.screen === SCREEN.COVER) startGame();
-    else if (G.screen === SCREEN.OVER && G.rules.now > 1) startGame();
+    if (G.screen === SCREEN.COVER && !G.manifestOpen) startGame();
+    else if (G.screen === SCREEN.OVER && !G.manifestOpen && G.rules.now > 1) startGame();
   }
   if (G.screen === SCREEN.PLAY && !G.paused) {
     if (a & ACTION_NUDGE_L) nudge(-170);

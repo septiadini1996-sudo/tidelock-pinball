@@ -5,6 +5,7 @@
 
 import { formulaLine, statusLine, tideMult, tideTier } from '../rules.js';
 import { footerStrip } from '../table.js';
+import { manifestProgress, nightTarget } from '../meta.js';
 import { FONT, INK, SCREEN, VIEW, fmt } from './palette.js';
 
 export function createHud(S) {
@@ -42,7 +43,7 @@ export function createHud(S) {
     S.ctx.fillRect(0, y0, VIEW.width, 2);
     S.text(footerStrip(), 12, y0 + 25, 11, INK.gold, 'left', 700);
     if (screen === SCREEN.PLAY) {
-      S.text('ARROWS FLIP · DOWN PLUNGE · Z/M NUDGE', 708, y0 + 25, 10.5, INK.muted, 'right');
+      S.text('FLIP · PLUNGE · NUDGE', 708, y0 + 25, 10.5, INK.muted, 'right');
     }
   }
 
@@ -60,6 +61,31 @@ export function createHud(S) {
     S.text(line, VIEW.width / 2, y + 15, 13, INK.cream, 'center', 700);
   }
 
+  /** Live callout panels on the play frame (gen3d attack 3): two small
+   * harbour panels over the top corners of the table, each printing a
+   * real count from the campaign systems — the cargo manifest tally
+   * and tonight's ferry manifest — never a decoration. */
+  function drawCallouts(r) {
+    const prog = manifestProgress(r.meta.career);
+    const panel = (x, y, w, lines) => {
+      S.ctx.fillStyle = 'rgba(10,16,32,0.88)';
+      S.ctx.fillRect(x, y, w, 58);
+      S.ctx.strokeStyle = INK.gold;
+      S.ctx.lineWidth = 1.5;
+      S.ctx.strokeRect(x, y, w, 58);
+      S.text(lines[0], x + 10, y + 17, 12.5, INK.gold, 'left', 800);
+      S.text(lines[1], x + 10, y + 40, 11.5, INK.cream, 'left', 600);
+    };
+    panel(10, 168, 252, [
+      'CARGO MANIFEST',
+      `${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS LOADED`,
+    ]);
+    panel(458, 168, 252, [
+      `NIGHT ${r.meta.night} OF 5 · TARGET ${fmt(nightTarget(r.meta.night))}`,
+      `FERRY PASSENGERS TONIGHT ${r.meta.passengersTonight}`,
+    ]);
+  }
+
   function drawBanner(r) {
     if (!r.banner) return;
     const b = r.banner;
@@ -73,5 +99,5 @@ export function createHud(S) {
     S.text(b.sub, 360, 604, 14, INK.cream, 'center', 600);
   }
 
-  return { drawHud, drawNowLine, drawFooter, drawChip, drawBanner };
+  return { drawHud, drawNowLine, drawFooter, drawChip, drawBanner, drawCallouts };
 }

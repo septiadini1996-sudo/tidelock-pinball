@@ -48,6 +48,18 @@ export function createRenderer(canvas) {
     if (G.screen === SCREEN.PLAY) {
       hud.drawChip(G.rules);
       hud.drawBanner(G.rules);
+      hud.drawCallouts(G.rules);
+    }
+    // Crew name labels: the 3D renderer projects the harbour crew
+    // figures' head positions into screen space each frame.
+    if (G.__crewLabels) {
+      for (const l of G.__crewLabels) {
+        ctx.font = `700 11px ${FONT}`;
+        const w = ctx.measureText(l.name).width + 12;
+        ctx.fillStyle = 'rgba(10,16,32,0.82)';
+        ctx.fillRect(l.x - w / 2, l.y - 10, w, 20);
+        text(l.name, l.x, l.y, 11, INK.cream, 'center', 700);
+      }
     }
     if (G.overlay) G.overlay(ctx, text, G);
     hud.drawFooter(G.screen);

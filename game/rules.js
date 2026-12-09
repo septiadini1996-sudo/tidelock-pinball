@@ -5,6 +5,8 @@
 // opens for 20 s and the GOLD LANE pays the HARBOUR JACKPOT. applyEvent turns
 // physics events into points and returns hardware actions for game.js.
 
+import { createMeta } from './meta.js';
+
 export const POINTS = {
   bumper: 100,
   sling: 50,
@@ -26,11 +28,12 @@ export const GATE_WINDOW = 20; // seconds the ferry gate stays open at full tide
 export const BALL_SAVE = 8; // seconds of drain protection after each serve
 export const DRAIN_KEEP = 0.1; // fraction of an unbanked hold kept at a drain
 
-export function createRules(best = 0) {
+export function createRules(best = 0, savedMeta = null) {
   return {
     score: 0, // banked and safe
     hold: 0, // earned since the last bank, at risk
     best,
+    meta: savedMeta ?? createMeta(), // campaign layer (game/meta.js)
     ballNumber: 1,
     ballsTotal: 3,
     over: false,
@@ -89,6 +92,13 @@ function addPoints(state, source, base) {
   state.hold += n;
   state.shotPoints[source] = (state.shotPoints[source] || 0) + n;
   state.shotCounts[source] = (state.shotCounts[source] || 0) + 1;
+  // The same hit counts toward the career CARGO MANIFEST (game/meta.js).
+  state.meta.career[source] = (state.meta.career[source] || 0) + 1;
+}
+
+function carryPassengers(state, n) {
+  state.meta.passengersTonight += n;
+  state.meta.passengersTotal += n;
 }
 
 function noteTier(state) {
@@ -172,9 +182,11 @@ export function updateRules(state, dt) {
   if (state.banner && state.now > state.banner.until) state.banner = null;
 }
 
-/** Effective ball-save seconds for the current ball (LIGHT THE LAMP: 14). */
+/** Effective ball-save seconds for the current ball (LIGHT THE LAMP: 14;
+ * the ledger's LONGER LAMPLIGHT upgrade raises the base 8 s to 11 s). */
 export function ballSaveFor(state) {
-  return state.ballSaveOverride ?? BALL_SAVE;
+  if (state.ballSaveOverride != null) return state.ballSaveOverride;
+  return state.meta.upgrades.lamplight ? BALL_SAVE + 3 : BALL_SAVE;
 }
 
 export function onServe(state) {
@@ -259,6 +271,7 @@ export function applyEvent(state, ev, actions) {
     case 'rampDone': {
       addPoints(state, 'FERRY RAMP', POINTS.ramp);
       state.missions.ramps += 1;
+      carryPassengers(state, 5); // a banked hold sends the ferry out loaded
       raiseTide(state, 10);
       const banked = bankHold(state);
       showBanner(state, 'HOLD BANKED!', `FERRY RAMP BANKED +${fmt(banked)}`, 1.8);
@@ -279,7 +292,8 @@ function applySensor(state, ev, actions) {
     }
     if (!state.letters[letter]) {
       state.letters[letter] = true;
-      addPoints(state, LANE_NAME[ev.id], POINTS.laneNew);
+      // GILDED LANES (harbour ledger): new letters pay 400 instead of 250.
+      addPoints(state, LANE_NAME[ev.id], state.meta.upgrades.gilded ? 400 : POINTS.laneNew);
       raiseTide(state, 8);
       if (Object.values(state.letters).every(Boolean)) {
         state.letters = { T: false, I: false, D: false, E: false };
@@ -307,6 +321,7 @@ function applySensor(state, ev, actions) {
         const pay = POINTS.jackpot * tideMult(state); // FULL tide pays x3
         addPoints(state, 'HARBOUR JACKPOT', pay);
         state.missions.jackpots += 1;
+        carryPassengers(state, 15); // the jackpot sailing takes a full deck
         state.gateTimer = 0;
         state.tide = 35;
         showBanner(state, 'HARBOUR JACKPOT!', `+${fmt(pay)} INTO THE HOLD`, 3.2);
@@ -336,6 +351,7 @@ function applySensor(state, ev, actions) {
     }
     case 'kickback':
       state.shotCounts['HARBOUR WALL'] = (state.shotCounts['HARBOUR WALL'] || 0) + 1;
+      state.meta.career['HARBOUR WALL'] = (state.meta.career['HARBOUR WALL'] || 0) + 1;
       actions.push({ action: 'kickback', ball: ev.ball });
       break;
     case 'inlaneL':

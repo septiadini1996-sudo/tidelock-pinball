@@ -9,7 +9,7 @@ import { BALL_MODE, createBall, stepBalls } from './ball.js';
 import { updateFlipper } from './flippers.js';
 import { updateDevices } from './devices.js';
 import { SCREEN } from './render.js';
-import { coverOverlay, endOverlay, ordersOverlay } from './panels.js';
+import { coverOverlay, endOverlay, manifestOverlay, ordersOverlay } from './panels.js';
 
 const STEP = 1 / 60;
 
@@ -62,6 +62,17 @@ export function stageShot(name, deps) {
       score: 86400, hold: 12750, tide: 80, ballNumber: 2, serveAt: -99,
       letters: { T: true, I: true, D: true, E: false },
     });
+    // Campaign state the callout panels print: night 2, a manifest
+    // under way, 23 passengers already carried tonight.
+    Object.assign(r.meta, {
+      night: 2, passengersTonight: 23, passengersTotal: 96,
+      career: {
+        'BUOY BUMPERS': 172, 'SLINGSHOTS': 96, 'HARBOUR BEACON': 23, 'PROPELLER': 71,
+        'FERRY RAMP': 6, 'TIDE WORD': 2, 'WHARF TARGETS': 12,
+        'T-LANE': 41, 'I-LANE': 33, 'D-LANE': 47, 'E-LANE': 29,
+        'BALL LOCK': 2, 'SKILL SHOT': 2, 'WHARF INLANES': 48, 'GOLD LANE': 17,
+      },
+    });
     const ball = createBall();
     ball.mode = BALL_MODE.RAMP;
     ball.rampT = 300;
@@ -77,6 +88,15 @@ export function stageShot(name, deps) {
       // banner's remaining life, so the staged frame must carry the
       // same state a real jackpot shows mid-celebration (strength 1).
       banner: { text: 'HARBOUR JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1.7 },
+    });
+    Object.assign(r.meta, {
+      night: 3, passengersTonight: 56, passengersTotal: 213,
+      career: {
+        'BUOY BUMPERS': 268, 'SLINGSHOTS': 150, 'HARBOUR BEACON': 38, 'PROPELLER': 120,
+        'FERRY RAMP': 9, 'TIDE WORD': 4, 'WHARF TARGETS': 18,
+        'T-LANE': 38, 'I-LANE': 30, 'D-LANE': 44, 'E-LANE': 27,
+        'BALL LOCK': 3, 'SKILL SHOT': 3, 'WHARF INLANES': 76, 'GOLD LANE': 33,
+      },
     });
     G.devices.gate.angle = GATE.openAngle;
     G.devices.gate.target = GATE.openAngle;
@@ -109,6 +129,15 @@ export function stageShot(name, deps) {
         { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925, wordBonus: 5000, tier: 'RISING', order: '—' },
       ],
     });
+    // The campaign layer at the same moment: the career counters are
+    // this game's own shot counts (the manifest derives from them),
+    // night 3's target (175,000) not yet met, LONGER LAMPLIGHT already
+    // bought for 30 of the 90 marks earned.
+    Object.assign(r.meta, {
+      night: 3, passengersTonight: 41, passengersTotal: 213,
+      marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },
+      career: { ...r.shotCounts },
+    });
     G.overlay = endOverlay([
       { name: 'CAPT. AURELIA VOSS', score: 212400 },
       { name: 'YOU', score: 149503, you: true },
@@ -116,6 +145,29 @@ export function stageShot(name, deps) {
       { name: 'BRINEY JO', score: 64210 },
       { name: 'THE FERRYMAN', score: 41905 },
     ]);
+  } else if (name === 'manifest') {
+    // Extra staging (the report's meta frame): the CARGO MANIFEST book
+    // over a live table, at the campaign state the end frame shows.
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 149503, hold: 0, tide: 75, ballNumber: 3, serveAt: -99,
+      letters: { T: true, I: true, D: true, E: false },
+    });
+    Object.assign(r.meta, {
+      night: 3, passengersTonight: 41, passengersTotal: 213,
+      marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },
+      career: {
+        'HARBOUR JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
+        'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
+        'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
+        'BALL LOCK': 2, 'HARBOUR WALL': 1, 'WHARF TARGETS': 21, 'HARBOUR BEACON': 42,
+      },
+    });
+    const ball = createBall();
+    ball.mode = BALL_MODE.PLAY; ball.x = 255; ball.y = 660; ball.vx = 130; ball.vy = -40;
+    G.balls = [ball];
+    G.overlay = manifestOverlay();
+    settle(4);
   } else if (name === 'orders') {
     // Extra staging (not a dossier frame): the HARBOUR ORDERS choice.
     G.screen = SCREEN.PLAY;

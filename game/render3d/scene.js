@@ -87,10 +87,11 @@ function buildRamp(mb) {
   }
 }
 
-function buildEnvironment(mb, mbPlain) {
+function buildEnvironment(mb, mb2, mbPlain) {
   // Harbour water around the cabinet.
   mbPlain.quad([-2600, -3, -2600], [-2600, -3, 2600], [2600, -3, 2600], [2600, -3, -2600], C.water);
-  // City blocks behind (far z) — textured in the facade pass.
+  // City blocks behind (far z) — textured in the facade pass, split
+  // across two facade seeds so neighbouring towers differ.
   const blocks = [
     // back row
     [-1250, -1150, 300, 520, 240], [-880, -1250, 240, 680, 220], [-560, -1120, 200, 430, 200],
@@ -101,14 +102,14 @@ function buildEnvironment(mb, mbPlain) {
     // right wrap
     [710, -500, 230, 470, 210], [600, -80, 220, 580, 210], [620, 320, 230, 440, 200],
   ];
-  for (const [x, z, w, h, d] of blocks) mb.box(x, h / 2 - 4, z, w, h, d, [0.92, 0.95, 1.05]);
+  blocks.forEach(([x, z, w, h, d], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, [0.92, 0.95, 1.05]));
   // Waterfront row: low blocks just behind the cabinet — the only city
   // a steep main camera can see, standing over the arch.
   const front = [
     [-640, -740, 190, 170], [-430, -720, 170, 220], [-225, -745, 180, 150],
     [0, -725, 170, 200], [225, -740, 185, 165], [435, -720, 175, 215], [645, -745, 195, 180],
   ];
-  for (const [x, z, w, h] of front) mb.box(x, h / 2 - 4, z, w, h, 130, [1.0, 1.03, 1.12]);
+  front.forEach(([x, z, w, h], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, [1.06, 1.0, 0.88]));
   // Ferry at the horizon.
   mbPlain.box(0, 16, -870, 430, 38, 74, C.dark);
   mbPlain.box(-40, 50, -870, 240, 32, 54, C.cream);
@@ -121,6 +122,143 @@ function buildEnvironment(mb, mbPlain) {
   // Lighthouse, back-left: stone tower + gallery (lamp is dynamic-lit mesh).
   mbPlain.cylinder(-660, -820, 40, -3, 300, C.stone, C.stone, 14);
   mbPlain.cylinder(-660, -820, 54, 292, 16, C.dark, C.dark, 14);
+}
+
+/** Lamp glow spots (world coords): posed by the renderer each frame. */
+export const LAMPS = [];
+/** Harbour crew figures (world coords): name + head position, which
+ * the renderer projects to screen-space labels. */
+export const CREW = [];
+
+const ROPE = [0.33, 0.25, 0.12];
+const IRON = [0.12, 0.14, 0.17];
+
+function barrel(mb, tx, ty, baseY) {
+  const [x, z] = W(tx, ty);
+  mb.cylinder(x, z, 13, baseY, 24, C.wood, C.woodLight, 14);
+  mb.cylinder(x, z, 13.6, baseY + 5, 3, IRON, IRON, 14);
+  mb.cylinder(x, z, 13.6, baseY + 16, 3, IRON, IRON, 14);
+}
+function crate(mb, tx, ty, s, baseY) {
+  const [x, z] = W(tx, ty);
+  mb.box(x, baseY + s / 2, z, s, s, s, C.wood, C.woodLight);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    mb.box(x + sx * (s / 2 - 3), baseY + s / 2, z + sz * (s / 2 - 3), 5, s, 5, C.woodDark);
+  }
+}
+function bollard(mb, tx, ty, baseY, r = 6) {
+  const [x, z] = W(tx, ty);
+  mb.cylinder(x, z, r, baseY, 9, C.brass, C.gold, 10);
+}
+function ropeCoil(mb, tx, ty, baseY, r = 10) {
+  const [x, z] = W(tx, ty);
+  mb.cylinder(x, z, r, baseY, 4, ROPE, ROPE, 16);
+  mb.cylinder(x, z, r * 0.55, baseY + 3, 3, ROPE, ROPE, 12);
+}
+function lampPost(mb, lit, tx, ty, baseY, h) {
+  const [x, z] = W(tx, ty);
+  mb.cylinder(x, z, 2.5, baseY, h, IRON, IRON, 8);
+  lit.sphere(x, baseY + h + 4, z, 5.5, C.gold, 8, 10);
+  LAMPS.push({ x, y: baseY + h + 4, z });
+}
+function deckBox(mb, tx, ty, w, d, h) {
+  const [x, z] = W(tx, ty);
+  mb.box(x, h / 2, z, w, h, d, C.wood, C.woodLight);
+}
+
+/** The 2D build's playfield dressing raised into props: the jetty
+ * complex by the lock, the lower dock under the wharf, the bottom
+ * quay, and the cargo that floated in the quiet water. Positions are
+ * the 2D modules' own (game/render/playfield.js). Decoration only —
+ * the physics table is untouched, exactly as in 2D. */
+function buildDressing(mb, lit) {
+  // Jetty complex (left-centre, around the lock and beacon).
+  deckBox(mb, 186, 705, 132, 18, 10);
+  deckBox(mb, 236, 789, 24, 94, 8);
+  deckBox(mb, 276, 704, 44, 52, 8);
+  deckBox(mb, 155, 828, 74, 16, 6);
+  deckBox(mb, 198, 793, 84, 15, 6);
+  for (const px of [130, 180, 242]) {
+    const [x, z] = W(px, 718);
+    mb.cylinder(x, z, 4.5, -10, 20, C.woodDark, C.woodDark, 8);
+  }
+  { // the moored boat under the deck
+    const [x, z] = W(186, 730);
+    mb.box(x, 5, z, 116, 10, 20, C.wood, C.woodLight);
+    mb.box(x - 20, 13, z, 30, 6, 14, C.woodLight, C.woodLight);
+  }
+  crate(mb, 146, 687, 18, 10);
+  barrel(mb, 205, 677, 10);
+  bollard(mb, 132, 705, 10, 5);
+  bollard(mb, 240, 705, 10, 5);
+  ropeCoil(mb, 276, 664, 8, 9);
+  bollard(mb, 276, 704, 8, 7);
+  bollard(mb, 130, 828, 6, 4);
+  bollard(mb, 180, 828, 6, 4);
+  bollard(mb, 168, 793, 6, 4);
+  bollard(mb, 228, 793, 6, 4);
+  ropeCoil(mb, 200, 764, 0, 10);
+  lampPost(mb, lit, 236, 850, 0, 42);
+  // Lower dock under the wharf island.
+  deckBox(mb, 606, 865, 80, 138, 8);
+  bollard(mb, 584, 820, 8, 7);
+  bollard(mb, 628, 820, 8, 7);
+  bollard(mb, 584, 908, 8, 7);
+  bollard(mb, 628, 908, 8, 7);
+  ropeCoil(mb, 606, 864, 8, 12);
+  lampPost(mb, lit, 574, 806, 8, 38);
+  lampPost(mb, lit, 638, 924, 8, 38);
+  // Bottom quay bands and their corners.
+  deckBox(mb, 143, 1131, 206, 62, 5);
+  deckBox(mb, 560, 1131, 172, 62, 5);
+  for (const px of [72, 132, 192, 512, 572, 624]) bollard(mb, px, 1138, 5, 7);
+  ropeCoil(mb, 80, 948, 0, 11);
+  bollard(mb, 114, 974, 0, 6);
+  bollard(mb, 620, 948, 0, 6);
+  crate(mb, 64, 1072, 26, 0);
+  crate(mb, 632, 1072, 26, 0);
+  // Floating cargo in the quiet water.
+  barrel(mb, 408, 800, 0);
+  crate(mb, 120, 795, 38, 0);
+  // Wharf island interior: warehouse and its cargo.
+  {
+    const [x, z] = W(603, 689);
+    mb.box(x, 11, z, 38, 22, 20, C.dark, C.dark);
+    mb.prism(x - 19, z, x + 19, z, 22, 7, 24, C.woodDark, C.woodDark);
+  }
+  crate(mb, 588, 732, 26, 0);
+  barrel(mb, 620, 718, 0);
+  crate(mb, 603, 752, 14, 0);
+  ropeCoil(mb, 603, 638, 0, 10);
+  lampPost(mb, lit, 596, 614, 0, 24);
+}
+
+/** A low-poly harbour crew figure, ~83 units tall, built from boxes,
+ * cylinders and a sphere head. Posed on the side docks. */
+function crewFigure(mb, x, z, baseY, coat, hat) {
+  const skin = [0.85, 0.65, 0.5];
+  for (const s of [-1, 1]) mb.box(x + s * 6, baseY + 13, z, 7, 26, 8, C.dark);
+  mb.box(x, baseY + 43, z, 26, 34, 13, coat, C.cream);
+  for (const s of [-1, 1]) mb.box(x + s * 17, baseY + 42, z, 7, 28, 7, coat);
+  mb.sphere(x, baseY + 68, z, 8.5, skin, 8, 10);
+  mb.cylinder(x, z, 11, baseY + 74, 3, hat, hat, 12);
+  mb.cylinder(x, z, 7.5, baseY + 76, 7, hat, hat, 10);
+}
+
+function buildCrew(mb) {
+  // The crew stands on the rear quay strip behind the cabinet — the
+  // one stretch of harbour the portrait main camera can actually see
+  // past the table (side docks fall outside its frustum entirely).
+  mb.box(0, 0, -640, 920, 12, 54, C.woodDark, C.wood); // quay strip, top at y=6
+  const figures = [
+    { name: 'THE LAMPLIGHTER', x: -300, coat: [0.3, 0.4, 0.55] },
+    { name: 'THE HARBOURMASTER', x: 0, coat: [0.16, 0.22, 0.38] },
+    { name: 'THE FERRYMAN', x: 300, coat: [0.75, 0.55, 0.2] },
+  ];
+  for (const f of figures) {
+    crewFigure(mb, f.x, -640, 6, f.coat, C.dark);
+    CREW.push({ name: f.name, x: f.x, y: 6 + 88, z: -640 });
+  }
 }
 
 export function buildScene(gl, table, tex) {
@@ -195,10 +333,21 @@ export function buildScene(gl, table, tex) {
   // --- Environment: textured city + plain silhouettes ---
   {
     const mbTex = new MeshBuilder();
+    const mbTex2 = new MeshBuilder();
     const mbPlain = new MeshBuilder();
-    buildEnvironment(mbTex, mbPlain);
+    buildEnvironment(mbTex, mbTex2, mbPlain);
     add(mbTex, { texture: tex.facade });
+    add(mbTex2, { texture: tex.facade2 });
     add(mbPlain);
+  }
+  // --- Playfield dressing props + harbour crew (gen3d attacks 2+3) ---
+  {
+    const mb = new MeshBuilder();
+    const lit = new MeshBuilder();
+    buildDressing(mb, lit);
+    buildCrew(mb);
+    add(mb);
+    add(lit, { unlit: true });
   }
   // Lighthouse lamp (unlit gold, reads at any distance).
   {

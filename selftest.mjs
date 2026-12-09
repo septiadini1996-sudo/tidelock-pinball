@@ -8,8 +8,11 @@ import { BALL_MODE, createBall, stepBalls } from './game/ball.js';
 import { createFlippers, flipperStrokeMs, updateFlipper } from './game/flippers.js';
 import { createDevices, updateDevices } from './game/devices.js';
 import {
-  applyEvent, bankHold, createRules, gateIsOpen, onNudge, onServe, settleDrain, updateRules,
+  applyEvent, bankHold, ballSaveFor, createRules, gateIsOpen, onNudge, onServe, settleDrain, updateRules,
 } from './game/rules.js';
+import {
+  applyNightAdvance, buyUpgrade, manifestProgress, marksBalance, nightTargetMet,
+} from './game/meta.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -229,6 +232,79 @@ function stepWorld(W, dt) {
     r.wordBonus === 5000 && !Object.values(r.letters).some(Boolean));
   const entry = settleDrain(r, 'CENTRE DRAIN');
   check('word bonus is paid at the drain', entry.wordBonus === 5000 && r.score >= 5000);
+}
+
+// 14. CARGO MANIFEST: real shot hits load pieces; marks are the pieces' own.
+{
+  const r = createRules(0);
+  check('a fresh manifest is empty', manifestProgress(r.meta.career).piecesGot === 0);
+  for (let i = 0; i < 60; i += 1) applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  const prog = manifestProgress(r.meta.career);
+  const tea = prog.categories.find((c) => c.name === 'TEA CRATES');
+  check('60 career bumper hits load the first tea crate (2 marks)',
+    tea.got === 1 && prog.piecesGot === 1 && prog.marksGot === 2);
+  check('manifest totals are 48 pieces and 144 marks', prog.piecesTotal === 48 && prog.marksTotal === 144);
+  const career = {
+    'BUOY BUMPERS': 314, 'SLINGSHOTS': 190, 'HARBOUR BEACON': 42, 'PROPELLER': 144,
+    'FERRY RAMP': 11, 'TIDE WORD': 5, 'WHARF TARGETS': 21,
+    'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23,
+    'BALL LOCK': 2, 'SKILL SHOT': 2, 'WHARF INLANES': 90, 'GOLD LANE': 41,
+  };
+  const full = manifestProgress(career);
+  check('the staged career loads 34/48 pieces and 90/144 marks',
+    full.piecesGot === 34 && full.marksGot === 90);
+}
+
+// 15. FERRY PASSENGERS: banks carry 5, a jackpot sailing carries 15.
+{
+  const r = createRules(0);
+  applyEvent(r, { type: 'rampDone', ball: createBall() }, []);
+  check('a ferry ramp bank carries 5 passengers', r.meta.passengersTonight === 5 && r.meta.passengersTotal === 5);
+  r.tide = 100; r.gateTimer = 10;
+  applyEvent(r, { type: 'sensor', id: 'goldLane', ball: createBall() }, []);
+  check('a harbour jackpot carries 15 more', r.meta.passengersTonight === 20 && r.meta.passengersTotal === 20);
+}
+
+// 16. THE HARBOUR LEDGER: marks buy real upgrades, once, when affordable.
+{
+  const r = createRules(0);
+  check('an empty ledger cannot buy', buyUpgrade(r, 'lamplight') === false);
+  r.meta.career = { 'BUOY BUMPERS': 380, 'SLINGSHOTS': 210, 'HARBOUR BEACON': 55 }; // 36 marks
+  check('career marks are spendable (balance 36)', marksBalance(r) === 36);
+  check('LONGER LAMPLIGHT buys for 30 marks', buyUpgrade(r, 'lamplight') === true && marksBalance(r) === 6);
+  check('an owned upgrade cannot be bought twice', buyUpgrade(r, 'lamplight') === false);
+  check('TWIN KICKBACK is now out of reach', buyUpgrade(r, 'kickback') === false);
+}
+
+// 17. Upgrade effects reach the rules: ball save and gilded lane values.
+{
+  const r = createRules(0);
+  check('base ball save is 8 s', ballSaveFor(r) === 8);
+  r.meta.upgrades.lamplight = true;
+  check('LONGER LAMPLIGHT raises ball save to 11 s', ballSaveFor(r) === 11);
+  r.ballSaveOverride = 14;
+  check('LIGHT THE LAMP order still overrides to 14 s', ballSaveFor(r) === 14);
+  const g = createRules(0);
+  g.meta.upgrades.gilded = true;
+  applyEvent(g, { type: 'sensor', id: 'laneT', ball: createBall() }, []);
+  check('GILDED LANES pays 400 for a new letter', g.hold === 400);
+}
+
+// 18. HARBOUR NIGHTS: targets gate the advance; passengers reset per night.
+{
+  const r = createRules(0);
+  r.score = 49999;
+  check('49,999 does not meet the night 1 target', nightTargetMet(r) === false);
+  r.score = 50000;
+  check('50,000 meets the night 1 target', nightTargetMet(r) === true);
+  r.meta.pendingAdvance = true;
+  r.meta.passengersTonight = 41; r.meta.passengersTotal = 213;
+  check('the advance turns the night and resets tonight only',
+    applyNightAdvance(r) === true && r.meta.night === 2
+    && r.meta.passengersTonight === 0 && r.meta.passengersTotal === 213);
+  const last = createRules(0);
+  last.meta.night = 5; last.score = 999999;
+  check('night 5 has no further target to meet', nightTargetMet(last) === false);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

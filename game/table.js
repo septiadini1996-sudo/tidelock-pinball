@@ -3,6 +3,8 @@
 // Pure data plus builders, no DOM, so the headless selftest imports the same
 // table the browser plays on.
 
+import { MARKS_TOTAL, NIGHTS_TOTAL, PIECES_TOTAL } from './meta.js';
+
 export const TABLE = {
   width: 720,
   height: 1174,
@@ -164,10 +166,13 @@ export const NAMED_SHOTS = [
 
 /** Lamp count, counted from the build: 4 lane + 3 buoy + 10 tide-gauge +
  * 1 gold + 1 lock + 1 kickback + 1 gate + 2 wharf targets + 1 beacon hub +
- * 4 gold-lane bridge lamps (v1.4) + 4 gold-lane floor arrow lamps (v1.5). */
-export const LAMP_COUNT = 4 + 3 + 10 + 1 + 1 + 1 + 1 + 2 + 1 + 4 + 4;
+ * 4 gold-lane bridge lamps (v1.4) + 4 gold-lane floor arrow lamps (v1.5)
+ * + 3 art lamps the device count missed (jetty lantern, wharf apex lamp,
+ * wharf heart lamp) + 2 dock lamp posts (gen3d dressing). */
+export const LAMP_COUNT = 4 + 3 + 10 + 1 + 1 + 1 + 1 + 2 + 1 + 4 + 4 + 3 + 2;
 
-/** One-line quantified depth strip shown on every frame. */
+/** One-line quantified depth strip shown on every frame. The manifest
+ * figures are the CARGO MANIFEST's real totals (game/meta.js). */
 export function footerStrip() {
-  return `${NAMED_SHOTS.length} NAMED SHOTS · ${LAMP_COUNT} LAMPS · 1 RAMP · 1 LOCK · 2-BALL MULTIBALL`;
+  return `${NAMED_SHOTS.length} NAMED SHOTS · ${LAMP_COUNT} LAMPS · 1 RAMP · 1 LOCK · MULTIBALL · ${PIECES_TOTAL} PIECES · ${MARKS_TOTAL} MARKS · ${NIGHTS_TOTAL} NIGHTS`;
 }
