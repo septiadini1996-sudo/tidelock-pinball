@@ -3,7 +3,7 @@
 // HARBOUR WALL kickback in the left outlane. Rules live in rules.js; this file
 // only moves the hardware.
 
-import { GATE } from './table.js';
+import { BEACON, GATE } from './table.js';
 
 export function createDevices() {
   const devices = {
@@ -14,14 +14,32 @@ export function createDevices() {
       segment: null,
       open: false,
     },
+    // The harbour beacon: a boom rotating at constant speed on its hub
+    // post, sweeping the fall zone left of the buoy cluster.
+    beacon: { angle: 0.8, segment: null },
     plunger: { charge: 0, charging: false },
     bumperFlash: { bumperA: 0, bumperB: 0, bumperC: 0 },
+    targetFlash: { targetA: 0, targetB: 0 },
     kickbackArmed: true,
     kickbackUses: 1, // LIGHT THE LAMP grants a second save this ball
     shake: 0, // nudge/tilt table shake, decays; renderer offsets by it
   };
   updateGate(devices.gate, 0); // build the segment so frame 1 can draw it
+  updateBeacon(devices.beacon, 0);
   return devices;
+}
+
+function updateBeacon(beacon, dt) {
+  beacon.angle += BEACON.omega * dt;
+  const dx = BEACON.length * Math.cos(beacon.angle);
+  const dy = BEACON.length * Math.sin(beacon.angle);
+  beacon.segment = {
+    x1: BEACON.x - dx, y1: BEACON.y - dy,
+    x2: BEACON.x + dx, y2: BEACON.y + dy,
+    rest: 0.35, thick: 5, kind: 'beacon',
+  };
+  beacon.vxAt = (x, y) => -BEACON.omega * (y - BEACON.y);
+  beacon.vyAt = (x, y) => BEACON.omega * (x - BEACON.x);
 }
 
 function updateGate(gate, dt) {
@@ -44,8 +62,12 @@ function updateGate(gate, dt) {
 
 export function updateDevices(devices, dt) {
   updateGate(devices.gate, dt);
+  updateBeacon(devices.beacon, dt);
   for (const id of Object.keys(devices.bumperFlash)) {
     devices.bumperFlash[id] = Math.max(0, devices.bumperFlash[id] - dt * 3.2);
+  }
+  for (const id of Object.keys(devices.targetFlash)) {
+    devices.targetFlash[id] = Math.max(0, devices.targetFlash[id] - dt * 3.2);
   }
   if (devices.plunger.charging) {
     devices.plunger.charge = Math.min(1, devices.plunger.charge + dt * 0.85);

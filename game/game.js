@@ -76,6 +76,7 @@ function solids() {
     circles: G.table.circles,
     flippers: [G.flippers.left, G.flippers.right],
     gate: G.devices.gate,
+    beacon: G.devices.beacon,
   };
 }
 
@@ -231,7 +232,8 @@ function step(dt, input) {
       continue;
     }
     if (ev.type === 'bumper') { G.devices.bumperFlash[ev.id] = 1; sfx.bumper(); }
-    if (ev.type === 'slingL' || ev.type === 'slingR') sfx.sling();
+    if (ev.type === 'target') { G.devices.targetFlash[ev.id] = 1; sfx.bumper(); }
+    if (ev.type === 'slingL' || ev.type === 'slingR' || ev.type === 'beacon') sfx.sling();
     if (ev.type === 'sensor' && ev.id.startsWith('lane')) sfx.lane();
     if (ev.type === 'sensor' && ev.id === 'spinner') { G.spinnerAngle += 2.5; sfx.spinner(); }
     if (ev.type === 'sensor' && ev.id === 'goldLane' && gateIsOpen(r)) sfx.jackpot();

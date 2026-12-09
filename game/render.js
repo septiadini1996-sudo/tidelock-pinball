@@ -718,6 +718,104 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
+  /** The wharf island's filled face (its wooden rim comes from drawRails):
+   * a deep navy mass with a warehouse silhouette and a lit apex lamp, so
+   * the right-centre field reads as a built wharf, not water. */
+  function drawIslandFace() {
+    ctx.beginPath();
+    ctx.moveTo(603, 596);
+    ctx.lineTo(647, 686);
+    ctx.lineTo(603, 776);
+    ctx.lineTo(559, 686);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(559, 596, 647, 776);
+    g.addColorStop(0, '#1b2c4c');
+    g.addColorStop(1, '#0a1428');
+    ctx.fillStyle = g;
+    ctx.fill();
+    // Warehouse block at the island's heart.
+    ctx.fillStyle = '#060b14';
+    ctx.fillRect(584, 676, 38, 26);
+    ctx.beginPath();
+    ctx.moveTo(580, 676);
+    ctx.lineTo(603, 660);
+    ctx.lineTo(626, 676);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(245,234,210,0.85)';
+    ctx.fillRect(594, 684, 5, 6);
+    ctx.fillRect(606, 684, 5, 6);
+    // Apex lamp.
+    ctx.beginPath();
+    ctx.arc(603, 596, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
+    ctx.fill();
+    text('WHARF TARGETS', 603, 806, 10, INK.muted, 'center', 700);
+    // Mooring rock face (its rim comes from drawRails).
+    ctx.beginPath();
+    ctx.moveTo(75, 778);
+    ctx.lineTo(97, 800);
+    ctx.lineTo(75, 822);
+    ctx.lineTo(53, 800);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(53, 778, 97, 822);
+    rg.addColorStop(0, '#1b2c4c');
+    rg.addColorStop(1, '#0a1428');
+    ctx.fillStyle = rg;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(75, 778, 3, 0, Math.PI * 2);
+    ctx.fillStyle = INK.gold;
+    ctx.fill();
+  }
+
+  /** Bridge posts at the gold lane's edges (the physical bodies live in
+   * table.js): brass collars with lit lamp heads. */
+  function drawBridgePosts() {
+    for (const y of [540, 742]) {
+      for (const x of [461, 547]) {
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#3a2812';
+        ctx.fill();
+        ctx.strokeStyle = INK.brass;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  /** Bridge lintels, drawn AFTER the balls so a ball in the lane passes
+   * UNDER the beam: a wooden span across the corridor with a lamp head
+   * at each end. */
+  function drawBridgeBeams(G) {
+    const open = gateIsOpen(G.rules);
+    for (const y of [540, 742]) {
+      ctx.fillStyle = INK.woodMid;
+      ctx.fillRect(450, y - 6, 108, 12);
+      ctx.fillStyle = 'rgba(196,152,84,0.9)';
+      ctx.fillRect(450, y - 6, 108, 3);
+      ctx.fillStyle = INK.woodDark;
+      ctx.fillRect(450, y + 3, 108, 3);
+      for (const x of [461, 547]) {
+        if (open) {
+          const halo = ctx.createRadialGradient(x, y, 1, x, y, 17);
+          halo.addColorStop(0, 'rgba(255,210,87,0.55)');
+          halo.addColorStop(1, 'rgba(255,210,87,0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(x - 17, y - 17, 34, 34);
+        }
+        const head = ctx.createRadialGradient(x - 1.5, y - 1.5, 1, x, y, 6);
+        head.addColorStop(0, '#fff6cf');
+        head.addColorStop(1, open ? INK.gold : '#cf8c22');
+        ctx.beginPath();
+        ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = head;
+        ctx.fill();
+      }
+    }
+  }
+
   function drawTable(G) {
     const r = G.rules;
     ctx.save();
@@ -727,6 +825,7 @@ export function createRenderer(canvas) {
     drawBackdrop();
     drawTideWater(r);
     drawGoldLaneFill(G);
+    drawIslandFace();
     drawPlayfieldArt();
     drawRails(G);
     drawRamp(G);
@@ -734,6 +833,7 @@ export function createRenderer(canvas) {
     drawLaneMarkers();
     drawGoldLane(G);
     drawChannelLights(G);
+    drawBridgePosts();
     drawDevices(G);
     for (const f of [G.flippers.left, G.flippers.right]) {
       strokeSeg(f.segment, INK.brass, 17);
@@ -741,6 +841,7 @@ export function createRenderer(canvas) {
     }
     drawGauge(r);
     for (const ball of G.balls) drawBall(ball);
+    drawBridgeBeams(G);
     ctx.restore();
   }
 
@@ -1015,6 +1116,64 @@ export function createRenderer(canvas) {
       ctx.fill();
     }
     text('BUOYS', 290, 706, 11, INK.muted, 'center');
+    // Wharf standup targets: brass-rimmed discs on the island's west face,
+    // flashing gold when struck.
+    for (const c of G.table.circles) {
+      if (c.kind !== 'target') continue;
+      const flash = devices.targetFlash[c.id] || 0;
+      if (flash > 0) {
+        const glow = ctx.createRadialGradient(c.x, c.y, 3, c.x, c.y, c.r + 16);
+        glow.addColorStop(0, `rgba(255,210,87,${0.6 * flash})`);
+        glow.addColorStop(1, 'rgba(255,210,87,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(c.x - c.r - 16, c.y - c.r - 16, (c.r + 16) * 2, (c.r + 16) * 2);
+      }
+      const disc = ctx.createRadialGradient(c.x - 3, c.y - 3, 1, c.x, c.y, c.r);
+      disc.addColorStop(0, flash > 0.3 ? '#fff3c4' : '#f7c873');
+      disc.addColorStop(1, '#b97e1e');
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      ctx.fillStyle = disc;
+      ctx.fill();
+      ctx.strokeStyle = '#5d4510';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#0d1526';
+      ctx.fill();
+    }
+    // Harbour beacon: a dashed sweep circle, the rotating boom in brass
+    // and gold, its hub, and a lamp at the boom's outer tip.
+    {
+      const b = devices.beacon;
+      ctx.save();
+      ctx.setLineDash([4, 7]);
+      ctx.beginPath();
+      ctx.arc(152, 618, 34, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,210,87,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+      strokeSeg(b.segment, INK.brass, 11);
+      strokeSeg(b.segment, INK.gold, 6);
+      ctx.beginPath();
+      ctx.arc(152, 618, 9, 0, Math.PI * 2);
+      ctx.fillStyle = INK.gold;
+      ctx.fill();
+      ctx.strokeStyle = '#8a6d1f';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(152, 618, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = INK.base;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(b.segment.x2, b.segment.y2, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff3c4';
+      ctx.fill();
+      text('BEACON', 152, 676, 9.5, INK.muted, 'center', 700);
+    }
     // Slingshots as solid filled triangles, deep teal with gold trim.
     for (const tri of [[[190, 962], [190, 1032], [264, 1058]], [[530, 962], [530, 1032], [456, 1058]]]) {
       ctx.beginPath();

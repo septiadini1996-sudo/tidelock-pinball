@@ -51,6 +51,22 @@ export function buildTable() {
     // Gold lane inner guide: the lane runs x 452..556 down to the right inlane.
     seg(556, 458, 556, 830),
     seg(556, 830, 470, 1046, 0.25),
+    // Wharf island: a peaked diamond massif filling the right-centre field
+    // (x 559..647, y 596..776). Its four slopes shed the ball — no flat top
+    // to park on — and the 3 px clearance to the guides on both sides is
+    // far under a ball diameter, so the massif reads as one solid body.
+    seg(603, 596, 647, 686, 0.35),
+    seg(647, 686, 603, 776, 0.35),
+    seg(603, 776, 559, 686, 0.35),
+    seg(559, 686, 603, 596, 0.35),
+    // Mooring rock: a small peaked diamond in the left-lower water, under
+    // the orbit guide's foot and beside the cargo crate. Sealed against
+    // the left wall (19 px < ball diameter), slopes shed the ball toward
+    // the lock or the left outlane.
+    seg(75, 778, 97, 800, 0.35),
+    seg(97, 800, 75, 822, 0.35),
+    seg(75, 822, 53, 800, 0.35),
+    seg(53, 800, 75, 778, 0.35),
     // Left orbit guide; the propeller spinner sits at its top, the ramp
     // scoop at its foot.
     seg(106, 492, 106, 682),
@@ -78,6 +94,22 @@ export function buildTable() {
     { id: 'postLane', x: 650, y: 444, r: 7, rest: 0.4, kind: 'post' },
     { id: 'postScoop', x: 148, y: 764, r: 8, rest: 0.4, kind: 'post' },
     { id: 'postLock', x: 178, y: 830, r: 7, rest: 0.4, kind: 'post' },
+    // Gold-lane light bridges: post pairs on BOTH corridor edges at two
+    // heights. The posts are real bodies narrowing the lane from 104 to a
+    // clear 72; the drawn lintel crosses between them (render.js), so the
+    // corridor reads as a bridged shipping channel, not open water.
+    { id: 'bridgeA1', x: 461, y: 540, r: 7, rest: 0.4, kind: 'post' },
+    { id: 'bridgeA2', x: 547, y: 540, r: 7, rest: 0.4, kind: 'post' },
+    { id: 'bridgeB1', x: 461, y: 742, r: 7, rest: 0.4, kind: 'post' },
+    { id: 'bridgeB2', x: 547, y: 742, r: 7, rest: 0.4, kind: 'post' },
+    // Harbour beacon hub (left-centre): the rotating boom in devices.js
+    // sweeps from this post through the lanes' fall zone.
+    { id: 'beaconHub', x: 152, y: 618, r: 9, rest: 0.4, kind: 'post' },
+    // Wharf standup targets mounted on the island's west face: they
+    // protrude from the slope so balls rolling off the island or shot up
+    // the right side strike them squarely.
+    { id: 'targetA', x: 572, y: 648, r: 10, rest: 0.55, kind: 'target' },
+    { id: 'targetB', x: 572, y: 724, r: 10, rest: 0.55, kind: 'target' },
   ];
   // Round sensors: the ball triggers one when its centre comes within r.
   const sensors = [
@@ -118,16 +150,22 @@ export const GATE = {
   swingSpeed: 6.5,
 };
 
-/** The table's named shots (manifest for the footer strip and end ledger). */
+/** The ferry beacon: a rotating boom on the beaconHub post. */
+export const BEACON = { x: 152, y: 618, length: 34, omega: 1.05 };
+
+/** The table's named shots (manifest for the footer strip and end ledger).
+ * v1.4 adds WHARF TARGETS (island standups) and HARBOUR BEACON (the boom);
+ * the original twelve are unchanged. */
 export const NAMED_SHOTS = [
   'SKILL SHOT', 'T-LANE', 'I-LANE', 'D-LANE', 'E-LANE', 'PROPELLER',
   'FERRY RAMP', 'GOLD LANE', 'BALL LOCK', 'HARBOUR WALL',
-  'WHARF INLANES', 'BUOY BUMPERS',
+  'WHARF INLANES', 'BUOY BUMPERS', 'WHARF TARGETS', 'HARBOUR BEACON',
 ];
 
 /** Lamp count, counted from the build: 4 lane + 3 buoy + 10 tide-gauge +
- * 1 gold + 1 lock + 1 kickback + 1 gate lamp. */
-export const LAMP_COUNT = 4 + 3 + 10 + 1 + 1 + 1 + 1;
+ * 1 gold + 1 lock + 1 kickback + 1 gate + 2 wharf targets + 1 beacon hub +
+ * 4 gold-lane bridge lamps (v1.4). */
+export const LAMP_COUNT = 4 + 3 + 10 + 1 + 1 + 1 + 1 + 2 + 1 + 4;
 
 /** One-line quantified depth strip shown on every frame. */
 export function footerStrip() {

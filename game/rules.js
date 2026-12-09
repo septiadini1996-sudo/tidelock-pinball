@@ -18,6 +18,8 @@ export const POINTS = {
   jackpot: 50000,
   inlane: 150,
   skillShot: 5000,
+  target: 200,
+  beacon: 40,
 };
 
 export const GATE_WINDOW = 20; // seconds the ferry gate stays open at full tide
@@ -241,6 +243,14 @@ export function applyEvent(state, ev, actions) {
     case 'slingL':
     case 'slingR':
       addPoints(state, 'SLINGSHOTS', POINTS.sling);
+      raiseTide(state, 1);
+      break;
+    case 'target':
+      addPoints(state, 'WHARF TARGETS', POINTS.target);
+      raiseTide(state, 5);
+      break;
+    case 'beacon':
+      addPoints(state, 'HARBOUR BEACON', POINTS.beacon);
       raiseTide(state, 1);
       break;
     case 'sensor':

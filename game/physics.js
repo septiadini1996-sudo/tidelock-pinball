@@ -75,6 +75,13 @@ function collideCircle(ball, c, events) {
       ball.vy = ny * speed;
       events.push({ type: 'bumper', id: c.id });
     }
+    if (c.kind === 'target' && events) {
+      // Standup targets kick back firmly, softer than a pop bumper.
+      const speed = Math.max(Math.hypot(ball.vx, ball.vy), 400);
+      ball.vx = nx * speed;
+      ball.vy = ny * speed;
+      events.push({ type: 'target', id: c.id });
+    }
   }
 }
 
@@ -98,6 +105,7 @@ export function stepBall(ball, solids, dt, events) {
       collideSegment(ball, f.segment, events, f);
     }
     if (solids.gate) collideSegment(ball, solids.gate.segment, events, solids.gate);
+    if (solids.beacon) collideSegment(ball, solids.beacon.segment, events, solids.beacon);
     // Hard playfield bounds as a safety net against tunnelling.
     if (ball.x < TABLE.ballRadius) { ball.x = TABLE.ballRadius; ball.vx = Math.abs(ball.vx) * 0.4; }
     if (ball.x > TABLE.width - TABLE.ballRadius) { ball.x = TABLE.width - TABLE.ballRadius; ball.vx = -Math.abs(ball.vx) * 0.4; }

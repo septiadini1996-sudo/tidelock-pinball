@@ -19,6 +19,7 @@ function solidsOf(G) {
     circles: G.table.circles,
     flippers: [G.flippers.left, G.flippers.right],
     gate: G.devices.gate,
+    beacon: G.devices.beacon,
   };
 }
 
@@ -91,13 +92,13 @@ export function stageShot(name, deps) {
         'HARBOUR JACKPOT': 150000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
         'TIDE WORD': 12500, 'GOLD LANE': 12300, 'FERRY RAMP': 11000, 'SKILL SHOT': 10000,
         'PROPELLER': 8640, 'T-LANE': 5250, 'E-LANE': 5930, 'D-LANE': 5500, 'I-LANE': 4750,
-        'SLINGSHOTS': 9500, 'BALL LOCK': 1000,
+        'SLINGSHOTS': 9500, 'BALL LOCK': 1000, 'WHARF TARGETS': 4200, 'HARBOUR BEACON': 1680,
       },
       shotCounts: {
         'HARBOUR JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
         'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
         'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
-        'BALL LOCK': 2, 'HARBOUR WALL': 1,
+        'BALL LOCK': 2, 'HARBOUR WALL': 1, 'WHARF TARGETS': 21, 'HARBOUR BEACON': 42,
       },
       drainLog: [
         { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900, kept: 15890, drifted: 143010, wordBonus: 5000, tier: 'FULL', order: 'RIDE THE STORM' },
@@ -126,6 +127,13 @@ export function stageShot(name, deps) {
     G.balls = [createBall()];
     G.overlay = coverOverlay(eng);
     for (let i = 0; i < 90; i += 1) attract(G, STEP);
+    // A second ball frozen mid-play by the buoys, so the cover shows the
+    // table WORKING, not just waiting in the plunger lane.
+    const mid = createBall();
+    mid.mode = BALL_MODE.PLAY;
+    mid.x = 252; mid.y = 648; mid.vx = 90; mid.vy = -30;
+    mid.trail = [{ x: 226, y: 666 }, { x: 239, y: 657 }];
+    G.balls.push(mid);
   }
 
   let painted = 0;

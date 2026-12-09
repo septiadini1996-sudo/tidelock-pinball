@@ -30,48 +30,33 @@ function panelBox(ctx, x, y, w, h) {
   ctx.strokeRect(x, y, w, h);
 }
 
-/** Cover menu overlay. eng: { hz, strokeMs } measured engineering figures. */
+/** Cover overlay (v1.4): a COMPACT band only — title, the stake sentence,
+ * and the start command — across the sky at the top of the arch. The lit,
+ * working table fills the rest of the frame: lanes, buoys, island, lock
+ * and flippers all stay visible, with a ball in play and the tide part
+ * full. What the v1.3 cover carried and this band no longer does:
+ * - the three mechanic cards (TIDE GAUGE / FERRY GATE / GOLD LANE) — the
+ *   mechanics themselves are visible working on the table behind the band
+ *   and named in the end ledger's TABLE MANIFEST;
+ * - the risk-loop line (points wait in the HOLD at risk; the ferry ramp
+ *   banks them; a drain keeps only 10%) — stated live by the play frames'
+ *   formula chip and by the drain settlement panel;
+ * - the engineering proof (physics 240 Hz fixed step, flipper stroke
+ *   measured by the selftest, input read every step, seed replay
+ *   deterministic) — the figures are eng.hz / eng.strokeMs, measured in
+ *   selftest.mjs and printed in the build report.
+ * eng stays in the signature so callers are unchanged. */
 export function coverOverlay(eng) {
+  void eng;
   return (ctx, text) => {
-    ctx.fillStyle = 'rgba(13,21,38,0.45)';
+    ctx.fillStyle = 'rgba(13,21,38,0.30)';
     ctx.fillRect(0, 56, 720, 1174);
-    panelBox(ctx, 56, 150, 608, 880);
-    text('TIDELOCK', 360, 232, 68, INK.gold, 'center', 800);
-    text('H A R B O U R · N I G H T · P I N B A L L', 360, 282, 15, INK.muted, 'center', 700);
-    const lines = wrap(STAKE, 44);
-    lines.forEach((ln, i) => text(ln, 360, 336 + i * 26, 17, INK.cream, 'center', 700));
-    // Three mechanic cards.
-    const cards = [
-      ['TIDE GAUGE', 'EVERY HIT RAISES', 'THE WATER'],
-      ['FERRY GATE', 'FULL TIDE SWINGS IT', 'OPEN FOR 20s'],
-      ['GOLD LANE', 'JACKPOT 50,000 ×', 'TIDE TIER (x3)'],
-    ];
-    cards.forEach((c, i) => {
-      const x = 80 + i * 192;
-      ctx.fillStyle = '#131e36';
-      ctx.fillRect(x, 470, 176, 128);
-      ctx.strokeStyle = INK.gold;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, 470, 176, 128);
-      text(c[0], x + 88, 502, 16, INK.gold, 'center', 800);
-      text(c[1], x + 88, 540, 12, INK.cream, 'center');
-      text(c[2], x + 88, 562, 12, INK.cream, 'center');
-    });
-    // The risk loop, stated plainly.
-    const risk = wrap('POINTS WAIT IN THE HOLD, AT RISK. THE FERRY RAMP BANKS THEM. A DRAIN KEEPS ONLY 10% — THE REST DRIFTS.', 52);
-    risk.forEach((ln, i) => text(ln, 360, 648 + i * 22, 13.5, INK.amber, 'center', 600));
-    // Engineering proof: real measured numbers from the build's selftest.
-    ctx.fillStyle = '#0d1526';
-    ctx.fillRect(104, 736, 512, 108);
-    ctx.strokeStyle = INK.muted;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(104, 736, 512, 108);
-    text('ENGINEERING — MEASURED, NOT PROMISED', 360, 762, 12, INK.muted, 'center', 700);
-    text(`PHYSICS ${eng.hz} HZ FIXED STEP · FLIPPER STROKE ${eng.strokeMs} MS`, 360, 792, 14, INK.cream, 'center', 700);
-    text('INPUT READ EVERY STEP (16.7 MS) · SEED REPLAY DETERMINISTIC', 360, 818, 14, INK.cream, 'center', 700);
-    text('TAP OR PRESS SPACE TO START', 360, 906, 19, INK.cyan, 'center', 800);
-    text('ARROWS — FLIPPERS · DOWN — PLUNGER · Z/M — NUDGE · 3 BALLS', 360, 944, 13, INK.muted, 'center');
-    text('COMPLETE T-I-D-E FOR +5,000 END-OF-BALL BONUS', 360, 972, 13, INK.muted, 'center');
+    panelBox(ctx, 46, 104, 628, 222);
+    text('TIDELOCK', 360, 158, 56, INK.gold, 'center', 800);
+    text('H A R B O U R · N I G H T · P I N B A L L', 360, 200, 13, INK.muted, 'center', 700);
+    const lines = wrap(STAKE, 48);
+    lines.forEach((ln, i) => text(ln, 360, 232 + i * 23, 15.5, INK.cream, 'center', 700));
+    text('TAP OR PRESS SPACE TO START', 360, 306, 16, INK.cyan, 'center', 800);
   };
 }
 
@@ -170,7 +155,7 @@ export function endOverlay(board) {
     text('TABLE MANIFEST — NAMED SHOTS × TIMES HIT', 64, 826, 14, INK.gold, 'left', 800);
     const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
     const lines = wrap(counts.join(' · '), 58);
-    lines.forEach((ln, i) => text(ln, 64, 858 + i * 24, 12, INK.muted, 'left', 600));
+    lines.forEach((ln, i) => text(ln, 64, 846 + i * 22, 12, INK.muted, 'left', 600));
     text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE HARBOURMASTER', 360, 966, 12, INK.muted, 'center');
     text('PLAY AGAIN — TAP OR PRESS SPACE', 360, 1014, 17, INK.cyan, 'center', 800);
   };
