@@ -2087,6 +2087,17 @@ export function createRenderer(canvas) {
         ctx.lineTo(gx, 826);
         ctx.stroke();
       }
+      // Gate-open light spill (v1.15): with the paddle swung up, light
+      // pours out of the lane mouth onto the water in front of the
+      // gate — a warm pool centred on the mouth, fading up-table, so
+      // the opening itself glows on the surface before any device or
+      // rail is drawn over it.
+      const spill = ctx.createRadialGradient(502, 452, 8, 502, 452, 150);
+      spill.addColorStop(0, 'rgba(255,226,138,0.50)');
+      spill.addColorStop(0.45, 'rgba(255,205,92,0.22)');
+      spill.addColorStop(1, 'rgba(255,205,92,0)');
+      ctx.fillStyle = spill;
+      ctx.fillRect(352, 302, 300, 300);
     }
     // Painted centreline dashes down the lane (flat paint on the surface,
     // like a runway centreline — the ball rolls over paint, not objects).
@@ -2246,11 +2257,11 @@ export function createRenderer(canvas) {
     ctx.moveTo(pivot.x, pivot.y);
     ctx.arc(pivot.x, pivot.y, GATE.length + 6, a0, a1);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255,210,87,0.12)';
+    ctx.fillStyle = 'rgba(255,210,87,0.20)';
     ctx.fill();
     ctx.beginPath();
     ctx.arc(pivot.x, pivot.y, GATE.length + 6, a0, a1);
-    ctx.strokeStyle = 'rgba(255,210,87,0.6)';
+    ctx.strokeStyle = 'rgba(255,210,87,0.75)';
     ctx.lineWidth = 3;
     ctx.stroke();
     for (const t of [0.35, 0.7]) {
@@ -2278,6 +2289,23 @@ export function createRenderer(canvas) {
     // gate's SHAPE, not from the label.
     const g = G.devices.gate;
     if (open) drawGateArc(g);
+    if (open) {
+      // The glowing mouth (v1.15): a bright core at the aperture the
+      // paddle vacated, plus a shaft of light falling into the lane —
+      // the open gate reads from its own light at 512 px; the GATE
+      // OPEN label no longer carries the transformation on its own.
+      const core = ctx.createRadialGradient(502, 466, 4, 502, 466, 60);
+      core.addColorStop(0, 'rgba(255,246,196,0.95)');
+      core.addColorStop(0.55, 'rgba(255,214,102,0.55)');
+      core.addColorStop(1, 'rgba(255,214,102,0)');
+      ctx.fillStyle = core;
+      ctx.fillRect(442, 406, 120, 120);
+      const shaft = ctx.createLinearGradient(0, 446, 0, 560);
+      shaft.addColorStop(0, 'rgba(255,220,120,0.34)');
+      shaft.addColorStop(1, 'rgba(255,220,120,0)');
+      ctx.fillStyle = shaft;
+      ctx.fillRect(458, 446, 92, 114);
+    }
     // Contact shadow (v1.7) under the paddle, offset down-right.
     ctx.save();
     ctx.translate(5, 7);
