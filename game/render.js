@@ -22,8 +22,11 @@
 // table + drawImage blits) was built and REJECTED during v1.8
 // verification: its captures were bistable — a few hundred shadow-edge
 // pixels flipped between two states across identical runs, tripping
-// the byte-identical gate the v1.7 build passes cleanly. The warp is
-// not in this file; framing does the work instead.
+// the byte-identical gate the v1.7 build passes cleanly. v1.9 brings
+// the warp back with the determinism fixed at the root (see
+// createRenderer): the table scene now renders into an offscreen and
+// is blitted back as a trapezoid, and the framing above rides on top
+// of that geometry.
 
 import { GATE, RAMP_PATH, TABLE, footerStrip } from './table.js';
 import { formulaLine, gateIsOpen, statusLine, tideMult, tideTier } from './rules.js';
@@ -121,9 +124,28 @@ function makeChartPattern(ctx) {
 }
 
 export function createRenderer(canvas) {
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   const waterPattern = makeWaterPattern(ctx);
   const chartPattern = makeChartPattern(ctx);
+
+  // v1.9 pseudo-perspective: the table scene is painted once into an
+  // offscreen canvas (table coordinates), then blitted back in thin
+  // horizontal strips whose width grows from WARP_TOP at the far end
+  // to full width at the near end — the table becomes a trapezoid, a
+  // diorama seen from the player's end instead of a flat top-down
+  // board. The v1.8 attempt at this died at the determinism gate
+  // (bistable shadow-edge pixels across identical captures); v1.9's
+  // root-cause fix is idempotence: every paint fully re-covers what
+  // the previous paint left. The offscreen is reset (identity
+  // transform + clear) and repainted opaquely each call, the surround
+  // under the trapezoid is refilled opaquely each call, and strips
+  // tile on exact integer boundaries with no vertical resampling, so
+  // a second (or third) staged paint lands on identical pixels.
+  const off = document.createElement('canvas');
+  off.width = TABLE.width;
+  off.height = TABLE.height;
+  const offCtx = off.getContext('2d');
+  const WARP_TOP = 0.88;
 
   function text(str, x, y, size, color, align = 'left', weight = 600) {
     ctx.font = `${weight} ${size}px ${FONT}`;
@@ -1393,11 +1415,67 @@ export function createRenderer(canvas) {
     ctx.fillRect(0, 440, TABLE.width, 734);
   }
 
+  /** Blit the offscreen table scene onto the main canvas as a
+   * trapezoid: horizontal strips, integer-tiled vertically (source
+   * and destination heights identical — no vertical resampling, no
+   * seams), each strip's width interpolated from WARP_TOP at the far
+   * (top) edge to 1.0 at the near (bottom) edge, centred. The wedges
+   * the trapezoid leaves at the top corners are filled first with an
+   * opaque dark cabinet surround, and the slanted edges are trimmed
+   * with the rails' stacked bands redrawn on the trapezoid geometry:
+   * a dark outer band outside the edge, a gold hairline on it. */
+  function blitWarpedTable() {
+    const W = TABLE.width;
+    const H = TABLE.height;
+    const yBase = VIEW.hud;
+    ctx.fillStyle = '#05080f';
+    ctx.fillRect(0, yBase, W, H);
+    const STRIP = 2;
+    for (let y = 0; y < H; y += STRIP) {
+      const f = WARP_TOP + (1 - WARP_TOP) * (y / H);
+      const dw = Math.round(W * f);
+      const dx = Math.round((W - dw) / 2);
+      ctx.drawImage(off, 0, y, W, STRIP, dx, yBase + y, dw, STRIP);
+    }
+    // Slanted-edge trim: the trapezoid's left edge runs from
+    // (topInset, 0) to (0, H) in table-band coordinates.
+    const topInset = Math.round((W - Math.round(W * WARP_TOP)) / 2);
+    for (const flip of [1, -1]) {
+      const xTop = flip === 1 ? topInset : W - topInset;
+      const xBot = flip === 1 ? 0 : W;
+      // Dark outer band: a quad just outside the edge.
+      ctx.beginPath();
+      ctx.moveTo(xTop - 15 * flip, yBase);
+      ctx.lineTo(xTop, yBase);
+      ctx.lineTo(xBot, yBase + H);
+      ctx.lineTo(xBot - 15 * flip, yBase + H);
+      ctx.closePath();
+      ctx.fillStyle = '#170d04';
+      ctx.fill();
+      // Gold hairline on the edge itself.
+      ctx.beginPath();
+      ctx.moveTo(xTop, yBase);
+      ctx.lineTo(xBot, yBase + H);
+      ctx.strokeStyle = 'rgba(230,190,110,0.8)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
   function drawTable(G) {
     const r = G.rules;
+    // Paint the scene into the offscreen, in pure table coordinates.
+    // State is reset first and the surface pass repaints the whole
+    // rect opaquely, so the offscreen is a pure function of G.
+    const mainCtx = ctx;
+    offCtx.setTransform(1, 0, 0, 1, 0, 0);
+    offCtx.clearRect(0, 0, TABLE.width, TABLE.height);
+    offCtx.globalAlpha = 1;
+    offCtx.globalCompositeOperation = 'source-over';
+    ctx = offCtx;
     ctx.save();
     const shake = G.devices.shake > 0 ? ((r.now * 53) % 3) - 1.5 : 0;
-    ctx.translate(shake, VIEW.hud);
+    ctx.translate(shake, 0);
     drawSurface();
     drawBackdrop();
     drawBackdropWrap();
@@ -1430,6 +1508,8 @@ export function createRenderer(canvas) {
     for (const ball of G.balls) drawBall(ball);
     drawBridgeBeams(G);
     ctx.restore();
+    ctx = mainCtx;
+    blitWarpedTable();
   }
 
   /** Lamp-lens lane inserts: bright glowing gold when lit, dark lens when not. */
