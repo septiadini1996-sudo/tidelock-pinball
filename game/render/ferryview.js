@@ -111,9 +111,10 @@ function liquidTide(ctx, lf) {
   // No fog, no wash over the table (Cio, 11 Dec 02:47): the
   // uTide shader floor is already liquid gold at full tide and
   // must stay sharp at full contrast. Only a few ember veins
-  // ride it — max five, opacity 0.3.
+  // ride it — max two diagonal lines, opacity 0.3 (Cio,
+  // 11 Dec 03:11).
   ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < 2; i += 1) {
     const seed = i * 13.7;
     const x0 = 330 + hash(seed) * 620;
     const reach = 0.35 + hash(seed + 1) * 0.65;
@@ -207,10 +208,12 @@ function ferryShip(ctx, lf) {
     ctx.stroke();
   }
   ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i += 1) {
+  // Stern wake (Cio, 11 Dec 03:11): 3 thin curved #FFF1C2
+  // lines at opacity 0.6, fading backward astern.
+  for (let i = 0; i < 3; i += 1) {
     const spread = 6 + i * 9;
     const reach = 46 + i * 20;
-    ctx.strokeStyle = `rgba(255,211,107,${0.55 - i * 0.09})`;
+    ctx.strokeStyle = `rgba(255,241,194,${0.6 - i * 0.18})`;
     ctx.lineWidth = 2.4 - i * 0.3;
     ctx.beginPath();
     ctx.moveTo(cx - 196, waterY + 3 + i * 2);

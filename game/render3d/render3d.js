@@ -272,19 +272,24 @@ export function createScene3D(canvas) {
         // tak terlihat"). Physics radius is untouched.
         const dBall = dCam;
         if (dBall) {
-          // Tide-100% furnace ball: a dark shell behind the gold
-          // sphere, so the outline reads on the liquid-gold
-          // floor instead of drowning in it (Cio, 11 Dec 02:47).
-          if (ball.big) {
-            m4Model(model, wx, h, wz, 0, 0, 0, 2.92);
-            setMVP(model);
-            drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: [0.05, 0.10, 0.16] });
-            setMVP(G3.identity);
-          }
+          // Furnace ball (Cio, 11 Dec 03:11): NO enclosing shell —
+          // the old dark sphere (2.92) swallowed the gold ball
+          // (2.6) whole and read as a black drain hole ringed
+          // green. The outline now lives flat on the floor
+          // (transparent pass, #1A120C disc + teal ring) and the
+          // ball itself burns bright gold with a white-hot
+          // shoulder highlight, so it cannot drown in the
+          // liquid-gold floor.
           m4Model(model, wx, h, wz, 0, 0, 0, ball.big ? 2.6 : 1.35);
           setMVP(model);
-          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: tideHud ? [1.55, 1.48, 1.34] : undefined });
+          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: ball.big ? [1.45, 1.02, 0.38] : tideHud ? [1.55, 1.48, 1.34] : undefined });
           setMVP(G3.identity);
+          if (ball.big) {
+            m4Model(model, wx - 11, h + 17, wz - 7, 0, 0, 0, 0.85);
+            setMVP(model);
+            drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: [2.2, 2.1, 1.9] });
+            setMVP(G3.identity);
+          }
         } else pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
       } else pose(scene.dyn.ball, wx, h, wz, 0);
     }
@@ -364,18 +369,27 @@ export function createScene3D(canvas) {
         m4Model(model, wx, h, wz, 0, 0, 0, dTrail ? 5 + 10 * f : 5 + 11 * f);
         setMVP(model);
         drawMesh(G3, scene.dyn.glow, {
-          model, alpha: f * (dTrail ? 0.30 : 0.14 + 0.32 * s), unlit: true,
+          model, alpha: f * (ball.big ? 0.55 : dTrail ? 0.30 : 0.14 + 0.32 * s), unlit: true,
+          // Furnace trail burns teal: a gold streak on the gold
+          // floor is invisible (Cio, 11 Dec 03:11).
+          tint: ball.big ? [0.10, 0.85, 0.72] : undefined,
         });
       }
     }
-    // Furnace ball ring: TEAL, not ember — ember on the gold
-    // floor vanished; teal is the one hue the gold cannot eat.
+    // Furnace ball outline (Cio, 11 Dec 03:11): a flat dark
+    // #1A120C disc under the ball (the 2px outline, projected)
+    // inside a tight teal #3FE0C5 ring — teal is the one hue
+    // the gold floor cannot eat, and neither disc can swallow
+    // the sphere the way the old shell did.
     for (const ball of G.balls) {
       if (!ball.big || ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
-      m4Model(model, wx, 12, wz, 0, 0, 0, 46);
+      m4Model(model, wx, 3, wz, 0, 0, 0, 40);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.9, unlit: true, tint: [0.10, 0.85, 0.72] });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.95, unlit: true, tint: [0.10, 0.85, 0.72] });
+      m4Model(model, wx, 4, wz, 0, 0, 0, 34);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.98, unlit: true, tint: [0.10, 0.07, 0.05] });
     }
     setMVP(G3.identity);
     // I.5 multiball rings: two live balls get teal/orange rings
@@ -448,9 +462,36 @@ export function createScene3D(canvas) {
       setMVP(model);
       drawMesh(G3, scene.dyn.glow, { model, alpha: (STAGE.cam === 'furnace' ? 0.85 : 0.38 * boost), unlit: true });
       const [mx, mz] = W(472, 452);
-      m4Model(model, mx, 4, mz, 0, 0, 0, 27);
-      setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: (STAGE.cam === 'furnace' ? 0.95 : 0.46 * boost), unlit: true });
+      if (STAGE.cam === 'furnace') {
+        // The furnace mouth itself (Cio, 11 Dec 03:11): a
+        // glowing kiln, not a black hole — orange #FF7A2E rim
+        // ring, gradient base #7A1E08 at the edge to #FF4A1A
+        // at the centre, white-hot heart, and orange light
+        // radiating upward off the mouth (additive glow discs
+        // stacked and shrinking, opacity 0.6 at the base) with
+        // a small point-light pool spilling onto the lane.
+        // Tints divide by the glow disc's gold vertex colour.
+        const kiln = [
+          [76, 3, 0.95, [1.0, 0.58, 0.43]],   // #FF7A2E rim ring
+          [64, 4, 0.98, [0.48, 0.14, 0.07]],  // #7A1E08 edge
+          [48, 5, 0.98, [0.85, 0.24, 0.10]],  // gradient mid
+          [32, 6, 1.0, [1.0, 0.35, 0.24]],    // #FF4A1A centre
+          [17, 7, 1.0, [1.5, 0.85, 0.45]],    // white-hot heart
+          [96, 10, 0.35, [1.0, 0.50, 0.30]],  // point-light pool
+          [58, 30, 0.6, [1.0, 0.45, 0.25]],   // radiating column
+          [40, 56, 0.45, [1.0, 0.42, 0.22]],
+          [24, 84, 0.30, [1.0, 0.40, 0.20]],
+        ];
+        for (const [scale, y, alpha, tint] of kiln) {
+          m4Model(model, mx, y, mz, 0, 0, 0, scale);
+          setMVP(model);
+          drawMesh(G3, scene.dyn.glow, { model, alpha, unlit: true, tint });
+        }
+      } else {
+        m4Model(model, mx, 4, mz, 0, 0, 0, 27);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.glow, { model, alpha: 0.46 * boost, unlit: true });
+      }
       if (s > 0.02) {
         m4Model(model, lx, 6, lz, 0, 0, 0, 145);
         setMVP(model);
