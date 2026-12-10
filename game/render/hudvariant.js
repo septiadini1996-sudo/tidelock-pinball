@@ -216,7 +216,9 @@ function formulaBanner(ctx, text, r) {
   ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
   ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
-  let size = 23;
+  // Variant H frame 2: the formula grows with the rest of the
+  // frame's text (23 -> 27 px); the fit loop still guards width.
+  let size = STAGE.hudH && r.banner ? 27 : 23;
   ctx.font = `800 ${size}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
   while (ctx.measureText(line).width > w - 32 && size > 15) {
     size -= 1;
@@ -230,15 +232,21 @@ function formulaBanner(ctx, text, r) {
 function jackpotOverlay(ctx, text, r) {
   if (!r.banner) return;
   const bad = r.banner.text.includes('TILT');
-  const w = 640;
+  // Variant H frame 2: kiencx-class text clarity — the overlay
+  // rides higher (clear of the foreground flippers the low
+  // camera raises) and the headline/sub grow a full class:
+  // 46 -> 62 px and 19 -> 26 px on this 720p stage.
+  const big = STAGE.hudH && !bad;
+  const w = big ? 720 : 640;
   const x = 640 - w / 2;
-  const y = 238;
+  const y = big ? 112 : 238;
+  const h = big ? 146 : 118;
   ctx.fillStyle = bad ? 'rgba(60,14,10,0.55)' : 'rgba(36,21,5,0.55)';
-  ctx.beginPath(); ctx.roundRect(x, y, w, 118, 12); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
   ctx.strokeStyle = bad ? INK.red : trimInk();
   ctx.lineWidth = 2.5; ctx.stroke();
-  text(r.banner.text, 640, y + 44, 46, bad ? '#ff8a7a' : INK.gold, 'center', 800);
-  text(r.banner.sub, 640, y + 88, 19, INK.cream, 'center', 700);
+  text(r.banner.text, 640, y + (big ? 56 : 44), big ? 62 : 46, bad ? '#ff8a7a' : INK.gold, 'center', 800);
+  text(r.banner.sub, 640, y + (big ? 114 : 88), big ? 26 : 19, INK.cream, 'center', 700);
 }
 
 /** Slim gameplay panels (spec point 2): left Ember Tide + Hold,
@@ -248,12 +256,17 @@ export function slimPlayPanels() {
   return (ctx, text, G) => {
     const r = G.rules;
     const m = r.meta;
+    // Variant H frame 2 only (jackpot banner standing): panel
+    // numbers grow a class — tide % 46->54, hold 32->42 (the
+    // >=40 main-number class), lit values 16->21, mode 19->24.
+    // Every other frame keeps G's sizes byte-for-byte.
+    const big = STAGE.hudH && !!(r.banner && r.banner.text === 'FURNACE JACKPOT!');
     paintColumns(ctx);
     // Left 1: Ember Tide, the percentage huge.
     slimBox(ctx, LEFT_X, 94, 196);
     slimTitle(text, LEFT_X, 94, 'EMBER TIDE');
     const tier = tideTier(r);
-    text(`${Math.round(r.tide)}%`, LEFT_X + PANEL_W / 2, 94 + 66, 46, STAGE.hud === 'E' ? tideRamp(r.tide).accentCss : tier.color, 'center', 800);
+    text(`${Math.round(r.tide)}%`, LEFT_X + PANEL_W / 2, 94 + 66, big ? 54 : 46, STAGE.hud === 'E' ? tideRamp(r.tide).accentCss : tier.color, 'center', 800);
     text(`${tier.label} · TIER x${tideMult(r)}`, LEFT_X + PANEL_W / 2, 94 + 102, 14, INK.cream, 'center', 700);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(LEFT_X + 12, 94 + 120, PANEL_W - 24, 14);
@@ -273,7 +286,7 @@ export function slimPlayPanels() {
     // Left 2: Hold, the money at risk, plus the banked score.
     slimBox(ctx, LEFT_X, 306, 196);
     slimTitle(text, LEFT_X, 306, 'IN THE HOLD');
-    text(fmt(r.hold), LEFT_X + PANEL_W / 2, 306 + 62, 32, r.hold > 0 ? INK.amber : INK.muted, 'center', 800);
+    text(fmt(r.hold), LEFT_X + PANEL_W / 2, 306 + 62, big ? 42 : 32, r.hold > 0 ? INK.amber : INK.muted, 'center', 800);
     text('AT RISK', LEFT_X + PANEL_W / 2, 306 + 92, 12.5, INK.muted, 'center', 700);
     // Variant D prints the cargo-armed bank the engine will
     // actually pay (hold x1.5), matching the formula banner.
@@ -291,15 +304,15 @@ export function slimPlayPanels() {
       ctx.beginPath(); ctx.arc(RIGHT_X + 18, yy - 8, 12, 0, Math.PI * 2);
       ctx.strokeStyle = i % 2 ? 'rgba(183,140,255,0.5)' : 'rgba(46,230,200,0.5)';
       ctx.lineWidth = 2; ctx.stroke();
-      text(row.name, RIGHT_X + 34, yy - 8, 13, INK.cream, 'left', 700);
-      text(fmt(row.value), RIGHT_X + 34, yy + 14, 16, INK.gold, 'left', 800);
+      text(row.name, RIGHT_X + 34, yy - 8, big ? 15 : 13, INK.cream, 'left', 700);
+      text(fmt(row.value), RIGHT_X + 34, yy + 14, big ? 21 : 16, INK.gold, 'left', 800);
     });
     // Right 2: the active mode.
     slimBox(ctx, RIGHT_X, 306, 196);
     slimTitle(text, RIGHT_X, 306, 'MODE');
     const mode = activeMode(r);
-    wrapWords(mode.name, 13).slice(0, 3).forEach((ln, i) => {
-      text(ln, RIGHT_X + PANEL_W / 2, 306 + 58 + i * 26, 19, TEAL, 'center', 800);
+    wrapWords(mode.name, big ? 11 : 13).slice(0, 3).forEach((ln, i) => {
+      text(ln, RIGHT_X + PANEL_W / 2, 306 + 58 + i * (big ? 30 : 26), big ? 24 : 19, TEAL, 'center', 800);
     });
     wrapWords(mode.fact, 17).forEach((ln, i) => {
       text(ln, RIGHT_X + PANEL_W / 2, 306 + 140 + i * 18, 12.5, INK.cream, 'center', 700);

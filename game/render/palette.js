@@ -15,7 +15,7 @@ export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
 // black pillarbox the site wraps around a portrait shot. Only the
 // staging path flips this on (game.js, before the renderer exists);
 // live play never sees it.
-export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, crewClear: false };
+export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, hudH: false, crewClear: false };
 
 export function setLandscapeStage() {
   VIEW.width = 1280;
@@ -28,7 +28,15 @@ export function setLandscapeStage() {
 // the stage) own the edges, and the closer camera (render3d)
 // makes the cabinet itself fill 60-65% of the frame width.
 export function setHudVariant(variant) {
-  STAGE.hud = variant;
+  // Variant H (Cio, 10 Dec night) rides variant G everywhere —
+  // same pixel-law palette, same slim panels, same manifest —
+  // and differs ONLY on the second dossier frame (jackpot):
+  // the camera drops to the low raking 3D angle and the text
+  // grows, because cover and frame 2 read as the same shot.
+  // Keeping hud='G' under the hudH flag is what holds frames
+  // 1, 3 and 4 byte-identical to G.
+  STAGE.hudH = variant === 'H';
+  STAGE.hud = STAGE.hudH ? 'G' : variant;
   STAGE.tableX = 190;
   STAGE.tableW = 900;
 }

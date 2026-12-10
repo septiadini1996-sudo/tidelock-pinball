@@ -50,6 +50,15 @@ const CAM_HUD = { eye: [0, 860, 950], tgt: [0, 0, -20], fov: 44 };
 // Side buildings crop, as Cio allowed. Gameplay frames only:
 // the result/manifest frame keeps the C camera byte-for-byte.
 const CAM_HUD_D = { eye: [0, 720, 1000], tgt: [0, 0, 230], fov: 46 };
+// Variant H frame-2 camera (Cio: lower, tilted 3D like kiencx,
+// cover and frame 2 must not read as the same shot): the eye
+// drops from D's 720 to 400 so the table rakes away in strong
+// perspective and the foreground flippers/ball loom, but the
+// target stays down-table (z 140, not the celebration -140) so
+// both flippers and the drain stay above the formula banner —
+// the full celebration eye buried the foot under it (gauntlet
+// round 1: drain hidden, foreground bat a red block).
+const CAM_HUD_H = { eye: [0, 470, 980], tgt: [0, 0, 175], fov: 48 };
 const SUN = [-0.45, 0.8, 0.55];
 // v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
 // harbour), not cold blue — distance warms instead of greying out.
@@ -99,11 +108,21 @@ export function createScene3D(canvas) {
 
   function draw(G) {
     const r = G.rules;
-    const s = STAGE.hud ? 0 : celebrationStrength(r);
+    // Variant H frame 2 (Cio: "turunkan pengambilan kamera
+    // tabelnya seperti kiencx miring 3D ... screenshot cover
+    // dan yang kedua terlihat sama saja"): the jackpot frame
+    // alone drops to the low raking celebration camera —
+    // foreground flippers and ball huge, the table raking
+    // away — while every other HUD frame keeps s=0 and the
+    // D/G camera. The strength still reads the live banner
+    // state, so this is the same celebration the player gets.
+    const s = STAGE.hudH ? celebrationStrength(r)
+      : STAGE.hud ? 0 : celebrationStrength(r);
     const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play'; // F rides D's camera
     const camMain = dCam ? CAM_HUD_D
       : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
-    const camCeleb = STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
+    const camCeleb = STAGE.hudH ? CAM_HUD_H
+      : STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
     const eye = lerp3(camMain.eye, camCeleb.eye, s);
     const tgt = lerp3(camMain.tgt, camCeleb.tgt, s);
     const fov = lerp(camMain.fov, camCeleb.fov, s) * Math.PI / 180;
@@ -340,13 +359,16 @@ export function createScene3D(canvas) {
       const b = G.balls[0];
       m4Model(model, 0, 130, 630, 0, 0, 0, 1.7);
       setMVP(model);
-      drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.12 * s, unlit: true });
+      // Variant H: the halo/bead discs read as pale coins over
+      // the blue floor at judge size — halve them so the ball
+      // itself, not its glow, is the foreground actor.
+      drawMesh(G3, scene.dyn.ballGold, { model, alpha: (STAGE.hudH ? 0.06 : 0.12) * s, unlit: true });
       const n = Math.max(b.trail ? b.trail.length : 0, 1);
       for (let i = 0; i < n; i += 1) {
         const f = (i + 1) / n;
         m4Model(model, (1 - f) * 125, 130 + (1 - f) * 170, 630 - (1 - f) * 55, 0, 0, 0, 0.3 + 0.55 * f);
         setMVP(model);
-        drawMesh(G3, scene.dyn.ballGold, { model, alpha: f * 0.4 * s, unlit: true });
+        drawMesh(G3, scene.dyn.ballGold, { model, alpha: f * (STAGE.hudH ? 0.2 : 0.4) * s, unlit: true });
       }
       setMVP(G3.identity);
     }
