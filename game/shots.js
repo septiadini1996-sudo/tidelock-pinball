@@ -62,7 +62,7 @@ export function stageShot(name, deps) {
   if (name === 'play') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 86400, hold: 12750, tide: 80, ballNumber: 2, serveAt: -5, // served 5 s ago: the 8 s ball save is genuinely live (2.9 s left at paint)
+      score: 86400, hold: 12750, tide: 50, ballNumber: 2, serveAt: -99,
       letters: { T: true, I: true, D: true, E: false },
     });
     // Campaign state the callout panels print: night 2, a manifest
@@ -77,11 +77,14 @@ export function stageShot(name, deps) {
       },
     });
     const ball = createBall();
-    ball.mode = BALL_MODE.RAMP;
-    ball.rampT = 300;
+    ball.mode = BALL_MODE.PLAY;
+    ball.x = 332; ball.y = 1038; ball.vx = -95; ball.vy = -175;
+    ball.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
     G.balls = [ball];
     G.sidePanels = STAGE.hud ? slimPlayPanels() : playSidePanels();
-    settle(8);
+    settle(3);
+    G.flippers.left.angle = -0.18;
+    updateFlipper(G.flippers.left, 0);
   } else if (name === 'mb' || name === 'order') {
     // HUD-variant staging (spec point 8): storm multiball and the
     // furnace-order mode as their own frames, both mid-ball with
@@ -205,6 +208,35 @@ export function stageShot(name, deps) {
     settle(2);
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);
+  } else if (name === 'furnace') {
+    // I.5 screenshot 2: Furnace Gate open, tide 100%, Gold Lane
+    // lit, ball in the Gold Lane with its light trail. Banner
+    // arithmetic is the engine's: jackpot 50,000 x FULL x3.
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 162300, hold: 48300, tide: 100, gateTimer: 14,
+      ballNumber: 2, serveAt: -99,
+      letters: { T: true, I: true, D: true, E: false },
+      banner: null,
+    });
+    Object.assign(r.meta, {
+      night: 3, passengersTonight: 41, passengersTotal: 176,
+      career: {
+        'BUOY BUMPERS': 240, 'SLINGSHOTS': 132, 'HARBOUR BEACON': 31, 'PROPELLER': 104,
+        'FERRY RAMP': 8, 'TIDE WORD': 3, 'WHARF TARGETS': 16,
+        'T-LANE': 35, 'I-LANE': 28, 'D-LANE': 40, 'E-LANE': 24,
+        'BALL LOCK': 2, 'SKILL SHOT': 3, 'WHARF INLANES': 64, 'GOLD LANE': 29,
+      },
+    });
+    G.devices.gate.angle = GATE.openAngle;
+    G.devices.gate.target = GATE.openAngle;
+    const laneBall = createBall();
+    laneBall.mode = BALL_MODE.PLAY;
+    laneBall.x = 502; laneBall.y = 640; laneBall.vx = -20; laneBall.vy = 240;
+    laneBall.trail = [{ x: 502, y: 470 }, { x: 502, y: 540 }, { x: 502, y: 595 }];
+    G.balls = [laneBall];
+    G.sidePanels = slimPlayPanels();
+    settle(2);
   } else if (name === 'jackpot' || name === 'jp') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
@@ -336,7 +368,7 @@ export function stageShot(name, deps) {
       { name: 'THE FIRST MATE', score: 17030 },
       { name: 'THE DECKHAND', score: 12675 },
     ];
-    if (name === 'lastferry-result') {
+    if (name === 'lastferry-result' || name === 'result') {
       // She sailed with 9 of 12: the bonus (9 x the 48,300 hold
       // she wagered) is already in the score the LED plate
       // prints, and the manifest carries her SAILED stamps.

@@ -66,7 +66,7 @@ function activeMode(r) {
     return { name: 'FURNACE JACKPOT', fact: `GATE OPEN ${Math.ceil(r.gateTimer)}s` };
   }
   if (r.multiball) return { name: 'STORM MULTIBALL', fact: '2 BALLS LIVE · x2' };
-  if (r.gateTimer > 0) return { name: 'FURNACE GATE', fact: `CLOSES IN ${r.gateTimer.toFixed(1)}s` };
+  if (r.gateTimer > 0) return { name: 'FURNACE GATE OPEN', fact: `CLOSES IN ${r.gateTimer.toFixed(1)}s` };
   if (r.order) {
     const fact = r.order === 'LOAD THE BELLS' ? 'NEXT BANK PAYS x1.5'
       : r.order === 'STOKE THE FURNACE' ? 'BALL SAVE 14s · WALL x2'

@@ -51,6 +51,13 @@ if (shot) {
   setLandscapeStage();
   const hudVariant = params.get('hud');
   if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].includes(hudVariant)) setHudVariant(hudVariant);
+  // I.5 dossier hooks open directly: ?scene=play|furnace|lastferry|result
+  // ride the G slim grammar + their own camera, no extra params.
+  if (['play', 'furnace', 'lastferry', 'result'].includes(shot)) {
+    if (!hudVariant) setHudVariant('G');
+    STAGE.cam = shot;
+    if (shot !== 'result') STAGE.crewClear = true;
+  }
   // Variant D gameplay frames clear the giant front-quay 3D crew
   // off the flipper area (the 2D crew at the table edge remain);
   // the result frame keeps the C scene byte-for-byte.

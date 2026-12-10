@@ -60,6 +60,10 @@ const CAM_HUD_D = { eye: [0, 720, 1000], tgt: [0, 0, 230], fov: 46 };
 // the full celebration eye buried the foot under it (gauntlet
 // round 1: drain hidden, foreground bat a red block).
 const CAM_HUD_H = { eye: [0, 470, 980], tgt: [0, 0, 175], fov: 48 };
+// I.5 scene cameras — no two dossier frames share a camera:
+// play = steep D; furnace = lower, leaning toward the Gold Lane
+// (right), flippers still in frame; lastferry = low raking celeb.
+const CAM_FURNACE = { eye: [150, 560, 990], tgt: [70, 0, 130], fov: 47 };
 const SUN = [-0.45, 0.8, 0.55];
 // v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
 // harbour), not cold blue — distance warms instead of greying out.
@@ -125,7 +129,9 @@ export function createScene3D(canvas) {
     const s = Math.max(ferryS, STAGE.hudH ? celebrationStrength(r)
       : STAGE.hud ? 0 : celebrationStrength(r));
     const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play'; // F rides D's camera
-    const camMain = dCam ? CAM_HUD_D
+    const camMain = STAGE.cam === 'furnace' ? CAM_FURNACE
+      : STAGE.cam === 'play' ? CAM_HUD_D
+      : dCam ? CAM_HUD_D
       : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
     const camCeleb = STAGE.hudH ? CAM_HUD_H
       : STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
@@ -161,6 +167,12 @@ export function createScene3D(canvas) {
     gl.uniform1f(loc.uFogNear, lerp(3200, 6000, s));
     gl.uniform1f(loc.uFogFar, lerp(8000, 13000, s));
     gl.uniform3fv(loc.uCamPos, eye);
+    // I.5: floor follows tide every frame; Last Ferry holds full gold.
+    const ferryPhase = r.lastFerry && r.lastFerry.phase;
+    const uTide = (ferryPhase === FERRY.RISING || ferryPhase === FERRY.BOARDING || ferryPhase === FERRY.DEPARTING)
+      ? 1 : Math.min(Math.max(r.tide, 0), 100) / 100;
+    gl.uniform1f(loc.uTide, uTide);
+    gl.uniform1f(loc.uTime, r.now);
 
     // World → screen projection (overlay space), used for the crew
     // name labels and the numbered shot badges. On the landscape
@@ -187,7 +199,7 @@ export function createScene3D(canvas) {
         const dim = item.texture === tex.compass || item.texture === tex.anchor ? 0.42 : 0.46;
         tint = tint.map((v) => v * dim);
       }
-      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint });
+      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint, floor: item.floor });
       setMVP(G3.identity);
     }
 

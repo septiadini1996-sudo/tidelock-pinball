@@ -107,9 +107,62 @@ const FRAG_SRC = `
   uniform float uTexOn;
   uniform vec3 uTint;
   uniform sampler2D uTex;
+  uniform float uTide;
+  uniform float uTime;
+  uniform float uFloor;
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  vec3 tideFloor(vec2 uv, vec3 tex) {
+    float t = clamp(uTide, 0.0, 1.0);
+    vec3 night = vec3(0.055, 0.133, 0.200);   // #0E2233
+    vec3 mid = vec3(0.086, 0.227, 0.290);     // #163A4A
+    vec3 base = mix(night, mid, smoothstep(0.0, 0.5, t));
+    float detail = 0.80 + 0.45 * dot(tex, vec3(0.299, 0.587, 0.114));
+    base *= detail;
+    // Ember veins: ridged deterministic noise, widening with tide.
+    float n = vnoise(uv * vec2(14.0, 22.0)) * 0.65
+            + vnoise(uv * vec2(34.0, 52.0)) * 0.35;
+    float ridge = 1.0 - abs(n * 2.0 - 1.0);
+    float width = mix(0.965, 0.80, smoothstep(0.0, 0.76, t));
+    float vein = smoothstep(width, 1.0, ridge);
+    float pulse = 0.85 + 0.15 * sin(uTime * 2.0);
+    float veinAlpha = mix(0.30, 0.80, smoothstep(0.0, 0.5, t)) * pulse;
+    vec3 ember = vec3(1.0, 0.478, 0.180);     // #FF7A2E
+    base = mix(base, ember, vein * veinAlpha);
+    // Orange pools around drain + inlanes from 76% up.
+    float poolAmt = smoothstep(0.60, 0.85, t);
+    float dDrain = length((uv - vec2(0.50, 0.97)) * vec2(1.0, 1.6));
+    float dInL = length((uv - vec2(0.16, 0.88)) * vec2(1.0, 1.6));
+    float dInR = length((uv - vec2(0.84, 0.88)) * vec2(1.0, 1.6));
+    float pool = max(smoothstep(0.30, 0.02, dDrain),
+                 max(smoothstep(0.22, 0.02, dInL), smoothstep(0.22, 0.02, dInR)));
+    base = mix(base, ember * 0.9, pool * poolAmt * (0.35 + 0.4 * n));
+    // Liquid gold at full tide: #E08A2A with flowing #FFD36B noise.
+    float goldAmt = smoothstep(0.76, 1.0, t);
+    float flow = vnoise(uv * vec2(9.0, 14.0) + vec2(0.0, -uTime * 0.05));
+    vec3 gold = mix(vec3(0.878, 0.541, 0.165), vec3(1.0, 0.827, 0.420),
+                    smoothstep(0.35, 0.85, flow));
+    gold *= 0.85 + 0.30 * detail;
+    base = mix(base, gold, goldAmt);
+    // Veins keep burning through the gold.
+    base = mix(base, vec3(1.0, 0.90, 0.55), vein * goldAmt * 0.5);
+    return base;
+  }
   void main() {
     vec3 col = vColor * uTint;
-    if (uTexOn > 0.5) col *= texture2D(uTex, vUv).rgb;
+    vec3 tex = texture2D(uTex, vUv).rgb;
+    if (uFloor > 0.5) col = tideFloor(vUv, tex);
+    else if (uTexOn > 0.5) col *= tex;
     if (uUnlit < 0.5) {
       // v1.0.5 relight: one warm lantern-gold key light, a warm
       // hemisphere ambient (lit decks bounce gold, shadowed hulls
@@ -178,6 +231,9 @@ export function createGL(canvas) {
     uTexOn: gl.getUniformLocation(prog, 'uTexOn'),
     uTint: gl.getUniformLocation(prog, 'uTint'),
     uTex: gl.getUniformLocation(prog, 'uTex'),
+    uTide: gl.getUniformLocation(prog, 'uTide'),
+    uTime: gl.getUniformLocation(prog, 'uTime'),
+    uFloor: gl.getUniformLocation(prog, 'uFloor'),
   };
   // 1x1 white texture as the default binding.
   const white = gl.createTexture();
@@ -301,6 +357,7 @@ export function drawMesh(G3, mesh, opts = {}) {
   gl.uniform1f(loc.uAlpha, opts.alpha ?? 1);
   gl.uniform1f(loc.uUnlit, opts.unlit ? 1 : 0);
   gl.uniform1f(loc.uTexOn, opts.texture ? 1 : 0);
+  gl.uniform1f(loc.uFloor, opts.floor ? 1 : 0);
   // Variant E world tint (tide palette); white = untouched.
   const tint = opts.tint || [1, 1, 1];
   gl.uniform3f(loc.uTint, tint[0], tint[1], tint[2]);

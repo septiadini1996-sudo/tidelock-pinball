@@ -389,7 +389,7 @@ export function buildScene(gl, table, tex) {
     const mb = new MeshBuilder();
     mb.quad([-360, 0, -587], [-360, 0, 587], [360, 0, 587], [360, 0, -587], [1, 1, 1],
       [[0, 0], [0, 1], [1, 1], [1, 0]]);
-    add(mb, { texture: tex.floor });
+    add(mb, { texture: tex.floor, floor: true });
   }
   // --- Cabinet + rails from the frozen segment data ---
   {
