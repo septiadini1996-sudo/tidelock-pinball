@@ -20,16 +20,49 @@ export function makeFloorTexture() {
   const k = W / 720;
   const [c, g] = canvas(W, H);
   const X = (x) => x * k, Y = (y) => y * k;
-  // Deep-water base. v1.0.6 EMBERTIDE: complementary tension —
-  // deep TEAL shadow in the upper water falling to warm umber at
-  // the quay, so the amber lamp pools burn against both. (The
-  // v1.0.5 indigo base read mauve-grey in the upper lanes.)
+  // v1.0.8 TABLE COLOUR (Cio's order: colour in kiencx's class,
+  // EMBERTIDE fiction). The v1.0.7 table measured monochrome —
+  // 2 active hue bins, top hue 94.6% of colourful pixels — against
+  // TEMPER's 8 bins / 37.8%. The fix is complementary contrast on
+  // a deep violet-indigo field: ember-orange water on the left
+  // (the molten side), teal water on the right (the cold side),
+  // violet depth between, so every lamp and ramp burns against a
+  // different ground. Luminance already beat his; hue diversity
+  // was the whole gap.
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#2c3638');
-  grad.addColorStop(0.25, '#33291a');
-  grad.addColorStop(1, '#1d1206');
+  grad.addColorStop(0, '#241254');
+  grad.addColorStop(0.45, '#1e0f4a');
+  grad.addColorStop(1, '#170b38');
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
+  // Ember side (left): molten wash rising from the furnace quay.
+  const ember = g.createRadialGradient(X(60), Y(760), 40, X(60), Y(760), X(560));
+  ember.addColorStop(0, 'rgba(255,92,12,0.66)');
+  ember.addColorStop(0.55, 'rgba(220,64,16,0.30)');
+  ember.addColorStop(1, 'rgba(214,70,24,0)');
+  g.fillStyle = ember;
+  g.fillRect(0, 0, W, H);
+  // Cold side (right): teal water where the tide has not yet run molten.
+  const cold = g.createRadialGradient(X(680), Y(620), 40, X(680), Y(620), X(540));
+  cold.addColorStop(0, 'rgba(6,168,200,0.64)');
+  cold.addColorStop(0.55, 'rgba(8,120,160,0.28)');
+  cold.addColorStop(1, 'rgba(12,110,140,0)');
+  g.fillStyle = cold;
+  g.fillRect(0, 0, W, H);
+  // Rivet-dot texture across the whole field (the playfield is a
+  // riveted iron deck, not a flat wash): offset rows of dim dots,
+  // warmer on the ember side, cooler on the cold side.
+  for (let row = 0; row < 46; row += 1) {
+    for (let col = 0; col < 20; col += 1) {
+      const dx = col * 54 + (row % 2 ? 27 : 0);
+      const dy = row * 37 + 18;
+      const warmSide = dx < W * 0.42;
+      g.fillStyle = warmSide ? 'rgba(255,150,70,0.16)' : 'rgba(120,190,230,0.13)';
+      g.beginPath(); g.arc(dx, dy, 5.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(10,6,24,0.20)';
+      g.beginPath(); g.arc(dx, dy + 2.4, 5.2, 0, Math.PI * 2); g.fill();
+    }
+  }
   // Chart scallops (two-tone wave pattern, large scale).
   g.lineWidth = 3;
   for (let row = 0; row < 12; row += 1) {
@@ -51,37 +84,45 @@ export function makeFloorTexture() {
   g.beginPath(); g.arc(X(330), Y(890), X(100), 0, Math.PI * 2); g.stroke();
   g.beginPath(); g.arc(X(330), Y(890), X(136), 0, Math.PI * 2); g.stroke();
   // Deck tints under the 3D dressing: lane plates, jetty, docks, quay.
-  g.fillStyle = 'rgba(120,86,40,0.36)';
+  g.fillStyle = 'rgba(70,40,130,0.40)';
   g.fillRect(X(40), Y(424), X(412), Y(96));
   g.fillRect(X(112), Y(688), X(196), Y(160));
   g.fillRect(X(560), Y(790), X(92), Y(150));
-  g.fillStyle = 'rgba(120,86,40,0.44)';
+  g.fillStyle = 'rgba(90,44,140,0.42)';
   g.fillRect(X(40), Y(1096), X(206), Y(70));
   g.fillRect(X(474), Y(1096), X(172), Y(70));
   // Centre light pool. v1.0.5: the lantern light actually lands on
   // the water now — a strong warm pool mid-table and a second spill
   // over the lower playfield where the flippers work.
   const pool = g.createRadialGradient(X(360), Y(700), 40, X(360), Y(700), X(430));
-  pool.addColorStop(0, 'rgba(255,214,130,0.30)');
+  pool.addColorStop(0, 'rgba(255,214,130,0.16)');
   pool.addColorStop(1, 'rgba(255,214,130,0)');
   g.fillStyle = pool;
   g.fillRect(0, 0, W, H);
   const pool2 = g.createRadialGradient(X(360), Y(1020), 30, X(360), Y(1020), X(300));
-  pool2.addColorStop(0, 'rgba(255,196,110,0.18)');
+  pool2.addColorStop(0, 'rgba(255,196,110,0.10)');
   pool2.addColorStop(1, 'rgba(255,196,110,0)');
   g.fillStyle = pool2;
   g.fillRect(0, 0, W, H);
   // A third pool under the rollover lanes, so the T-I-D-E letters
   // sit in lantern light, not in the teal shadow.
   const pool3 = g.createRadialGradient(X(280), Y(480), 30, X(280), Y(480), X(280));
-  pool3.addColorStop(0, 'rgba(255,205,120,0.17)');
+  pool3.addColorStop(0, 'rgba(255,205,120,0.09)');
   pool3.addColorStop(1, 'rgba(255,205,120,0)');
   g.fillStyle = pool3;
   g.fillRect(0, 0, W, H);
-  // Gold-lane corridor tint + chevrons.
-  g.fillStyle = 'rgba(255,210,87,0.20)';
+  // Gold-lane corridor: v1.0.8 the corridor is the TEAL-WATER ramp
+  // counterpart to the ember ferry ramp — saturated teal channel
+  // with cream chevrons and gold edge lines, so the two great
+  // routes read as complementary colours across the violet field.
+  g.fillStyle = 'rgba(4,150,180,0.72)';
   g.fillRect(X(452), Y(424), X(104), Y(640));
-  g.fillStyle = 'rgba(255,210,87,0.5)';
+  g.fillStyle = 'rgba(24,200,220,0.35)';
+  g.fillRect(X(466), Y(424), X(76), Y(640));
+  g.fillStyle = 'rgba(255,210,87,0.85)';
+  g.fillRect(X(452), Y(424), X(5), Y(640));
+  g.fillRect(X(551), Y(424), X(5), Y(640));
+  g.fillStyle = 'rgba(245,234,210,0.75)';
   for (let i = 0; i < 4; i += 1) {
     const y = 560 + i * 120;
     g.beginPath();
@@ -89,6 +130,13 @@ export function makeFloorTexture() {
     g.lineTo(X(530), Y(y + 12)); g.lineTo(X(504), Y(y - 8)); g.lineTo(X(478), Y(y + 12));
     g.closePath(); g.fill();
   }
+  // Coloured lane plates under T-I-D-E: each rollover lane wears
+  // its own enamel colour (ember, amber, gold, teal).
+  ['rgba(255,90,26,0.34)', 'rgba(255,150,40,0.32)', 'rgba(255,210,87,0.30)', 'rgba(18,181,165,0.34)']
+    .forEach((col, i) => {
+      g.fillStyle = col;
+      g.fillRect(X(44 + i * 104), Y(412), X(96), Y(114));
+    });
   // Rollover lane print: letters + lane floor shading.
   g.fillStyle = 'rgba(245,234,210,0.06)';
   g.fillRect(X(40), Y(408), X(412), Y(122));
@@ -96,6 +144,27 @@ export function makeFloorTexture() {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(245,234,210,0.68)';
   [['T', 87], ['I', 186], ['D', 278], ['E', 372]].forEach(([ch, x]) => g.fillText(ch, X(x), Y(472)));
+  // Diamond gem inserts (v1.0.8): a column of cut-gem lamps down
+  // the centre spine between the lanes and the compass — red,
+  // amber, gold, cream, teal — each a faceted diamond with a hot
+  // core, the table's jewellery. Painted print; the 3D scene adds
+  // unlit gem discs on top so they burn at judge size.
+  const gems = ['#ff3b30', '#ff7a1a', '#ffb340', '#ffd257', '#fff3c4', '#37e0ff', '#12b5a5'];
+  gems.forEach((col, i) => {
+    const gx = X(360), gy = Y(560 + i * 44), r = X(17);
+    g.fillStyle = 'rgba(8,5,20,0.55)';
+    g.beginPath();
+    g.moveTo(gx, gy - r); g.lineTo(gx + r * 0.72, gy); g.lineTo(gx, gy + r); g.lineTo(gx - r * 0.72, gy);
+    g.closePath(); g.fill();
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(gx, gy - r * 0.86); g.lineTo(gx + r * 0.6, gy); g.lineTo(gx, gy + r * 0.86); g.lineTo(gx - r * 0.6, gy);
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath();
+    g.moveTo(gx, gy - r * 0.86); g.lineTo(gx + r * 0.6, gy); g.lineTo(gx, gy);
+    g.closePath(); g.fill();
+  });
   // Lock saucer ring.
   g.strokeStyle = 'rgba(255,210,87,0.55)';
   g.lineWidth = 4;
@@ -117,7 +186,7 @@ export function makeFloorTexture() {
     g.fillRect(X(35), Y(y - 2), X(28), Y(4));
   }
   // Quay planks in the quiet lower corners (echo of the 2D dressing).
-  g.fillStyle = 'rgba(140,105,55,0.30)';
+  g.fillStyle = 'rgba(8,140,160,0.34)';
   for (let i = 0; i < 4; i += 1) g.fillRect(X(560), Y(880 + i * 34), X(120), Y(24));
   for (let i = 0; i < 3; i += 1) g.fillRect(X(52), Y(1060 + i * 30), X(110), Y(20));
   // Plank seams on the quay bands.

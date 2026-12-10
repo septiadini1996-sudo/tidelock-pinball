@@ -133,17 +133,18 @@ export function createScene3D(canvas) {
 
     // Lane lamps from the letter state.
     const lanes = [['laneT', 'T'], ['laneI', 'I'], ['laneD', 'D'], ['laneE', 'E']];
-    for (const [id, ch] of lanes) {
+    lanes.forEach(([id, ch], li) => {
       const sn = sensors[id];
       const [x, z] = W(sn.x, sn.y);
-      pose(r.letters[ch] ? scene.dyn.laneLit : scene.dyn.laneDim, x, 1.5, z, 0, { unlit: !!r.letters[ch] });
+      // v1.0.8: lit lane lamps burn in their lane colour.
+      pose(r.letters[ch] ? scene.dyn.laneCols[li] : scene.dyn.laneDim, x, 1.5, z, 0, { unlit: !!r.letters[ch] });
       if (r.letters[ch]) {
         m4Model(model, x, 2.5, z, 0, 0, 0, 13);
         setMVP(model);
         drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: 0.9 });
         setMVP(G3.identity);
       }
-    }
+    });
 
     // Moving hardware.
     const [gx, gz] = W(GATE.pivot.x, GATE.pivot.y);
@@ -223,7 +224,7 @@ export function createScene3D(canvas) {
       m4Identity(scaleM); scaleM[0] = 616; scaleM[10] = (r.tide / 100) * 760;
       m4Multiply(model, model, scaleM);
       setMVP(model); m3Normal(nrm, model);
-      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: 0.30 });
+      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: 0.20 });
     }
     // Lighthouse beam, sweeping slowly with the rules clock.
     const sweep = -0.45 + Math.sin(r.now * 0.3) * 0.3;

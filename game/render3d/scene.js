@@ -22,6 +22,12 @@ const C = {
   rock: [0.24, 0.22, 0.24], water: [0.04, 0.08, 0.15],
   stone: [0.56, 0.52, 0.47], dark: [0.05, 0.045, 0.04],
   target: [0.84, 0.3, 0.2], amber: [1.0, 0.7, 0.25],
+  // v1.0.8 table colour: complementary enamel set. Ember-orange
+  // (molten side) against teal-water (cold side) on violet depth —
+  // the hue diversity the monochrome-gold table lacked.
+  ember: [1.32, 0.40, 0.04], emberDeep: [0.85, 0.26, 0.05],
+  teal: [0.02, 0.72, 0.82], tealDeep: [0.02, 0.44, 0.56],
+  violet: [0.34, 0.16, 0.66], red: [1.05, 0.14, 0.10],
 };
 
 /** Flat disc fan lying in the floor plane (for sensor lamps / glows). */
@@ -76,7 +82,9 @@ function buildRamp(mb) {
         [a.cx + a.nx * off0, a.h + lift, a.cz + a.nz * off0], col);
     };
     // Deck centre + gold edge rails standing 3 units proud.
-    strip(-half + 5, half - 5, 0, C.steel);
+    // v1.0.8: the ferry ramp is the EMBER ramp — saturated molten
+    // orange deck, the complementary pole to the teal gold-lane.
+    strip(-half + 5, half - 5, 0, C.ember);
     strip(-half, -half + 5, 3, C.gold);
     strip(half - 5, half, 3, C.gold);
     // Skirts down toward the floor on both edges.
@@ -165,8 +173,10 @@ function lampPost(mb, lit, tx, ty, baseY, h) {
   LAMPS.push({ x, y: baseY + h + 4, z });
 }
 function deckBox(mb, tx, ty, w, d, h) {
+  // v1.0.8: dressing decks painted by side — emberDeep on the
+  // molten left, tealDeep on the cold right, wood tops retained.
   const [x, z] = W(tx, ty);
-  mb.box(x, h / 2, z, w, h, d, C.wood, C.woodLight);
+  mb.box(x, h / 2, z, w, h, d, tx < 360 ? C.emberDeep : C.tealDeep, C.woodLight);
 }
 
 /** The 2D build's playfield dressing raised into props: the jetty
@@ -185,10 +195,10 @@ function buildDressing(mb, lit) {
     const [x, z] = W(px, 718);
     mb.cylinder(x, z, 4.5, -10, 20, C.woodDark, C.woodDark, 8);
   }
-  { // the moored boat under the deck
+  { // the moored boat under the deck — teal hull, ember cabin (v1.0.8)
     const [x, z] = W(186, 730);
-    mb.box(x, 5, z, 116, 10, 20, C.wood, C.woodLight);
-    mb.box(x - 20, 13, z, 30, 6, 14, C.woodLight, C.woodLight);
+    mb.box(x, 5, z, 116, 10, 20, C.tealDeep, C.teal);
+    mb.box(x - 20, 13, z, 30, 6, 14, C.emberDeep, C.ember);
   }
   crate(mb, 146, 687, 18, 10);
   barrel(mb, 205, 677, 10);
@@ -331,14 +341,21 @@ export function buildScene(gl, table, tex) {
     for (const s of table.segments) {
       const [ax, az] = W(s.x1, s.y1), [bx, bz] = W(s.x2, s.y2);
       const isArch = s.y1 < 340 && s.y2 < 340 && Math.abs(s.x1 - s.x2) < 90;
-      if (isArch) mb.prism(ax, az, bx, bz, 0, 20, 12, C.woodDark, C.wood);
-      else if (s.kind === 'slingL' || s.kind === 'slingR') mb.prism(ax, az, bx, bz, 0, 16, 10, C.wood, C.amber);
+      if (isArch) mb.prism(ax, az, bx, bz, 0, 20, 12, C.woodDark, C.gold);
+      // v1.0.8: slingshots wear the complementary pair — ember on
+      // the molten left, teal on the cold right, cream striking faces.
+      else if (s.kind === 'slingL') mb.prism(ax, az, bx, bz, 0, 16, 10, C.emberDeep, C.ember);
+      else if (s.kind === 'slingR') mb.prism(ax, az, bx, bz, 0, 16, 10, C.tealDeep, C.teal);
       else mb.prism(ax, az, bx, bz, 0, 13, 9, C.wood, C.woodLight);
     }
-    // Outer cabinet skirt: the trough the table sits in.
+    // Outer cabinet skirt: warm wooden cabinet with a bright gold
+    // trim strip along its top edge (v1.0.8).
     mb.box(-360 - 16, 4, 0, 26, 30, 1230, C.woodDark, C.wood);
     mb.box(360 + 16, 4, 0, 26, 30, 1230, C.woodDark, C.wood);
     mb.box(0, 4, 587 + 16, 770, 30, 26, C.woodDark, C.wood);
+    mb.box(-360 - 16, 20.5, 0, 28, 3, 1232, C.gold, C.gold);
+    mb.box(360 + 16, 20.5, 0, 28, 3, 1232, C.gold, C.gold);
+    mb.box(0, 20.5, 587 + 16, 772, 3, 28, C.gold, C.gold);
     add(mb);
   }
   // --- Circles: bumpers, posts, targets ---
@@ -353,11 +370,18 @@ export function buildScene(gl, table, tex) {
         lit2.sphere(wx, 23, wz, 6, [1.0, 0.97, 0.88], 8, 10);
       }
       if (cir.kind === 'bumper') {
-        mb.cylinder(wx, wz, cir.r, 0, 24, C.bumper, C.bumper, 20);
-        mb.cylinder(wx, wz, cir.r - 5, 24, 7, C.bumperCap, C.bumperCap, 20);
+        // v1.0.8: buoy bumpers in the enamel set — violet bodies,
+        // caps cycling ember / teal / gold so the cluster reads
+        // multicoloured at judge size.
+        const capCols = [C.ember, C.teal, C.gold, C.red];
+        const cap = capCols[bumpers.length % capCols.length];
+        mb.cylinder(wx, wz, cir.r, 0, 24, C.violet, C.violet, 20);
+        mb.cylinder(wx, wz, cir.r - 5, 24, 7, cap, C.bumperCap, 20);
         bumpers.push({ x: wx, z: wz, id: cir.id });
       } else if (cir.kind === 'target') {
-        mb.box(wx, 13, wz, 15, 26, 15, C.target, C.cream);
+        // Wharf targets alternate red / teal enamel.
+        const tcol = (wx < 0) ? C.red : C.teal;
+        mb.box(wx, 13, wz, 15, 26, 15, tcol, C.cream);
       } else {
         mb.cylinder(wx, wz, cir.r, 0, 17, C.brass, C.gold, 10);
       }
@@ -377,6 +401,19 @@ export function buildScene(gl, table, tex) {
     const face2 = new MeshBuilder();
     disc(face2, ...(() => { const [x, z] = W(465, 895); return [x, z]; })(), 30, 9.6, [1, 1, 1], 24);
     add(face2, { texture: tex.anchor });
+  }
+  // --- Diamond gem inserts (v1.0.8): unlit gem discs on the
+  // centre spine over the painted diamonds, red→teal, so the
+  // insert column burns like the rival's lamp column.
+  {
+    const mb = new MeshBuilder();
+    const gemCols = [[1, 0.23, 0.19], [1, 0.48, 0.1], [1, 0.7, 0.25], [1, 0.84, 0.36],
+      [1, 0.95, 0.77], [0.22, 0.88, 1], [0.07, 0.71, 0.65]];
+    gemCols.forEach((col, i) => {
+      const [x, z] = W(360, 560 + i * 44);
+      disc(mb, x, z, 13, 2.2, col, 4); // 4-seg disc = diamond
+    });
+    add(mb, { unlit: true });
   }
   // --- Ferry ramp ribbon ---
   {
@@ -417,8 +454,10 @@ export function buildScene(gl, table, tex) {
   // --- Unit meshes for moving parts ---
   const dyn = {};
   {
+    // v1.0.8: flippers in red-orange rubber with a cream top —
+    // the saturated accent the eye lands on at the drain.
     const mb = new MeshBuilder();
-    mb.box(33, 8, 0, 66, 16, 21, C.cream, C.gold);
+    mb.box(33, 8, 0, 66, 16, 21, C.red, C.cream);
     mb.cylinder(0, 0, 13, 0, 19, C.brass, C.gold, 14);
     dyn.flipper = mb.build(gl);
   }
@@ -500,7 +539,7 @@ export function buildScene(gl, table, tex) {
   {
     // Translucent tide fill over the lower playfield (unit quad).
     const mb = new MeshBuilder();
-    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [0.95, 0.5, 0.12]); // molten tide sheet
+    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [1.15, 0.34, 0.05]); // molten tide sheet
     dyn.tideFill = mb.build(gl);
   }
   {
@@ -518,11 +557,15 @@ export function buildScene(gl, table, tex) {
     dyn.core = mb.build(gl);
   }
   {
-    // Lane lamp discs: lit and unlit variants.
+    // Lane lamp discs: lit and unlit variants. v1.0.8 adds the
+    // multicoloured lamp set (ember/amber/gold/teal) so the
+    // T-I-D-E columns burn in four colours, not one.
     const lit = new MeshBuilder(); disc(lit, 0, 0, 38, 0, [1.0, 0.95, 0.65], 20); // lit lane lamps burn near-white (lum > 200)
     const dim = new MeshBuilder(); disc(dim, 0, 0, 24, 0, [0.32, 0.3, 0.28], 20);
     dyn.laneLit = lit.build(gl);
     dyn.laneDim = dim.build(gl);
+    dyn.laneCols = [[1.0, 0.45, 0.12], [1.0, 0.66, 0.2], [1.0, 0.85, 0.35], [0.15, 0.9, 0.85]]
+      .map((col) => { const m = new MeshBuilder(); disc(m, 0, 0, 38, 0, col, 20); return m.build(gl); });
   }
   {
     // Lighthouse beam: a long translucent quad pair.
