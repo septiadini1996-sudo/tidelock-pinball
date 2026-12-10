@@ -420,12 +420,294 @@ function soulFigure(ctx, x, y, scale, coat) {
 const COATS = ['#7a4a2b', '#5d6b4a', '#8a6a24', '#3e5a6b', '#6b3a4a', '#4a5d7a',
   '#71563a', '#44506b', '#5a3a3a', '#3a6b5d', '#6b5a2e', '#54486b'];
 
+// ---- part 4b: the waiting queue on the dock (Task 4) ---------------
+// Souls not yet aboard stand on a small plank dock at the top edge
+// of the table, beside the ship, in queue order with the next soul
+// at the front nearest her stern. Same figure grammar as the
+// Manifest gallery (coat, hat by trade, face, signature icon in
+// hand), shrunk to dock scale. Idle motion is a deterministic wave
+// and hop off the mode clock — no randomness, same frame every
+// paint. The dock sits clear of both side boards (which end at
+// x=158), the top banner (y<=122) and the hull (stern from x=410).
+const DOCK = { frontX: 372, stepX: 31, feetY: 292 };
+const SOUL_LOOK = [
+  { hat: 'cap', skin: '#e8b98a' }, { hat: 'bare', skin: '#c98a5a' },
+  { hat: 'hood', skin: '#f0c8a0' }, { hat: 'cap', skin: '#e8b98a' },
+  { hat: 'bonnet', skin: '#f0c8a0' }, { hat: 'bare', skin: '#8a5a3a' },
+  { hat: 'bonnet', skin: '#e8b98a' }, { hat: 'cap', skin: '#c98a5a' },
+  { hat: 'hood', skin: '#8a5a3a' }, { hat: 'cap', skin: '#f0c8a0' },
+  { hat: 'bonnet', skin: '#c98a5a' }, { hat: 'cap', skin: '#e8b98a' },
+];
+
+/** Signature trade icon, one per roster soul, drawn in a badge. */
+function signatureIcon(ctx, index, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#3a2812';
+  ctx.fillStyle = '#3a2812';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  switch (index) {
+    case 0: // tea crate
+      ctx.strokeRect(-5, -4, 10, 8);
+      ctx.moveTo(-5, -4); ctx.lineTo(5, 4);
+      ctx.moveTo(5, -4); ctx.lineTo(-5, 4);
+      ctx.stroke();
+      break;
+    case 1: // rope coil
+      ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 2: // lamp
+      ctx.moveTo(-2.5, -5.5); ctx.lineTo(2.5, -5.5);
+      ctx.lineTo(4, 2.5); ctx.lineTo(-4, 2.5); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -0.5, 1.3, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 3: // chart tube
+      ctx.strokeRect(-6.5, -2.5, 9, 5);
+      ctx.beginPath(); ctx.arc(3.5, 0, 2.5, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 4: // bell
+      ctx.moveTo(-4, 3.5);
+      ctx.quadraticCurveTo(-4, -3.5, 0, -5);
+      ctx.quadraticCurveTo(4, -3.5, 4, 3.5);
+      ctx.lineTo(5.5, 5); ctx.lineTo(-5.5, 5); ctx.closePath(); ctx.stroke();
+      break;
+    case 5: // sail
+      ctx.moveTo(0, -6); ctx.lineTo(5, 4.5); ctx.lineTo(0, 4.5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-1.5, 4.5); ctx.lineTo(-5, 4.5); ctx.lineTo(-1.5, -2.5); ctx.stroke();
+      break;
+    case 6: // brine barrel
+      ctx.moveTo(-4, -5); ctx.lineTo(4, -5);
+      ctx.quadraticCurveTo(6.5, 0, 4, 5);
+      ctx.lineTo(-4, 5);
+      ctx.quadraticCurveTo(-6.5, 0, -4, -5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-5.4, -1.8); ctx.lineTo(5.4, -1.8);
+      ctx.moveTo(-5.4, 1.8); ctx.lineTo(5.4, 1.8);
+      ctx.stroke();
+      break;
+    case 7: // compass
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -3.8); ctx.lineTo(1.7, 0); ctx.lineTo(0, 3.8); ctx.lineTo(-1.7, 0);
+      ctx.closePath(); ctx.fill();
+      break;
+    case 8: // anchor chain
+      ctx.moveTo(0, -3); ctx.lineTo(0, 5);
+      ctx.moveTo(-3.5, -1); ctx.lineTo(3.5, -1);
+      ctx.moveTo(-5, 1); ctx.quadraticCurveTo(-5, 6, 0, 6);
+      ctx.quadraticCurveTo(5, 6, 5, 1);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -4.6, 1.6, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 9: // signal flag
+      ctx.moveTo(-4, -6); ctx.lineTo(-4, 6); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-4, -6); ctx.lineTo(5.5, -3.8); ctx.lineTo(-4, -1.6);
+      ctx.closePath(); ctx.fill();
+      break;
+    case 10: // dried fish
+      ctx.moveTo(-6, 0);
+      ctx.quadraticCurveTo(-1.5, -4.2, 2.5, 0);
+      ctx.quadraticCurveTo(-1.5, 4.2, -6, 0);
+      ctx.moveTo(2.5, 0); ctx.lineTo(6, -3.4); ctx.lineTo(6, 3.4); ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(-3, -0.4, 0.9, 0, Math.PI * 2); ctx.fill();
+      break;
+    default: // mail sack
+      ctx.moveTo(-3.5, -2.5);
+      ctx.quadraticCurveTo(-4.8, 5, 0, 5);
+      ctx.quadraticCurveTo(4.8, 5, 3.5, -2.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -2.5); ctx.lineTo(-4.4, -5.5);
+      ctx.moveTo(3.5, -2.5); ctx.lineTo(4.4, -5.5);
+      ctx.moveTo(-4, -2.5); ctx.lineTo(4, -2.5);
+      ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** One waiting soul at dock scale: Manifest figure, waving. */
+function waitingFigure(ctx, index, cx, feetY, clock) {
+  const look = SOUL_LOOK[index];
+  const coat = COATS[index];
+  const phase = clock * 3.1 + index * 1.37;
+  const hop = Math.max(0, Math.sin(phase)) * 3;
+  const y = feetY - hop;
+  ctx.save();
+  // Lantern-warm halo so the queue reads against the dark quay.
+  const glow = ctx.createRadialGradient(cx, y - 28, 3, cx, y - 28, 34);
+  glow.addColorStop(0, 'rgba(255,190,90,0.38)');
+  glow.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - 36, y - 64, 72, 68);
+  // Legs and boots.
+  ctx.fillStyle = '#2a1c10';
+  ctx.fillRect(cx - 6.5, y - 17, 5, 16);
+  ctx.fillRect(cx + 1.5, y - 17, 5, 16);
+  ctx.fillRect(cx - 8, y - 2, 7.5, 2.4);
+  ctx.fillRect(cx + 0.5, y - 2, 7.5, 2.4);
+  // Coat, belted, lit edge toward the ship.
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(cx - 9.5, y - 16);
+  ctx.lineTo(cx - 7.5, y - 40);
+  ctx.quadraticCurveTo(cx, y - 44.5, cx + 7.5, y - 40);
+  ctx.lineTo(cx + 9.5, y - 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(10,5,2,0.75)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,214,140,0.35)';
+  ctx.fillRect(cx + 5.5, y - 39, 2.2, 21);
+  ctx.fillStyle = 'rgba(20,12,4,0.55)';
+  ctx.fillRect(cx - 8, y - 26, 16, 2.6);
+  // Left arm down, holding the signature icon badge.
+  ctx.strokeStyle = coat;
+  ctx.lineWidth = 4.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, y - 37);
+  ctx.lineTo(cx - 13, y - 25);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx - 15, y - 21, 9.5, 0, Math.PI * 2);
+  ctx.fillStyle = CREAM;
+  ctx.fill();
+  ctx.strokeStyle = BRASS;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  signatureIcon(ctx, index, cx - 15, y - 21);
+  // Right arm waving at the ship, deterministic swing.
+  const wave = Math.sin(phase * 1.7) * 0.45;
+  const handX = cx + 13 + Math.sin(wave) * 7;
+  const handY = y - 52 - Math.cos(wave) * 4;
+  ctx.strokeStyle = coat;
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(cx + 7, y - 37);
+  ctx.lineTo(handX, handY);
+  ctx.stroke();
+  ctx.fillStyle = look.skin;
+  ctx.beginPath();
+  ctx.arc(handX, handY, 3.4, 0, Math.PI * 2);
+  ctx.fill();
+  // Head, face, hat by trade — the Manifest grammar.
+  ctx.fillStyle = look.skin;
+  ctx.beginPath();
+  ctx.arc(cx, y - 47, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#241505';
+  ctx.beginPath();
+  ctx.arc(cx - 2.4, y - 48, 1, 0, Math.PI * 2);
+  ctx.arc(cx + 2.4, y - 48, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(36,21,5,0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, y - 44.4, 2.3, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+  ctx.fillStyle = '#33240f';
+  if (look.hat === 'cap') {
+    ctx.beginPath();
+    ctx.arc(cx, y - 50, 7.4, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(cx + 1.5, y - 51, 9, 2);
+  } else if (look.hat === 'bonnet') {
+    ctx.beginPath();
+    ctx.arc(cx, y - 48.5, 8.6, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.lineTo(cx + 7.5, y - 41.5);
+    ctx.lineTo(cx - 7.5, y - 41.5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (look.hat === 'hood') {
+    ctx.strokeStyle = coat;
+    ctx.lineWidth = 3.8;
+    ctx.beginPath();
+    ctx.arc(cx, y - 47, 9, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, y - 49.5, 7, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.lineTo(cx + 6.5, y - 48.5);
+    ctx.lineTo(cx - 6.5, y - 48.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The small dock and its queue. Front of the queue (next aboard)
+ * stands nearest the stern; a soul who boards vanishes from the
+ * dock the same step their leap arc starts, so the queue is
+ * always exactly the WAITING list. */
+function waitingDock(ctx, lf) {
+  if (lf.phase !== FERRY.BOARDING && lf.phase !== FERRY.RISING) return;
+  const waiting = FERRY_ROSTER
+    .map((soul, index) => index)
+    .filter((index) => !lf.aboard.includes(index));
+  if (!waiting.length) return;
+  ctx.save();
+  // Plank deck in slight perspective, posts down into the gold.
+  const deck = ctx.createLinearGradient(0, DOCK.feetY, 0, DOCK.feetY + 16);
+  deck.addColorStop(0, '#5a3d22');
+  deck.addColorStop(1, WOOD);
+  ctx.fillStyle = deck;
+  ctx.beginPath();
+  ctx.moveTo(198, DOCK.feetY);
+  ctx.lineTo(402, DOCK.feetY);
+  ctx.lineTo(412, DOCK.feetY + 15);
+  ctx.lineTo(188, DOCK.feetY + 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(10,5,2,0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,12,4,0.55)';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 7; i += 1) {
+    const px = 212 + i * 30;
+    ctx.beginPath();
+    ctx.moveTo(px, DOCK.feetY + 1);
+    ctx.lineTo(px - 3, DOCK.feetY + 14);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#241407';
+  for (const px of [204, 300, 396]) ctx.fillRect(px, DOCK.feetY + 12, 7, 20);
+  // Brass edge toward the ship, gold ripples under the posts.
+  ctx.strokeStyle = BRASS;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(198, DOCK.feetY);
+  ctx.lineTo(402, DOCK.feetY);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,211,107,0.55)';
+  ctx.lineWidth = 1.8;
+  for (const px of [207, 303, 399]) {
+    ctx.beginPath();
+    ctx.ellipse(px, DOCK.feetY + 34, 17, 3.6, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
+  // Queue back-to-front so the front soul paints last, on top.
+  for (let slot = waiting.length - 1; slot >= 0; slot -= 1) {
+    waitingFigure(
+      ctx, waiting[slot],
+      DOCK.frontX - slot * DOCK.stepX, DOCK.feetY, lf.clock,
+    );
+  }
+  ctx.restore();
+}
+
 function boardingArcs(ctx, text, G, lf, ship) {
-  const badges = G.__badges || [];
   for (const arc of lf.arcs) {
-    const soul = FERRY_ROSTER[arc.index];
-    const badge = badges.find((b) => b.name === soul.shot);
-    const from = badge ? { x: badge.x, y: badge.y } : { x: 560 + arc.index * 14, y: 360 };
+    // The leap starts at the front of the dock queue (Task 4):
+    // the soul vanishes from the dock and arcs 0.6 s to the deck.
+    const from = { x: DOCK.frontX, y: DOCK.feetY - 30 };
     const slot = lf.aboard.indexOf(arc.index);
     const to = { x: ship.cx - 150 + Math.max(slot, 0) * 30, y: ship.deckY };
     const t = Math.min(1, arc.t);
@@ -704,6 +986,7 @@ export function drawLastFerry(ctx, text, G) {
   calmTowers(ctx);
   liquidTide(ctx, lf);
   const ship = ferryShip(ctx, lf);
+  waitingDock(ctx, lf);
   boardingArcs(ctx, text, G, lf, ship);
   foregroundPinball(ctx, lf);
   rosterBoard(ctx, text, lf);
