@@ -224,7 +224,8 @@ export function createScene3D(canvas) {
     // aboard from the shot that sent them.
     const lfLevel = tideLevel(lf);
     if (lfLevel > 0.01) {
-      drawTide(gl, tideMat, pv, r.now, lfLevel);
+      const lfRich = STAGE.hudI1 && (lf.phase === 'BOARDING' || lf.phase === 'RISING') ? 1 : 0;
+      drawTide(gl, tideMat, pv, r.now, lfLevel, lfRich);
       gl.useProgram(G3.prog);
       // Orange point-light pools under each bumper (glow discs
       // standing in for lights the flat shader does not have).
@@ -236,6 +237,7 @@ export function createScene3D(canvas) {
       setMVP(G3.identity);
     }
     const fp = ferryPose(lf);
+    if (STAGE.hudI1 && fp.visible && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) { fp.z += 152; fp.y += 4; }
     if (fp.visible) {
       // Backdrop layer: the arch and skyline would swallow her
       // whole, so she sails with depth test off — a lit ship
@@ -384,7 +386,7 @@ export function createScene3D(canvas) {
       const b = G.balls[0];
       const [wx, wz] = W(b.x, b.y);
       const h = b.mode === 'ramp' ? rampHeightAt(b.x, b.y) + 11 : 11;
-      m4Model(model, lerp(wx, 0, s), lerp(h, 130, s), lerp(wz, 630, s), 0, 0, 0, lerp(1, 1.15, s));
+      m4Model(model, lerp(wx, 0, s), lerp(h, STAGE.hudI1 ? 208 : 130, s), lerp(wz, STAGE.hudI1 ? 558 : 630, s), 0, 0, 0, lerp(1, STAGE.hudI1 ? 1.05 : 1.15, s));
       setMVP(model);
       m3Normal(nrm, model);
       drawMesh(G3, scene.dyn.ballGold, { model, normal: nrm, unlit: true });

@@ -14,6 +14,7 @@ import {
   applyNightAdvance, buyUpgrade, manifestProgress, marksBalance, nightTargetMet,
 } from './game/meta.js';
 import { ferryBonus, ferryLost, lfRandom } from './game/lastFerry.js';
+import { ferryRoster } from './game/render/ferrysides.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -333,6 +334,11 @@ function stepWorld(W, dt) {
   check('a named shot boards one soul', r.lastFerry.boarded.length === 1);
   applyEvent(r, { type: 'sensor', id: 'goldLane', ball: createBall() }, []);
   check('the lit gold lane boards two more', r.lastFerry.boarded.length === 3);
+  const roster = ferryRoster(r);
+  check('side boards split aboard vs waiting from mode state',
+    roster.aboard.length === 3 && roster.waiting.length === 9
+    && roster.aboard[0].role === 'TEA MERCHANT'
+    && roster.waiting[0].role === 'CHART SELLER');
   check('wager math: bonus = hold x aboard, lost = hold x left',
     ferryBonus(r) === r.lastFerry.holdAtStart * 3
     && ferryLost(r) === r.lastFerry.holdAtStart * 9);

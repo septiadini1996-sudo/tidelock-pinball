@@ -234,7 +234,7 @@ export function createTideMaterial(gl) {
     void main() { vUv = aUv; gl_Position = uMVP * vec4(aPos, 1.0); }`;
   const frag = `
     precision mediump float;
-    varying vec2 vUv; uniform float uTime; uniform float uLevel;
+    varying vec2 vUv; uniform float uTime; uniform float uLevel; uniform float uRich;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -249,9 +249,11 @@ export function createTideMaterial(gl) {
     void main() {
       float n = fbm(vUv * 6.0 + vec2(0.0, uTime * 0.15));
       float edge = smoothstep(uLevel, uLevel - 0.04, vUv.y);
-      vec3 col = mix(vec3(0.55, 0.12, 0.02), vec3(1.0, 0.78, 0.25), n);
-      col += vec3(1.0, 0.9, 0.5) * smoothstep(0.035, 0.0, abs(vUv.y - uLevel)) * 1.5;
-      gl_FragColor = vec4(col, edge * (0.16 + 0.10 * n));
+      vec3 deep = mix(vec3(0.55, 0.12, 0.02), vec3(0.50, 0.10, 0.00), uRich);
+      vec3 hot = mix(vec3(1.0, 0.78, 0.25), vec3(1.0, 0.48, 0.04), uRich);
+      vec3 col = mix(deep, hot, n);
+      col += vec3(1.0, 0.9, 0.5) * smoothstep(0.035, 0.0, abs(vUv.y - uLevel)) * mix(1.5, 2.2, uRich);
+      gl_FragColor = vec4(col, edge * mix(0.16 + 0.10 * n, 0.13 + 0.08 * n, uRich));
     }`;
   const compile = (type, src) => {
     const sh = gl.createShader(type);
@@ -282,11 +284,12 @@ export function createTideMaterial(gl) {
     uMVP: gl.getUniformLocation(prog, 'uMVP'),
     uTime: gl.getUniformLocation(prog, 'uTime'),
     uLevel: gl.getUniformLocation(prog, 'uLevel'),
+    uRich: gl.getUniformLocation(prog, 'uRich'),
   };
 }
 
 /** Draw the tide sheet. Caller restores program/blend after. */
-export function drawTide(gl, mat, mvp, time, level) {
+export function drawTide(gl, mat, mvp, time, level, rich = 0) {
   gl.useProgram(mat.prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, mat.buf);
   gl.enableVertexAttribArray(mat.aPos);
@@ -296,6 +299,7 @@ export function drawTide(gl, mat, mvp, time, level) {
   gl.uniformMatrix4fv(mat.uMVP, false, mvp);
   gl.uniform1f(mat.uTime, time);
   gl.uniform1f(mat.uLevel, level);
+  gl.uniform1f(mat.uRich, rich);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // additive molten glow
   gl.depthMask(false);
   gl.drawArrays(gl.TRIANGLES, 0, 6);

@@ -13,6 +13,7 @@ import { createHud } from './render/hud.js';
 import { litShotNames } from './render/hudvariant.js';
 import { createScene3D } from './render3d/render3d.js';
 import { boardingLeft, ferryBonus, ferryLost, lastFerryActive } from './lastFerry.js';
+import { drawLastFerrySides } from './render/ferrysides.js';
 
 export { VIEW, SCREEN, INK, fmt } from './render/palette.js';
 
@@ -151,37 +152,57 @@ export function createRenderer(canvas) {
     const W2 = VIEW.width;
     const left = boardingLeft(lf);
     const clock = `0:${String(Math.ceil(left)).padStart(2, '0')}`;
-    // Top banner.
-    const bannerY = G.screen === 'over' ? 10 : 56;
+    // Variant I.1: the side columns become the living dock
+    // (roster boards, queue, crew) while she boards — drawn
+    // first so the banners ride over their inner edges.
+    const sides = STAGE.hudI1 && G.screen !== 'over'
+      && (lf.phase === 'BOARDING' || lf.phase === 'RISING');
+    if (sides) drawLastFerrySides(ctx, text, G);
+    // Top banner. I.1 narrows and lifts it so the ferry's
+    // hull, cabin and deck silhouettes read clear beneath it
+    // instead of hiding behind the plate (variant I failure).
+    const bannerY = G.screen === 'over' ? 10 : sides ? 50 : 56;
+    const bannerW = sides ? 500 : 560;
+    const bannerH = G.screen === 'over' ? 50 : sides ? 44 : 48;
     ctx.fillStyle = 'rgba(13,34,51,0.97)';
-    ctx.fillRect(W2 / 2 - 280, bannerY, 560, G.screen === 'over' ? 50 : 48);
+    ctx.fillRect(W2 / 2 - bannerW / 2, bannerY, bannerW, bannerH);
     ctx.strokeStyle = '#FFD36B';
     ctx.lineWidth = 2;
-    ctx.strokeRect(W2 / 2 - 280, bannerY, 560, G.screen === 'over' ? 50 : 48);
+    ctx.strokeRect(W2 / 2 - bannerW / 2, bannerY, bannerW, bannerH);
     const title = lf.phase === 'RESULT'
       ? `THE LAST FERRY SAILED — ${lf.boarded.length} OF 12 ABOARD`
       : lf.phase === 'DEPARTING' ? 'THE LAST FERRY SAILS'
         : `THE LAST FERRY — ${clock}`;
-    text(title, W2 / 2, bannerY + (G.screen === 'over' ? 26 : 25), G.screen === 'over' ? 27 : 30, '#FFD36B', 'center', 800);
+    text(title, W2 / 2, bannerY + (G.screen === 'over' ? 26 : sides ? 23 : 25), G.screen === 'over' ? 27 : 30, '#FFD36B', 'center', 800);
     if (lf.phase === 'BOARDING' || lf.phase === 'RISING') {
-      // Countdown panel, the one panel the mode keeps.
-      ctx.fillStyle = 'rgba(13,34,51,0.88)';
-      ctx.fillRect(W2 - 208, 166, 184, 118);
-      ctx.strokeStyle = '#3FE0C5';
-      ctx.strokeRect(W2 - 208, 166, 184, 118);
-      text(clock, W2 - 116, 204, 40, '#f5ead2', 'center', 800);
-      text(`${lf.boarded.length} OF 12 ABOARD`, W2 - 116, 242, 15, '#3FE0C5', 'center', 700);
-      text(lf.t < 10 && lf.phase === 'BOARDING' ? 'BALL SAVE LIVE' : 'DRAIN SAILS HER EARLY',
-        W2 - 116, 266, 12, '#ffb340', 'center', 700);
+      // Countdown panel, the one panel the mode keeps. Under
+      // I.1 the clock and wager live on the side boards, so
+      // this floating panel stands down.
+      if (!sides) {
+        ctx.fillStyle = 'rgba(13,34,51,0.88)';
+        ctx.fillRect(W2 - 208, 166, 184, 118);
+        ctx.strokeStyle = '#3FE0C5';
+        ctx.strokeRect(W2 - 208, 166, 184, 118);
+        text(clock, W2 - 116, 204, 40, '#f5ead2', 'center', 800);
+        text(`${lf.boarded.length} OF 12 ABOARD`, W2 - 116, 242, 15, '#3FE0C5', 'center', 700);
+        text(lf.t < 10 && lf.phase === 'BOARDING' ? 'BALL SAVE LIVE' : 'DRAIN SAILS HER EARLY',
+          W2 - 116, 266, 12, '#ffb340', 'center', 700);
+      }
       // Wager formula banner, font 32, updated per passenger.
+      // I.1 drops the formula banner to the foot and moves
+      // the left-behind cost onto the waiting board, so the
+      // foreground ball is no longer cut by the plate.
+      const fy = sides ? VIEW.height - 96 : VIEW.height - 104;
       ctx.fillStyle = 'rgba(13,34,51,0.92)';
-      ctx.fillRect(W2 / 2 - 430, VIEW.height - 104, 860, 52);
+      ctx.fillRect(W2 / 2 - 430, fy, 860, 52);
       ctx.strokeStyle = '#FF7A2E';
-      ctx.strokeRect(W2 / 2 - 430, VIEW.height - 104, 860, 52);
+      ctx.strokeRect(W2 / 2 - 430, fy, 860, 52);
       text(`${lf.boarded.length} PASSENGERS × HOLD ${lf.holdAtStart.toLocaleString('en-US')} = ${ferryBonus(r).toLocaleString('en-US')}`,
-        W2 / 2, VIEW.height - 78, 32, '#f5ead2', 'center', 800);
-      text(`LEFT BEHIND COSTS ${ferryLost(r).toLocaleString('en-US')}`,
-        W2 / 2, VIEW.height - 118, 15, '#ff9a5c', 'center', 700);
+        W2 / 2, fy + 26, 32, '#f5ead2', 'center', 800);
+      if (!sides) {
+        text(`LEFT BEHIND COSTS ${ferryLost(r).toLocaleString('en-US')}`,
+          W2 / 2, VIEW.height - 118, 15, '#ff9a5c', 'center', 700);
+      }
     }
     if ((lf.phase === 'RESULT' || lf.phase === 'DEPARTING') && G.screen !== 'over') {
       text(`FERRY BONUS +${lf.bonus.toLocaleString('en-US')} · LEFT BEHIND −${lf.lost.toLocaleString('en-US')}`,

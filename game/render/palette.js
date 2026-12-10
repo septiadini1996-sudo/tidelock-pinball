@@ -15,7 +15,7 @@ export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
 // black pillarbox the site wraps around a portrait shot. Only the
 // staging path flips this on (game.js, before the renderer exists);
 // live play never sees it.
-export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, hudH: false, hudI: false, crewClear: false };
+export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, hudH: false, hudI: false, hudI1: false, crewClear: false };
 
 export function setLandscapeStage() {
   VIEW.width = 1280;
@@ -40,7 +40,11 @@ export function setHudVariant(variant) {
   // only where THE LAST FERRY sails: frame 2 is the wizard
   // mode at H's low tilted camera, the manifest carries the
   // SAILED stamps. Cover and order stay H's frames.
-  STAGE.hudI = variant === 'I';
+  STAGE.hudI = variant === 'I' || variant === 'I1';
+  // Variant I.1 (Cio: the Last Ferry frame was too empty at
+  // the sides) rides I everywhere and differs only while the
+  // ferry boards: the side columns become the living dock.
+  STAGE.hudI1 = variant === 'I1';
   STAGE.hud = (STAGE.hudH || STAGE.hudI) ? 'G' : variant;
   STAGE.tableX = 190;
   STAGE.tableW = 900;
