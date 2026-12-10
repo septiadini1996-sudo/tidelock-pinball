@@ -10,7 +10,7 @@ import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';
 import { STAGE } from '../render/palette.js';
 import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture, updateTexture } from './gl.js';
-import { tideRamp } from '../render/tidepalette.js';
+import { disciplineRamp, tideRamp } from '../render/tidepalette.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
 import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
 
@@ -72,10 +72,11 @@ export function createScene3D(canvas) {
   // whenever the live tide crosses a 2% step, so the playfield
   // colour IS the Ember Tide state (night blue → pulsing ember
   // → liquid gold). Other variants keep the static v1.0.8 field.
-  const tideHud = STAGE.hud === 'E';
+  const tideHud = STAGE.hud === 'E' || STAGE.hud === 'F';
+  const disciplined = STAGE.hud === 'F';
   let floorTideStep = 0;
   const tex = {
-    floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null)),
+    floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null, disciplined)),
     facade: makeTexture(gl, makeFacadeTexture(7)),
     facade2: makeTexture(gl, makeFacadeTexture(21)),
     compass: makeTexture(gl, makeCompassTexture()),
@@ -98,7 +99,7 @@ export function createScene3D(canvas) {
   function draw(G) {
     const r = G.rules;
     const s = STAGE.hud ? 0 : celebrationStrength(r);
-    const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play';
+    const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play'; // F rides D's camera
     const camMain = dCam ? CAM_HUD_D
       : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
     const camCeleb = STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
@@ -110,12 +111,12 @@ export function createScene3D(canvas) {
     // Variant E: fog and world tint ride the tide ramp; the
     // floor repaints on 2% tide steps. The ramp is computed
     // from the live rules state every frame — nothing staged.
-    const ramp = tideHud ? tideRamp(r.tide) : null;
+    const ramp = disciplined ? disciplineRamp(r.tide) : tideHud ? tideRamp(r.tide) : null;
     if (ramp) {
       const step = Math.round(r.tide / 2) * 2;
       if (step !== floorTideStep) {
         floorTideStep = step;
-        updateTexture(gl, tex.floor, makeFloorTexture(step));
+        updateTexture(gl, tex.floor, makeFloorTexture(step, disciplined));
       }
     }
     const fog = ramp ? ramp.fog : lerp3(FOG, [0.16, 0.11, 0.058], s);
@@ -155,7 +156,11 @@ export function createScene3D(canvas) {
       // The floor texture already carries the ramp; tinting it
       // again would double the flood. Everything else — cabinet,
       // buildings, devices — takes the world tint.
-      const tint = ramp && item.texture !== tex.floor ? ramp.worldTint : undefined;
+      let tint = ramp && item.texture !== tex.floor ? ramp.worldTint : undefined;
+      if (disciplined && item.texture && item.texture !== tex.floor) {
+        const dim = item.texture === tex.compass || item.texture === tex.anchor ? 0.42 : 0.46;
+        tint = tint.map((v) => v * dim);
+      }
       drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint });
       setMVP(G3.identity);
     }
@@ -281,7 +286,7 @@ export function createScene3D(canvas) {
       m4Identity(scaleM); scaleM[0] = 616; scaleM[10] = (r.tide / 100) * 760;
       m4Multiply(model, model, scaleM);
       setMVP(model); m3Normal(nrm, model);
-      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: ramp ? 0.05 + 0.13 * ramp.t : 0.20, tint: ramp ? ramp.worldTint : undefined });
+      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: disciplined ? 0.03 + 0.05 * ramp.t : ramp ? 0.05 + 0.13 * ramp.t : 0.20, tint: disciplined ? [0.15, 0.75, 0.68] : ramp ? ramp.worldTint : undefined });
     }
     // Lighthouse beam, sweeping slowly with the rules clock.
     const sweep = -0.45 + Math.sin(r.now * 0.3) * 0.3;
@@ -386,17 +391,17 @@ export function createScene3D(canvas) {
     for (const l of LAMPS) {
       m4Model(model, l.x, l.y, l.z, 0, 0, 0, 22);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.40 + 0.22 * s, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: (disciplined ? 0.16 : 0.40) + 0.22 * s, unlit: true });
       m4Model(model, l.x, l.y, l.z, 0, 0, 0, 19);
       setMVP(model);
-      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: 0.95 });
+      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: disciplined ? 0.55 : 0.95 });
       setMVP(G3.identity);
     }
     // Bumper-cap cores: the buoy caps burn hot at their crowns.
     for (const b of scene.bumpers) {
       m4Model(model, b.x, 36, b.z, 0, 0, 0, 11);
       setMVP(model);
-      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: 0.85 });
+      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: disciplined ? 0.45 : 0.85 });
       setMVP(G3.identity);
     }
     // Lighthouse halo: the lamp that was a flat gold cylinder now

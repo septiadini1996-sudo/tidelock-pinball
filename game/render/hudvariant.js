@@ -17,10 +17,14 @@
 import { POINTS, formulaLine, tideMult, tideTier } from '../rules.js';
 import { manifestProgress, nightTarget } from '../meta.js';
 import { INK, STAGE, fmt } from './palette.js';
-import { tideRamp } from './tidepalette.js';
+import { disciplineRamp, tideRamp } from './tidepalette.js';
 
 const TEAL = '#2ee6c8';
 const VIOLET = '#b78cff';
+// Variant F colour discipline: structural trim is brass, never
+// bright gold; the lit-shot dot that was violet burns ember.
+const trimInk = () => (STAGE.hud === 'F' ? '#B8893A' : INK.gold);
+const dotInk = (i) => (STAGE.hud === 'F' ? (i % 2 ? '#FF7A2E' : '#3FE0C5') : (i % 2 ? VIOLET : TEAL));
 const PANEL_W = 150;
 const LEFT_X = 8;
 const RIGHT_X = 1280 - 8 - PANEL_W;
@@ -109,7 +113,7 @@ function slimBox(ctx, x, y, h) {
   ctx.beginPath();
   ctx.roundRect(x, y, PANEL_W, h, 8);
   ctx.fill();
-  ctx.strokeStyle = INK.gold;
+  ctx.strokeStyle = trimInk();
   ctx.lineWidth = 1.6;
   ctx.stroke();
 }
@@ -191,7 +195,7 @@ function drawCrew(ctx, text, r) {
   const cheer = !!(r.banner && r.banner.text === 'FURNACE JACKPOT!');
   crewFigure(ctx, text, 205, 596, 'THE FERRYMAN', '#8a5a20', '#241505', cheer);
   crewFigure(ctx, text, 1075, 596, 'THE LAMPLIGHTER', '#175263', '#0d2f38', cheer);
-  crewFigure(ctx, text, 212, 252, 'THE HARBOURMASTER', '#4a2f5e', '#241505', cheer);
+  crewFigure(ctx, text, 212, 252, 'THE HARBOURMASTER', STAGE.hud === 'F' ? '#3A2618' : '#4a2f5e', '#241505', cheer);
 }
 
 /** Formula banner under the table (spec point 4): the worked
@@ -204,15 +208,15 @@ function formulaBanner(ctx, text, r) {
   // works that sum instead of explaining the drain rule. The
   // banner also drops 8 px (612 -> 620) so the drain gap the
   // new camera reveals stays clear above it.
-  const line = (STAGE.hud === 'D' || STAGE.hud === 'E') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
+  const line = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
     ? `FERRY RAMP BANKS ${fmt(r.hold)} × CARGO x1.5 = ${fmt(r.hold * 1.5)} INTO SCORE`
     : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
-  const y = (STAGE.hud === 'D' || STAGE.hud === 'E') ? 620 : 612;
+  const y = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F') ? 620 : 612;
   ctx.fillStyle = 'rgba(20,11,3,0.94)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
-  ctx.strokeStyle = INK.gold; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
   let size = 23;
   ctx.font = `800 ${size}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
   while (ctx.measureText(line).width > w - 32 && size > 15) {
@@ -232,7 +236,7 @@ function jackpotOverlay(ctx, text, r) {
   const y = 238;
   ctx.fillStyle = bad ? 'rgba(60,14,10,0.55)' : 'rgba(36,21,5,0.55)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 118, 12); ctx.fill();
-  ctx.strokeStyle = bad ? INK.red : INK.gold;
+  ctx.strokeStyle = bad ? INK.red : trimInk();
   ctx.lineWidth = 2.5; ctx.stroke();
   text(r.banner.text, 640, y + 44, 46, bad ? '#ff8a7a' : INK.gold, 'center', 800);
   text(r.banner.sub, 640, y + 88, 19, INK.cream, 'center', 700);
@@ -256,7 +260,8 @@ export function slimPlayPanels() {
     ctx.fillRect(LEFT_X + 12, 94 + 120, PANEL_W - 24, 14);
     const fill = (PANEL_W - 24) * Math.min(Math.max(r.tide, 0), 100) / 100;
     const mg = ctx.createLinearGradient(LEFT_X, 0, LEFT_X + PANEL_W, 0);
-    const stops = STAGE.hud === 'E' ? tideRamp(r.tide).barStops : [TEAL, '#ff7a26', INK.gold];
+    const stops = STAGE.hud === 'F' ? disciplineRamp(r.tide).barStops
+      : STAGE.hud === 'E' ? tideRamp(r.tide).barStops : [TEAL, '#ff7a26', INK.gold];
     mg.addColorStop(0, stops[0]); mg.addColorStop(0.55, stops[1]); mg.addColorStop(1, stops[2]);
     ctx.fillStyle = mg;
     ctx.fillRect(LEFT_X + 12, 94 + 120, fill, 14);
@@ -283,7 +288,7 @@ export function slimPlayPanels() {
     litShotRows(r).forEach((row, i) => {
       const yy = 94 + 62 + i * 46;
       ctx.beginPath(); ctx.arc(RIGHT_X + 18, yy - 8, 7, 0, Math.PI * 2);
-      ctx.fillStyle = i % 2 ? VIOLET : TEAL; ctx.fill();
+      ctx.fillStyle = dotInk(i); ctx.fill();
       ctx.beginPath(); ctx.arc(RIGHT_X + 18, yy - 8, 12, 0, Math.PI * 2);
       ctx.strokeStyle = i % 2 ? 'rgba(183,140,255,0.5)' : 'rgba(46,230,200,0.5)';
       ctx.lineWidth = 2; ctx.stroke();
@@ -362,7 +367,7 @@ export function slimResultPanels(board) {
     const w = 800;
     ctx.fillStyle = 'rgba(20,11,3,0.94)';
     ctx.beginPath(); ctx.roundRect(640 - w / 2, 612, w, 46, 8); ctx.fill();
-    ctx.strokeStyle = INK.gold; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
     text(line, 640, 612 + 23, 23, INK.cream, 'center', 800);
     ctx.fillStyle = 'rgba(20,11,3,0.88)';
     ctx.beginPath(); ctx.roundRect(640 - 250, 574, 500, 28, 6); ctx.fill();

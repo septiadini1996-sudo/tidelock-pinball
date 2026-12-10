@@ -108,7 +108,7 @@ export function stageShot(name, deps) {
       b2.mode = BALL_MODE.PLAY; b2.x = 455; b2.y = 920; b2.vx = -120; b2.vy = 90;
       b2.trail = [{ x: 488, y: 890 }, { x: 472, y: 905 }];
       G.balls = [b1, b2];
-      if ((STAGE.hud === 'D' || STAGE.hud === 'E')) {
+      if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F')) {
         // One ball just off the left flipper, one falling to the
         // right — both flippers and both balls read at a glance.
         b1.x = 332; b1.y = 1038; b1.vx = -95; b1.vy = -175;
@@ -138,7 +138,7 @@ export function stageShot(name, deps) {
       mid.mode = BALL_MODE.PLAY; mid.x = 320; mid.y = 780; mid.vx = 90; mid.vy = -30;
       mid.trail = [{ x: 290, y: 800 }, { x: 306, y: 790 }];
       G.balls = [rampBall, mid];
-      if ((STAGE.hud === 'D' || STAGE.hud === 'E')) {
+      if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F')) {
         // Cio's cover critique applied to the order frame too:
         // no "NOW: BALL SAVE 3s" (serve long past, so the NOW
         // line carries the hold at risk and the mode panel the
@@ -149,7 +149,7 @@ export function stageShot(name, deps) {
         // Variant E cover rides at 76% — gold-leaning but visibly
       // short of the jackpot's liquid-gold 100%, so the dossier
       // itself shows the flood rising frame to frame.
-      if (STAGE.hud === 'E') r.tide = 76;
+      if (STAGE.hud === 'E' || STAGE.hud === 'F') r.tide = 76;
       rampBall.rampT = 850;
         mid.x = 332; mid.y = 1038; mid.vx = -95; mid.vy = -175;
         mid.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
@@ -162,8 +162,8 @@ export function stageShot(name, deps) {
     // the state the palette paints. Tier stays RISING x2, the
     // same multiplier the 64% staging carried, so every lit
     // value and the cargo formula stay true.
-    if (STAGE.hud === 'E' && name === 'order') r.tide = 50;
-    if ((STAGE.hud === 'D' || STAGE.hud === 'E')) {
+    if ((STAGE.hud === 'E' || STAGE.hud === 'F') && name === 'order') r.tide = 50;
+    if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F')) {
       // The strike that launched the hero ball, still mid-stroke.
       G.flippers.left.angle = -0.18;
       updateFlipper(G.flippers.left, 0);
@@ -201,7 +201,7 @@ export function stageShot(name, deps) {
     b1.mode = BALL_MODE.PLAY;
     b1.x = 470; b1.y = 950; b1.vx = -55; b1.vy = 60;
     b1.trail = [{ x: 502, y: 700 }, { x: 500, y: 790 }, { x: 492, y: 870 }];
-    if ((STAGE.hud === 'D' || STAGE.hud === 'E')) {
+    if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F')) {
       // Down at the right flipper, still falling out of the gold
       // lane — ball, both flippers and the drain all in frame
       // under the translucent jackpot overlay.
@@ -303,7 +303,7 @@ export function stageShot(name, deps) {
     // B's manifest slimmed (grid + LED score + big cards only).
     // Variant B (and the default dossier): the full v1.0.9 overlay.
     if (STAGE.hud === 'A') G.sidePanels = slimResultPanels(boardRows);
-    else if (STAGE.hud === 'C' || STAGE.hud === 'D' || STAGE.hud === 'E') G.overlay = slimManifestOverlay(boardRows);
+    else if (STAGE.hud === 'C' || STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F') G.overlay = slimManifestOverlay(boardRows);
     else G.overlay = endOverlay(boardRows);
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book
@@ -368,7 +368,7 @@ export function stageShot(name, deps) {
     G.balls = [rampBall, mid];
     if (STAGE.hud === 'B' || STAGE.hud === 'C') { STAGE.tableX = 330; STAGE.tableW = 620; }
     G.sidePanels = STAGE.hud === 'A' ? slimPlayPanels() : playSidePanels({ cover: true });
-    if ((STAGE.hud === 'D' || STAGE.hud === 'E')) {
+    if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F')) {
       // Variant D cover (Cio's critique, point by point): a live
       // STORM MULTIBALL with LOAD THE BELLS armed — an active
       // mode and multiplier, never "NOW: BALL SAVE". The hero
@@ -394,7 +394,7 @@ export function stageShot(name, deps) {
       // Variant E cover rides at 76% — gold-leaning but visibly
       // short of the jackpot's liquid-gold 100%, so the dossier
       // itself shows the flood rising frame to frame.
-      if (STAGE.hud === 'E') r.tide = 76;
+      if (STAGE.hud === 'E' || STAGE.hud === 'F') r.tide = 76;
       rampBall.rampT = 850;
       mid.x = 332; mid.y = 1038; mid.vx = -95; mid.vy = -175;
       mid.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];

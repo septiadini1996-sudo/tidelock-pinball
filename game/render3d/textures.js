@@ -3,7 +3,7 @@
 // the city facade (lit windows), and the two medallion faces. All drawn
 // once at boot from the same palette; deterministic (seeded LCG).
 
-import { TIDE_INK, tideRamp } from '../render/tidepalette.js';
+import { DISCIPLINE_INK, TIDE_INK, disciplineRamp, tideRamp } from '../render/tidepalette.js';
 
 function lcg(seed) {
   let s = seed >>> 0;
@@ -20,12 +20,12 @@ function canvas(w, h) {
  * Variant E passes the live tide percentage and gets Cio's tide
  * palette painted from the ramp; every other variant passes null
  * and keeps the v1.0.8 violet-indigo field byte-for-byte. */
-export function makeFloorTexture(tidePct = null) {
+export function makeFloorTexture(tidePct = null, disciplined = false) {
   const W = 1024, H = 1670;
   const k = W / 720;
   const [c, g] = canvas(W, H);
   if (tidePct !== null) {
-    paintTideFloor(g, W, H, k, tidePct);
+    paintTideFloor(g, W, H, k, tidePct, disciplined);
     return c;
   }
   const X = (x) => x * k, Y = (y) => y * k;
@@ -283,8 +283,8 @@ export function makeAnchorTexture() {
  * at 50% the ember side pulses, at 100% the field is liquid gold
  * with the teal lane glowing and the ferry over the arch.
  */
-function paintTideFloor(g, W, H, k, tidePct) {
-  const R = tideRamp(tidePct);
+function paintTideFloor(g, W, H, k, tidePct, disciplined = false) {
+  const R = disciplined ? disciplineRamp(tidePct) : tideRamp(tidePct);
   const X = (x) => x * k, Y = (y) => y * k;
   // The field itself: night blue → warming brown-blue → liquid gold.
   const grad = g.createLinearGradient(0, 0, 0, H);
@@ -357,11 +357,15 @@ function paintTideFloor(g, W, H, k, tidePct) {
   g.fillStyle = R.tealDeep;
   g.fillRect(X(452), Y(424), X(104), Y(640));
   g.fillStyle = R.tealLane;
-  g.fillRect(X(466), Y(424), X(76), Y(640));
+  // Variant F: the bright teal is a narrow tide path inside the
+  // deep channel, not a glowing slab — lit accent stays under
+  // the 10% law while the lane still reads from across the room.
+  if (disciplined) g.fillRect(X(486), Y(424), X(36), Y(640));
+  else g.fillRect(X(466), Y(424), X(76), Y(640));
   g.fillStyle = R.goldLine;
   g.fillRect(X(452), Y(424), X(5), Y(640));
   g.fillRect(X(551), Y(424), X(5), Y(640));
-  g.fillStyle = 'rgba(245,234,210,0.80)';
+  g.fillStyle = disciplined ? 'rgba(184,137,58,0.55)' : 'rgba(245,234,210,0.80)';
   for (let i = 0; i < 4; i += 1) {
     const y = 560 + i * 120;
     g.beginPath();
@@ -370,14 +374,16 @@ function paintTideFloor(g, W, H, k, tidePct) {
     g.closePath(); g.fill();
   }
   // T-I-D-E lane plates in palette enamel: ember, ember-gold, gold, teal.
-  ['rgba(255,122,46,0.36)', 'rgba(255,160,60,0.34)', 'rgba(255,211,107,0.32)', 'rgba(63,224,197,0.36)']
+  (disciplined
+    ? ['rgba(74,46,18,0.55)', 'rgba(74,46,18,0.55)', 'rgba(74,46,18,0.55)', 'rgba(22,58,74,0.65)']
+    : ['rgba(255,122,46,0.36)', 'rgba(255,160,60,0.34)', 'rgba(255,211,107,0.32)', 'rgba(63,224,197,0.36)'])
     .forEach((col, i) => {
       g.fillStyle = col;
       g.fillRect(X(44 + i * 104), Y(412), X(96), Y(114));
     });
   g.font = `800 ${Math.round(44 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(245,234,210,0.72)';
+  g.fillStyle = disciplined ? 'rgba(214,178,110,0.62)' : 'rgba(245,234,210,0.72)';
   [['T', 87], ['I', 186], ['D', 278], ['E', 372]].forEach(([ch, x]) => g.fillText(ch, X(x), Y(472)));
   // The gold triangle column down the centre spine (Cio's sheet):
   // inserts light in sequence as the tide climbs, so a still frame
@@ -412,7 +418,7 @@ function paintTideFloor(g, W, H, k, tidePct) {
   g.lineWidth = 2;
   g.strokeRect(X(26), Y(584), X(46), Y(402));
   g.font = `800 ${Math.round(11 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
-  g.fillStyle = TIDE_INK.gold;
+  g.fillStyle = disciplined ? DISCIPLINE_INK.brass : TIDE_INK.gold;
   g.fillText('TIDE', X(49), Y(602));
   g.fillStyle = 'rgba(255,211,107,0.32)';
   for (let i = 0; i < 10; i += 1) {

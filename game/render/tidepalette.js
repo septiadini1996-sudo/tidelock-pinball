@@ -97,7 +97,7 @@ export function tideRamp(tidePct) {
     floorTop: css(scale3(base, 1.08)),
     floorMid: css(base),
     floorBot: css(scale3(base, 0.82)),
-    emberWash: css(EMBER, emberAlpha),
+    emberWash: css(EMBER, emberAlpha * 0.7),
     emberCore: css(scale3(EMBER, 1.12), Math.min(0.62, emberAlpha + 0.20)),
     tealWash: css(TEAL, tealAlpha * 0.62),
     tealLane: css(TEAL, tealAlpha),
@@ -118,5 +118,88 @@ export function tideRamp(tidePct) {
     fog: gl3(fogRgb),
     accentCss: css(accent),
     barStops: [TIDE_INK.teal, TIDE_INK.ember, TIDE_INK.gold],
+  };
+}
+
+// ----------------------------------------------------------------
+// Variant F — Cio's colour discipline (10 Dec 2026, 22:42 WIB,
+// approved "Boleh"). The 60/30/10 law, verbatim in structure:
+//   floor 60%     midnight sea-blue #0E2233 -> #163A4A, dark
+//                 blue-teal, never violet (not TEMPER's purple)
+//   structure 30% dark hull wood #3A2618, brass trim #B8893A
+//                 replacing bright gold everywhere structural
+//   lit accent    ember #FF7A2E (Ferry Ramp + hot shots), teal
+//   10% only      #3FE0C5 (tide path + right lane), liquid gold
+//                 #FFD36B (jackpot + lit shots ONLY)
+// Lamp law: an unlit lamp is dim dark amber; a lit lamp burns
+// bright with glow. Only what must be shot is bright.
+//
+// The tide no longer floods the floor gold (variant E's pale
+// wash). The floor stays deep blue-teal at EVERY tide state, so
+// contrast explodes instead of washing out; the transformation
+// is carried by lit-accent intensity, the teal tide lane, and
+// the insert column lighting in sequence.
+export const DISCIPLINE_INK = {
+  floorDeep: '#0E2233', // midnight sea, far end of the field
+  floorNear: '#163A4A', // blue-teal lift toward the flippers
+  hull: '#3A2618',      // dark ship-hull wood, all structure
+  brass: '#B8893A',     // trim that replaced bright gold
+  ember: '#FF7A2E',     // Ferry Ramp and hot shots
+  teal: '#3FE0C5',      // tide path and the right lane
+  gold: '#FFD36B',      // jackpot and lit shots, nothing else
+  lampOff: '#4A2E12',   // unlit lamp: dim dark amber
+};
+
+const FLOOR_DEEP = hexRgb(DISCIPLINE_INK.floorDeep);
+const FLOOR_NEAR = hexRgb(DISCIPLINE_INK.floorNear);
+const HULL = hexRgb(DISCIPLINE_INK.hull);
+const BRASS = hexRgb(DISCIPLINE_INK.brass);
+const LAMP_OFF = hexRgb(DISCIPLINE_INK.lampOff);
+
+/**
+ * The disciplined table at a tide percentage. Same return shape
+ * the floor painter and renderer already consume, so variant F
+ * is a palette decision, not a renderer fork. Accent alphas —
+ * never the floor — carry the tide: ember pulse peaks at half,
+ * teal lane and gold inserts climb to full.
+ */
+export function disciplineRamp(tidePct) {
+  const t = clamp01(tidePct / 100);
+  const pulse = 0.35 + 0.65 * Math.sin(Math.PI * clamp01(t * 1.08));
+  const emberAlpha = 0.10 + 0.30 * pulse * (0.4 + 0.6 * t);
+  const tealAlpha = 0.45 + 0.55 * t;
+  const goldAlpha = 0.35 + 0.65 * flood(t, 0.45, 1);
+  // World tint stays a cool harbour night at every tide; the
+  // harbour does not flood, only the lamps answer the tide.
+  const worldTint = mix3([0.82, 0.92, 1.06], [0.98, 0.96, 0.90], flood(t, 0, 1));
+  const fogRgb = mix3(scale3(FLOOR_DEEP, 0.66), scale3(HULL, 0.5), 0.35);
+  const accent = t < 0.5 ? mix3(TEAL, EMBER, flood(t, 0.05, 0.5))
+    : mix3(EMBER, GOLD, flood(t, 0.5, 1));
+  return {
+    t, goldFlood: 0, pulse,
+    floorTop: css(scale3(FLOOR_DEEP, 0.58)),
+    floorMid: css(scale3(mix3(FLOOR_DEEP, FLOOR_NEAR, 0.55), 0.58)),
+    floorBot: css(scale3(FLOOR_NEAR, 0.58)),
+    emberWash: css(EMBER, emberAlpha),
+    emberCore: css(EMBER, Math.min(0.55, emberAlpha + 0.16)),
+    tealWash: css(TEAL, tealAlpha * 0.16),
+    tealLane: css(TEAL, tealAlpha),
+    tealDeep: css(scale3(mix3(FLOOR_NEAR, TEAL, 0.20), 0.7), 0.95),
+    goldLine: css(BRASS, 0.85),
+    brownDeck: css(HULL, 0.20),
+    brownDeep: css(scale3(HULL, 0.66), 0.92),
+    insertLit: css(GOLD, 0.97),
+    insertDim: css(LAMP_OFF, 0.9),
+    insertsLit: t,
+    ferryAlpha: flood(t, 0.68, 0.98),
+    ferryInk: css(scale3(HULL, 0.6), flood(t, 0.68, 0.98)),
+    rivetWarm: css(BRASS, 0.20),
+    rivetCool: css(TEAL, 0.10 + 0.08 * t),
+    scallop: css(TEAL, 0.10),
+    poolWarm: css(GOLD, 0.03 + 0.05 * t),
+    worldTint,
+    fog: gl3(fogRgb),
+    accentCss: css(accent),
+    barStops: [DISCIPLINE_INK.teal, DISCIPLINE_INK.ember, DISCIPLINE_INK.gold],
   };
 }
