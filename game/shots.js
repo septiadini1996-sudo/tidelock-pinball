@@ -126,13 +126,15 @@ export function stageShot(name, deps) {
     G.sidePanels = jackpotSidePanels();
   } else if (name === 'end') {
     G.screen = SCREEN.OVER;
-    // v1.0.3: the end frame's table lives in the LEFT 40% of the
-    // frame (the ledger owns the right 60%) — move the stage
-    // viewport before the first paint. The scene reads STAGE at
-    // draw time, and every shot is its own page load, so frames
-    // 1–3 keep the centre viewport untouched.
+    // v1.0.9: the end frame is the ORDER BOOK anatomy — the
+    // numbered shot map on the living table at the left (~30%),
+    // the passenger manifest gallery in the centre, title / LED
+    // score / stat cards on the right. Move the stage viewport
+    // before the first paint; the scene reads STAGE at draw time
+    // and every shot is its own page load, so frames 1–3 keep
+    // the centre viewport untouched.
     STAGE.tableX = 0;
-    STAGE.tableW = 512;
+    STAGE.tableW = 380;
     Object.assign(r, {
       score: 149503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, tide: 75, // FULL tide minus the 25 drain cost
       letters: { T: true, I: true, D: true, E: false }, // the word the five TIDE WORDS were built from, still lit

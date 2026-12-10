@@ -348,10 +348,11 @@ export function createScene3D(canvas) {
         if (p) G.__crewLabels.push({ name: c.name, ...p });
       }
     }
-    // Numbered shot badges (play frame, main camera): anchor points
-    // from scene.js projected for the overlay's glowing chips.
+    // Numbered shot badges (play frame and the end frame's shot
+    // map, main camera): anchor points from scene.js projected
+    // for the overlay's glowing chips.
     G.__badges = [];
-    if (s < 0.6 && G.screen === 'play') {
+    if (s < 0.6 && (G.screen === 'play' || G.screen === 'over')) {
       for (const b of SHOT_BADGES) {
         const [wx, wz] = W(b.x, b.y);
         const p = toScreen(wx, 14, wz);

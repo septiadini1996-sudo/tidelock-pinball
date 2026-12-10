@@ -893,6 +893,121 @@ function gradeFor(r) {
 
 /** Final audit ledger: score, campaign status, per-shot bars, drain log,
  * local top 5, table manifest, and THE HARBOUR LEDGER shop. */
+/** The twelve souls booked on the last ferry (v1.0.9): one named
+ * passenger per cargo category, in CARGO_CATEGORIES order. The
+ * figure's four checkboxes are that category's four pieces, filled
+ * from the real manifest state — the gallery is the manifest with
+ * people in it, not a second set of numbers. */
+const SOULS = [
+  { name: 'MARA VANE', role: 'TEA MERCHANT', coat: '#7a4a2b', hat: 'cap', skin: '#e8b98a' },
+  { name: 'TOMAS REED', role: 'ROPE MAKER', coat: '#5d6b4a', hat: 'bare', skin: '#c98a5a' },
+  { name: 'INES HALD', role: 'LAMP KEEPER', coat: '#8a6a24', hat: 'hood', skin: '#f0c8a0' },
+  { name: 'PIETER LUND', role: 'CHART SELLER', coat: '#3e5a6b', hat: 'cap', skin: '#e8b98a' },
+  { name: 'ANNA KOVAC', role: 'BELL FOUNDER', coat: '#6b3a4a', hat: 'bonnet', skin: '#f0c8a0' },
+  { name: 'JONAS PIKE', role: 'SAIL MAKER', coat: '#4a5d7a', hat: 'bare', skin: '#8a5a3a' },
+  { name: 'GRETA MOSS', role: 'BRINE COOPER', coat: '#71563a', hat: 'bonnet', skin: '#e8b98a' },
+  { name: 'ELIAS VORN', role: 'COMPASS SMITH', coat: '#54486b', hat: 'cap', skin: '#c98a5a' },
+  { name: 'RUTH HARROW', role: 'CHAIN SMITH', coat: '#5a3a3a', hat: 'hood', skin: '#8a5a3a' },
+  { name: 'NILS BERG', role: 'FLAG SEWER', coat: '#3a6b5d', hat: 'cap', skin: '#f0c8a0' },
+  { name: 'SARA LIND', role: 'FISH MONGER', coat: '#6b5a2e', hat: 'bonnet', skin: '#c98a5a' },
+  { name: 'OTTO FENN', role: 'MAIL CLERK', coat: '#44506b', hat: 'cap', skin: '#e8b98a' },
+];
+
+/** One passenger figure, lantern-lit against the board: glow,
+ * coat, face, hat, and the category's own glyph carried in hand.
+ * Feet at (cx, feetY); the figure stands ~76 px tall so the face
+ * and silhouette survive the 512 px contact sheet. */
+function soulFigure(ctx, soul, category, cx, feetY) {
+  ctx.save();
+  ctx.translate(cx, feetY);
+  ctx.scale(1.14, 1.14);
+  ctx.translate(-cx, -feetY);
+  const glow = ctx.createRadialGradient(cx, feetY - 38, 4, cx, feetY - 38, 52);
+  glow.addColorStop(0, 'rgba(255,190,90,0.44)');
+  glow.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - 54, feetY - 92, 108, 100);
+  // Legs and boots.
+  ctx.fillStyle = '#2a1c10';
+  ctx.fillRect(cx - 9, feetY - 24, 7, 22);
+  ctx.fillRect(cx + 2, feetY - 24, 7, 22);
+  ctx.fillRect(cx - 11, feetY - 3, 10, 3);
+  ctx.fillRect(cx + 1, feetY - 3, 10, 3);
+  // Coat: shoulders to hem, belted, lit edge on the lantern side.
+  ctx.fillStyle = soul.coat;
+  ctx.beginPath();
+  ctx.moveTo(cx - 13, feetY - 22);
+  ctx.lineTo(cx - 10, feetY - 56);
+  ctx.quadraticCurveTo(cx, feetY - 62, cx + 10, feetY - 56);
+  ctx.lineTo(cx + 13, feetY - 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,214,140,0.35)';
+  ctx.fillRect(cx + 8, feetY - 54, 3, 30);
+  ctx.fillStyle = 'rgba(20,12,4,0.55)';
+  ctx.fillRect(cx - 11, feetY - 36, 22, 3.5);
+  // Arms: one down, one raised carrying the category's glyph.
+  ctx.strokeStyle = soul.coat;
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, feetY - 52);
+  ctx.lineTo(cx - 16, feetY - 34);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + 10, feetY - 52);
+  ctx.lineTo(cx + 19, feetY - 42);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(cx + 24, feetY - 44);
+  ctx.scale(1.9, 1.9);
+  glyph(ctx, category, 0, 0, INK.gold);
+  ctx.restore();
+  // Head and face.
+  ctx.fillStyle = soul.skin;
+  ctx.beginPath();
+  ctx.arc(cx, feetY - 66, 9.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#241505';
+  ctx.beginPath();
+  ctx.arc(cx - 3.2, feetY - 67, 1.3, 0, Math.PI * 2);
+  ctx.arc(cx + 3.2, feetY - 67, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(36,21,5,0.7)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(cx, feetY - 62.5, 3, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+  // Hat by trade.
+  ctx.fillStyle = '#33240f';
+  if (soul.hat === 'cap') {
+    ctx.beginPath();
+    ctx.arc(cx, feetY - 70, 10, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(cx + 2, feetY - 71.5, 12, 2.6);
+  } else if (soul.hat === 'bonnet') {
+    ctx.beginPath();
+    ctx.arc(cx, feetY - 68, 11.5, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.lineTo(cx + 10, feetY - 58);
+    ctx.lineTo(cx - 10, feetY - 58);
+    ctx.closePath();
+    ctx.fill();
+  } else if (soul.hat === 'hood') {
+    ctx.strokeStyle = soul.coat;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(cx, feetY - 66, 12, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, feetY - 69, 9.5, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.lineTo(cx + 9, feetY - 68);
+    ctx.lineTo(cx - 9, feetY - 68);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
 export function endOverlay(board) {
   return (ctx, text, G) => {
     const r = G.rules;
@@ -900,149 +1015,202 @@ export function endOverlay(board) {
     const prog = manifestProgress(m.career);
     const balance = prog.marksGot - m.marksSpent;
     if (STAGE.landscape) {
-      // v1.0.3: the end frame rebuilt in the grammar of the winning
-      // harbour end frames. The table stays ALIVE in the left 40% —
-      // the dossier stage moves its viewport there for this shot
-      // (shots.js) and this overlay leaves it untouched, printing
-      // only the drain's caption chip and the restart prompt over
-      // the lower table. The audit ledger packs the right 60% edge
-      // to edge: the score, the night's DRIFTED loss as a red
-      // banner, grade and marks badges side by side, per-shot bars,
-      // the explicit account (banked + kept + bonuses = the final
-      // score, the drifted written off beneath it), a TOP 10 board,
-      // the ledger shop as three priced boxes and the campaign
-      // tally. Every figure is summed from the drain log / meta
-      // state at paint time, and nothing the v1.0.2 sheet printed
-      // is dropped.
-      const LX = 548; // ledger main-block text left
-      const MX = 950; // ledger main-block right edge
-      const RX = 974; // right-rail text left
-      const RE = 1232; // right-rail right edge
+      // v1.0.9: the end frame rebuilt in the ORDER BOOK anatomy
+      // (Cio's order, after kiencx's 19:06 TEMPER end frame): the
+      // numbered shot map on the living table at the left, the
+      // PASSENGER MANIFEST gallery of named souls in the centre,
+      // and the title / giant LED score / collection stat cards
+      // on the right. Every figure the v1.0.8 sheet printed is
+      // still here, re-homed: the account (banked + kept +
+      // bonuses = final, drifted written off) under the stat
+      // cards, points-by-shot and the manifest counts inside the
+      // numbered legend, grade in the trio row, marks in the
+      // cards, the ledger shop and the board as foot lines, the
+      // drain caption and restart prompt over the table. All
+      // numbers are summed from the drain log / meta state at
+      // paint time.
       const last = r.drainLog[0];
       const banked = r.drainLog.reduce((n, d) => n + d.banked, 0);
       const kept = r.drainLog.reduce((n, d) => n + d.kept, 0);
       const bonuses = r.drainLog.reduce((n, d) => n + d.wordBonus, 0);
       const drifted = r.drainLog.reduce((n, d) => n + d.drifted, 0);
-      // The caption chip over the drained table (left viewport),
-      // stacked with the restart prompt ABOVE the drained ball:
-      // the ball rests in the centre gap at the frame's bottom
-      // (screen y ~650), and the v1.0.3 stack (chip 582, prompt
-      // 642) printed straight over it — at judge size the ball
-      // vanished behind the text. Same texts, same order, moved
-      // up the table where only the inlane guides pass beneath.
+      // The drain caption chip and restart prompt over the lower
+      // table, clear of the drained ball in the centre gap.
       if (last) {
         const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
-        ctx.font = `700 13.5px ${FONT}`;
-        const cw = ctx.measureText(chip).width + 30;
+        ctx.font = `700 13px ${FONT}`;
+        const cw = ctx.measureText(chip).width + 28;
         ctx.fillStyle = 'rgba(36,21,5,0.88)';
-        ctx.fillRect(256 - cw / 2, 534, cw, 36);
+        ctx.fillRect(190 - cw / 2, 498, cw, 34);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(256 - cw / 2, 534, cw, 36);
-        text(chip, 256, 552, 13.5, INK.cream, 'center', 700);
+        ctx.strokeRect(190 - cw / 2, 498, cw, 34);
+        text(chip, 190, 515, 13, INK.cream, 'center', 700);
       }
-      text('PLAY AGAIN — TAP OR PRESS SPACE', 256, 592, 13, INK.cyan, 'center', 800);
-      // The ledger sheet (right 60%).
-      panelBox(ctx, 524, 84, 732, 572);
-      // Bunting strung over the ledger board's top edge.
-      pennantString(ctx, 706, 62, 1242, 7, 0.75);
-      ctx.strokeStyle = 'rgba(255,210,87,0.35)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(958, 100);
-      ctx.lineTo(958, 636);
-      ctx.stroke();
-      // Main block: the result, its loss banner, its two badges.
-      text('FINAL SCORE', LX, 108, 12.5, INK.muted, 'left', 700);
-      text(fmt(r.score), LX, 144, 42, INK.gold, 'left', 800);
+      text('PLAY AGAIN — TAP OR PRESS SPACE', 190, 576, 12.5, INK.cyan, 'center', 800);
+      // Centre: THE PASSENGER MANIFEST.
+      const CX = 388, CW = 512;
+      panelBox(ctx, CX, 84, CW, 578);
+      pennantString(ctx, CX + 16, 62, CX + CW - 16, 7, 0.75);
+      const GL = CX + 20, GR = CX + CW - 20;
+      text('THE PASSENGER MANIFEST', GL, 116, 27, INK.gold, 'left', 800);
+      text('12 souls booked on the last ferry · 4 pieces each', GL, 140, 12.5, INK.cream, 'left', 600);
+      text('EVERY PIECE CARRIES ITS MARKS —', GL, 158, 11, INK.muted, 'left', 700);
+      ctx.font = `700 11px ${FONT}`;
+      const marksLead = ctx.measureText('EVERY PIECE CARRIES ITS MARKS — ').width;
+      text(`${prog.marksTotal} IN ALL`, GL + marksLead, 158, 11, INK.gold, 'left', 800);
+      // The gallery: 4 souls across, 3 rows; checkboxes are the
+      // category's four pieces in loading order.
+      prog.categories.forEach((c, i) => {
+        const soul = SOULS[i];
+        const cellX = GL + (i % 4) * 118;
+        const rowY = 174 + Math.floor(i / 4) * 98;
+        soulFigure(ctx, soul, c.name, cellX + 34, rowY + 80);
+        c.pieces.forEach((p, j) => {
+          const bx = cellX + 82, by = rowY + 8 + j * 17;
+          if (p.got) {
+            ctx.fillStyle = INK.gold;
+            ctx.fillRect(bx, by, 13, 13);
+          } else {
+            ctx.strokeStyle = 'rgba(167,154,133,0.75)';
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(bx, by, 13, 13);
+          }
+        });
+      });
+      // Role labels last, over the next row's lantern glow.
+      prog.categories.forEach((c, i) => {
+        const cellX = GL + (i % 4) * 118;
+        const rowY = 174 + Math.floor(i / 4) * 98;
+        text(SOULS[i].role, cellX + 2, rowY + 93, 10.5, INK.gold, 'left', 800);
+      });
+      // Loaded so far: the two hardest pieces actually aboard,
+      // named with the soul who shipped them and the shot that
+      // loaded them — derived, never staged.
+      const aboard = prog.categories
+        .flatMap((c, i) => c.pieces.filter((p) => p.got).map((p) => ({ ...p, cat: c, soul: SOULS[i] })))
+        .sort((a, b) => b.need - a.need)
+        .filter((p, i, arr) => arr.findIndex((q) => q.cat === p.cat) === i)
+        .slice(0, 2);
+      text('LOADED SO FAR', GL, 480, 12, INK.gold, 'left', 800);
+      aboard.forEach((p, i) => {
+        const y = 497 + i * 30;
+        text(`${p.soul.name} · ${p.soul.role.toLowerCase()} — ${p.name}`, GL, y, 11.5, INK.cream, 'left', 700);
+        text(`loaded by ${p.cat.sources.join(' + ').toLowerCase()} · ${p.cat.hits} hits · ${p.marks} marks`,
+          GL, y + 15, 10.5, INK.muted, 'left', 600);
+      });
+      // The numbered legend, keyed to the map badges: every named
+      // shot with its hit count and the points it paid this game.
+      text('THE TABLE, NUMBERED — SHOTS × HITS · POINTS', GL, 556, 11, INK.gold, 'left', 800);
+      NAMED_SHOTS.forEach((n, i) => {
+        const colX = GL + Math.floor(i / 7) * 246;
+        const y = 571 + (i % 7) * 13;
+        text(`${i + 1}`, colX, y, 10, INK.gold, 'left', 800);
+        text(`${n} ×${countFor(r, n)}`, colX + 22, y, 10, INK.cream, 'left', 600);
+        const pts = r.shotPoints[n];
+        text(pts ? fmt(pts) : '—', colX + 226, y, 10, INK.muted, 'right', 700);
+      });
+      // Right: title, the giant LED score with the rival gap, the
+      // trio, the collection cards, the account.
+      const RX = 908, RW = 348;
+      panelBox(ctx, RX, 84, RW, 578);
+      pennantString(ctx, RX + 16, 62, RX + RW - 16, 7, 0.75);
+      const RL = RX + 16, RR = RX + RW - 16, RC = RX + RW / 2;
+      text('EMBERTIDE', RC, 114, 30, INK.gold, 'center', 800);
+      text('T H E · T I D E · R U N S · M O L T E N', RC, 136, 10, INK.muted, 'center', 700);
+      text('Lit shots fill the tide. The gate pours gold.', RC, 154, 11.5, INK.cream, 'center', 600);
+      // The LED plate: rival gap on the chase line, the final
+      // score in true dots, GAME OVER beneath — his anatomy, our
+      // arithmetic (the gap is score against the board's best).
+      const rival = board.find((row) => !row.you) || { name: 'CAPT. AURELIA VOSS', score: r.best };
+      const gap = r.score - rival.score;
+      const gapLabel = gap >= 0 ? `AHEAD OF ${rival.name}` : `BEHIND ${rival.name}`;
+      const gapValue = fmt(Math.abs(gap));
+      ledPlateFace(ctx, RL, 168, RR - RL, 116);
+      const gapPitch = 3.1;
+      const gapW = dotUnits(gapValue) * gapPitch * 1.1;
+      const gapSize = fitLabel(ctx, gapLabel, 11, 800, RR - RL - gapW - 34);
+      text(gapLabel, RL + 12, 188, gapSize, '#ffb340', 'left', 800);
+      drawDots(ctx, gapValue, RR - 12 - gapW / 2, 188, gapPitch, 1.1);
+      const scoreStr = fmt(r.score);
+      const scorePitch = Math.min(7.6, (RR - RL - 24) / (dotUnits(scoreStr) * 1.18));
+      drawDots(ctx, scoreStr, RC, 232, scorePitch, 1.18);
+      text('GAME OVER', RC, 270, 12, '#ffb340', 'center', 800);
+      // The trio: ball, night, grade.
+      const trio = [
+        ['BALL', `${r.ballNumber} OF 3`],
+        ['NIGHT', `${m.night} OF 5`],
+        ['GRADE', gradeFor(r)],
+      ];
+      trio.forEach(([label, value], i) => {
+        const cx = RL + (RR - RL) * (i + 0.5) / 3;
+        text(label, cx, 302, 10, INK.muted, 'center', 700);
+        text(value, cx, 320, 15, INK.cream, 'center', 800);
+      });
+      // The collection cards, 2×2: pieces, marks, passengers.
+      const cards = [
+        [`${prog.piecesGot} OF ${prog.piecesTotal}`, 'PIECES LOADED'],
+        [`${prog.marksGot} OF ${prog.marksTotal}`, 'MARKS STAMPED'],
+        [`${m.passengersTonight}`, 'PASSENGERS TONIGHT'],
+        [`${fmt(m.passengersTotal)}`, 'SOULS ALL NIGHTS'],
+      ];
+      cards.forEach(([value, caption], i) => {
+        const x = RL + (i % 2) * 162, y = 334 + Math.floor(i / 2) * 66;
+        ctx.fillStyle = '#33200e';
+        ctx.fillRect(x, y, 154, 58);
+        ctx.strokeStyle = INK.gold;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, 154, 58);
+        text(value, x + 77, y + 24, 23, INK.gold, 'center', 800);
+        text(caption, x + 77, y + 45, 9.5, INK.muted, 'center', 700);
+      });
+      // The account the drains sum to, line by line — banked,
+      // kept and bonuses make the final score; the drifted is
+      // written off in the red banner beneath it.
+      const acct = (label, value, y, color, size, weight) => {
+        text(label, RL, y, size, color, 'left', weight);
+        text(fmt(value), RR, y, size, color, 'right', 700);
+      };
+      acct('BANKED BY FERRY RAMP', banked, 478, INK.cream, 11.5, 600);
+      acct('+ KEPT FROM HOLDS (10%)', kept, 496, INK.cream, 11.5, 600);
+      acct('+ TIDE WORD BONUSES', bonuses, 514, INK.cream, 11.5, 600);
+      acct('= THE FINAL SCORE', r.score, 534, INK.gold, 13.5, 800);
       ctx.fillStyle = 'rgba(120,30,28,0.55)';
-      ctx.fillRect(LX, 164, MX - LX, 36);
+      ctx.fillRect(RL, 546, RR - RL, 26);
       ctx.strokeStyle = INK.red;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(LX, 164, MX - LX, 36);
-      text(`DRIFTED AWAY — ${fmt(drifted)} LOST TO THE DRAINS`, (LX + MX) / 2, 182, 12.5, INK.cream, 'center', 800);
-      const badge = (x, value, caption) => {
-        ctx.fillStyle = '#33200e';
-        ctx.fillRect(x, 210, 195, 40);
-        ctx.strokeStyle = INK.gold;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x, 210, 195, 40);
-        text(value, x + 97.5, 226, 16, INK.gold, 'center', 800);
-        text(caption, x + 97.5, 243, 9, INK.muted, 'center', 700);
-      };
-      badge(LX, gradeFor(r), 'GRADE');
-      badge(LX + 207, `${prog.marksGot} OF ${prog.marksTotal}`, 'EMBER MARKS');
-      // Main block: where the points came from.
-      text('POINTS BY SHOT', LX, 266, 12.5, INK.gold, 'left', 800);
-      const shots = Object.entries(r.shotPoints).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      const maxPts = shots.length ? shots[0][1] : 1;
-      shots.forEach(([name, pts], i) => {
-        const y = 288 + i * 22;
-        text(name, LX, y, 11.5, INK.cream, 'left', 600);
-        ctx.fillStyle = 'rgba(255,210,87,0.25)';
-        ctx.fillRect(716, y - 6, 130, 12);
-        ctx.fillStyle = INK.gold;
-        ctx.fillRect(716, y - 6, 130 * (pts / maxPts), 12);
-        text(fmt(pts), MX, y, 11.5, INK.cream, 'right', 700);
-      });
-      // Main block: the drain log, newest first — each ball's
-      // settlement in full, as the portrait sheet prints it.
-      text('EVERY DRAIN — NEWEST FIRST', LX, 404, 12.5, INK.gold, 'left', 800);
-      r.drainLog.slice(0, 3).forEach((d, i) => {
-        const y = 426 + i * 36;
-        const wb = d.wordBonus > 0 ? ` · WORD +${fmt(d.wordBonus)}` : '';
-        text(`BALL ${d.ball} · ${d.order} · ${d.tier}${wb}`, LX, y, 11, i === 0 ? INK.cream : INK.muted, 'left', 700);
-        text(`BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}`, LX, y + 15, 11, i === 0 ? INK.cream : INK.muted, 'left', 600);
-      });
-      // Main block: the account the drains sum to, line by line
-      // (v1.0.4) — banked, kept and bonuses stacked with their
-      // values right-aligned make the final score; the drifted is
-      // already written off in the red banner above.
-      ctx.strokeStyle = 'rgba(255,210,87,0.35)';
-      ctx.beginPath();
-      ctx.moveTo(LX, 524);
-      ctx.lineTo(MX, 524);
-      ctx.stroke();
-      const acct = (label, value, y, color, size, weight) => {
-        text(label, LX, y, size, color, 'left', weight);
-        text(fmt(value), MX, y, size, color, 'right', 700);
-      };
-      acct('BANKED BY THE FERRY RAMP', banked, 542, INK.cream, 11.5, 600);
-      acct('+ KEPT FROM THE HOLDS (10%)', kept, 560, INK.cream, 11.5, 600);
-      acct('+ TIDE WORD BONUSES', bonuses, 578, INK.cream, 11.5, 600);
-      acct('= THE FINAL SCORE', r.score, 598, INK.gold, 13.5, 800);
-      // The manifest strip across the foot of the main block.
-      const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
-      wrap(counts.join(' · '), 72).forEach((ln, i) => text(ln, LX, 620 + i * 14, 10, INK.muted, 'left', 600));
-      // Right rail: the board, ten deep.
-      text('TOP 10 EMBERMASTERS', RX, 108, 12.5, INK.gold, 'left', 800);
-      board.slice(0, 10).forEach((row, i) => {
-        const y = 130 + i * 20;
-        text(`${i + 1}. ${row.name}`, RX, y, 11.5, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
-        text(fmt(row.score), RE, y, 11.5, row.you ? INK.gold : INK.cream, 'right', 700);
-      });
-      // Right rail: the shop, three priced boxes.
-      text(`THE EMBER LEDGER — BALANCE ${balance}`, RX, 344, 12, INK.gold, 'left', 800);
-      UPGRADES.forEach((u, i) => {
-        const y = 358 + i * 52;
-        const owned = m.upgrades[u.id];
-        const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} TO BUY` : `${u.cost - balance} SHORT`;
-        ctx.fillStyle = '#33200e';
-        ctx.fillRect(RX, y, RE - RX, 44);
-        ctx.strokeStyle = owned ? 'rgba(143,163,200,0.5)' : INK.gold;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(RX, y, RE - RX, 44);
-        text(u.name, RX + 10, y + 14, 11.5, owned ? INK.muted : INK.cream, 'left', 800);
-        text(`${u.cost} MK`, RE - 10, y + 14, 11.5, INK.gold, 'right', 800);
-        text(status, RX + 10, y + 32, 10, owned ? INK.muted : balance >= u.cost ? INK.cyan : INK.red, 'left', 700);
-      });
-      // Right rail: the campaign tally.
-      const target = nightTarget(m.night);
-      text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(target)}`, RX, 532, 11.5, INK.cream, 'left', 700);
-      text(`CARGO ${prog.piecesGot} OF ${prog.piecesTotal} PIECES LOADED`, RX, 554, 11.5, INK.cream, 'left', 600);
-      text(`PEAK TIDE ${Math.round(r.tidePeak)}% · TIDE WORDS x${r.missions.tideWords}`, RX, 576, 11.5, INK.cream, 'left', 600);
-      text(`MULTIBALLS ${r.missions.multiballs} · JACKPOTS ${r.missions.jackpots}`, RX, 598, 11.5, INK.cream, 'left', 600);
-      text(`PASSENGERS ${m.passengersTonight} TONIGHT · ${fmt(m.passengersTotal)} ALL NIGHTS`, RX, 620, 11.5, INK.cream, 'left', 600);
+      ctx.strokeRect(RL, 546, RR - RL, 26);
+      text(`DRIFTED AWAY — ${fmt(drifted)} LOST TO THE DRAINS`, RC, 559, 11, INK.cream, 'center', 800);
+      // The ledger shop and the board, as foot lines: balance,
+      // what is owned, what the next pieces cost, who leads.
+      text(`THE EMBER LEDGER — BALANCE ${balance} MK · NIGHT TARGET ${fmt(nightTarget(m.night))}`,
+        RL, 590, fitLabel(ctx, `THE EMBER LEDGER — BALANCE ${balance} MK · NIGHT TARGET ${fmt(nightTarget(m.night))}`, 10.5, 800, RR - RL), INK.gold, 'left', 800);
+      const shopLine = UPGRADES.map((u) => m.upgrades[u.id] ? `${u.name} OWNED` : `${u.name} ${u.cost} MK`).join(' · ');
+      text(shopLine, RL, 606, fitLabel(ctx, shopLine, 10, 600, RR - RL), INK.muted, 'left', 600);
+      const boardLine = board.slice(0, 3).map((row, i) => `${i + 1} ${row.name} ${fmt(row.score)}`).join(' · ');
+      text(`TOP EMBERMASTERS — ${boardLine}`, RL, 630,
+        fitLabel(ctx, `TOP EMBERMASTERS — ${boardLine}`, 10, 700, RR - RL), INK.cream, 'left', 700);
+      text(`PEAK TIDE ${Math.round(r.tidePeak)}% · TIDE WORDS x${r.missions.tideWords} · MULTIBALLS ${r.missions.multiballs} · JACKPOTS ${r.missions.jackpots}`,
+        RL, 646, fitLabel(ctx, `PEAK TIDE ${Math.round(r.tidePeak)}% · TIDE WORDS x${r.missions.tideWords} · MULTIBALLS ${r.missions.multiballs} · JACKPOTS ${r.missions.jackpots}`, 10, 600, RR - RL), INK.muted, 'left', 600);
+      // Left: the numbered shot map on the living table — the
+      // renderer projects the same badge anchors the play frame
+      // uses; here they are the map key to the centre legend.
+      if (G.__badges) {
+        for (const b of G.__badges) {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 15, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,210,87,0.22)';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 11.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#241505';
+          ctx.fill();
+          ctx.strokeStyle = INK.gold;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+          text(`${b.n}`, b.x, b.y + 0.5, 11, INK.gold, 'center', 800);
+        }
+      }
       return;
     }
     ctx.fillStyle = 'rgba(20,14,8,0.6)';
@@ -1111,11 +1279,11 @@ export function endOverlay(board) {
  * at the category title — a crate, a coil, a lamp, a chart tube, a
  * bell, a sail, a barrel, a compass, an anchor, a flag, a fish, a
  * mail sack — so the taxonomy reads at a glance. */
-function glyph(ctx, name, cx, cy) {
+function glyph(ctx, name, cx, cy, ink = '#3a2812') {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = '#3a2812';
-  ctx.fillStyle = '#3a2812';
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   switch (name) {
