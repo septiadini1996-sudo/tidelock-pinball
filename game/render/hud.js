@@ -28,14 +28,17 @@ export function createHud(S) {
     };
     if (STAGE.landscape) {
       // The same seven facts spread across the full 1280 strip.
+      // Under the HUD variants every size honours spec point 3
+      // (>= 12 px on this 720p stage = 18 px at 1080p).
+      const min = STAGE.hud ? 12.5 : 11;
       S.text('EMBERTIDE', 12, y, 19, INK.gold, 'left', 800);
-      S.text(`BALL ${Math.min(r.ballNumber, 3)} OF 3`, 176, y, 12.5, INK.cream);
-      S.text(`SCORE ${fmt(r.score)}`, 330, y, 14, INK.cream, 'left', 700);
+      S.text(`BALL ${Math.min(r.ballNumber, 3)} OF 3`, 176, y, 13, INK.cream);
+      S.text(`SCORE ${fmt(r.score)}`, 330, y, STAGE.hud ? 17 : 14, INK.cream, 'left', 700);
       dot(566);
-      S.text(tier.label, 578, y, 11, tier.color, 'left', 700);
-      S.text(`HOLD ${fmt(r.hold)}`, 726, y, 13.5, r.hold > 0 ? INK.amber : INK.muted, 'left', 700);
-      S.text(`TIER x${tideMult(r)}`, 916, y, 12.5, INK.cream, 'left', 700);
-      S.text(`HI ${fmt(Math.max(r.best, r.score))}`, 1268, y, 11, INK.muted, 'right');
+      S.text(tier.label, 578, y, min, tier.color, 'left', 700);
+      S.text(`HOLD ${fmt(r.hold)}`, 726, y, 14, r.hold > 0 ? INK.amber : INK.muted, 'left', 700);
+      S.text(`TIER x${tideMult(r)}`, 916, y, 13, INK.cream, 'left', 700);
+      S.text(`HI ${fmt(Math.max(r.best, r.score))}`, 1268, y, min, INK.muted, 'right');
       return;
     }
     S.text('EMBERTIDE', 12, y, 19, INK.gold, 'left', 800);
@@ -60,9 +63,9 @@ export function createHud(S) {
     S.ctx.fillRect(0, y0, VIEW.width, VIEW.footer);
     S.ctx.fillStyle = INK.gold;
     S.ctx.fillRect(0, y0, VIEW.width, 2);
-    S.text(footerStrip(), 12, y0 + 25, 11, INK.gold, 'left', 700);
+    S.text(footerStrip(), 12, y0 + 25, STAGE.hud ? 12.5 : 11, INK.gold, 'left', 700);
     if (screen === SCREEN.PLAY) {
-      S.text('FLIP · PLUNGE · NUDGE', VIEW.width - 12, y0 + 25, 10.5, INK.muted, 'right');
+      S.text('FLIP · PLUNGE · NUDGE', VIEW.width - 12, y0 + 25, STAGE.hud ? 12.5 : 10.5, INK.muted, 'right');
     }
   }
 

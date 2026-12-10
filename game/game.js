@@ -18,7 +18,7 @@ import {
   ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3, ACTION_MANIFEST,
 } from './input.js';
 import { createRenderer, SCREEN } from './render.js';
-import { setLandscapeStage } from './render/palette.js';
+import { setHudVariant, setLandscapeStage } from './render/palette.js';
 import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay, LEDGER_ROWS, ORDERS_ROWS } from './panels.js';
 import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
 import { attract, stageShot } from './shots.js';
@@ -46,6 +46,8 @@ const status = document.getElementById('status');
 // portrait stage and its CSS exactly as before.
 if (shot) {
   setLandscapeStage();
+  const hudVariant = params.get('hud');
+  if (hudVariant === 'A' || hudVariant === 'B') setHudVariant(hudVariant);
   canvas.width = 1280;
   canvas.height = 720;
   canvas.style.width = '1280px';

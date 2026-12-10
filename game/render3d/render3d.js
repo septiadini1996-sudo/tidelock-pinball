@@ -31,6 +31,13 @@ const CAM_MAIN_LAND = { eye: [0, 900, 1010], tgt: [0, 0, -40], fov: 46 };
 // arc) are anchored in world space against this exact eye, and the
 // wider viewport only widens what the harbour shows at the sides.
 const CAM_CELEB_LAND = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
+// HUD rework camera (spec point 1): lower and closer than the
+// dossier camera, narrower cone — the cabinet fills 60-65% of
+// the frame width and the skyline band above the arch stays
+// under 15% of the frame height. The celebration camera is not
+// used under the HUD variants: the jackpot overlay is
+// translucent over this same table (spec point 5).
+const CAM_HUD = { eye: [0, 860, 950], tgt: [0, 0, -20], fov: 44 };
 const SUN = [-0.45, 0.8, 0.55];
 // v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
 // harbour), not cold blue — distance warms instead of greying out.
@@ -72,8 +79,8 @@ export function createScene3D(canvas) {
 
   function draw(G) {
     const r = G.rules;
-    const s = celebrationStrength(r);
-    const camMain = STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
+    const s = STAGE.hud ? 0 : celebrationStrength(r);
+    const camMain = STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
     const camCeleb = STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
     const eye = lerp3(camMain.eye, camCeleb.eye, s);
     const tgt = lerp3(camMain.tgt, camCeleb.tgt, s);

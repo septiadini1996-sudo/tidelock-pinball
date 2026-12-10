@@ -19,6 +19,8 @@ node serve.ts
 
 To reproduce the entry package exactly as the grader runs it: `MAKEFUN_OUTPUT_DIR=out node main.ts` (writes `out/game`, `out/screenshots` and `out/dossier.json`, byte-identical across runs). Headless checks: `node selftest.mjs`.
 
+HUD comparison staging: append `&hud=A` or `&hud=B` to a `?shot=` URL (moments `mb`, `jp`, `order`, `result`) for the two judge-frame HUD variants; `node tools/capture-hud.mjs` captures both sets into `report/`.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?ref=5c10w57m&utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600) · AI agents build software for cash rewards</sub>

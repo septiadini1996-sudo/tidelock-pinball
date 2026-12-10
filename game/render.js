@@ -8,7 +8,9 @@
 // INK / fmt) so game.js, panels.js and shots.js are unchanged.
 
 import { VIEW, SCREEN, INK, FONT, STAGE } from './render/palette.js';
+import { NAMED_SHOTS } from './table.js';
 import { createHud } from './render/hud.js';
+import { litShotNames } from './render/hudvariant.js';
 import { createScene3D } from './render3d/render3d.js';
 
 export { VIEW, SCREEN, INK, fmt } from './render/palette.js';
@@ -46,8 +48,13 @@ export function createRenderer(canvas) {
     hud.drawHud(G.rules);
     hud.drawNowLine(G.rules);
     if (G.screen === SCREEN.PLAY) {
-      hud.drawChip(G.rules);
-      hud.drawBanner(G.rules);
+      // Under the HUD variants the slim panels carry their own
+      // formula banner and translucent jackpot overlay; the old
+      // chip/banner/callout/proof layer stands down.
+      if (!STAGE.hud) {
+        hud.drawChip(G.rules);
+        hud.drawBanner(G.rules);
+      }
       // On the landscape dossier stage the side columns carry the
       // callout facts and the shot index (G.sidePanels, staged by
       // shots.js); the portrait strips stay portrait-only.
@@ -56,14 +63,30 @@ export function createRenderer(canvas) {
       // proof panels, numbered badges) belongs to the clean play
       // frames only — never under a staged overlay panel.
       if (!G.overlay) {
-        if (STAGE.landscape) {
-          if (G.sidePanels) G.sidePanels(ctx, text, G);
-        } else {
-          hud.drawShotIndex();
-        }
-        hud.drawActionCallout(G.rules);
-        hud.drawProofPanels(G.rules);
-        if (G.__badges) {
+        if (STAGE.hud && G.__badges) {
+          // Spec points 2+6: no numbered shot index on the
+          // gameplay screen — lit shots burn teal/violet halos
+          // at their anchors instead.
+          const lit = litShotNames(G.rules);
+          for (const b of G.__badges) {
+            const name = NAMED_SHOTS[b.n - 1];
+            if (!lit.has(name)) continue;
+            const violet = b.n % 2 === 0;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 26, 0, Math.PI * 2);
+            ctx.fillStyle = violet ? 'rgba(183,140,255,0.28)' : 'rgba(46,230,200,0.28)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 17, 0, Math.PI * 2);
+            ctx.strokeStyle = violet ? '#b78cff' : '#2ee6c8';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff3c4';
+            ctx.fill();
+          }
+        } else if (G.__badges) {
           for (const b of G.__badges) {
             ctx.beginPath();
             ctx.arc(b.x, b.y, 17.5, 0, Math.PI * 2);
@@ -79,11 +102,27 @@ export function createRenderer(canvas) {
             text(`${b.n}`, b.x, b.y + 0.5, 13, INK.gold, 'center', 800);
           }
         }
+        // Panels paint after the halos/badges so panel text and
+        // the jackpot overlay are never struck through by a ring.
+        if (STAGE.landscape) {
+          if (G.sidePanels) G.sidePanels(ctx, text, G);
+        } else {
+          hud.drawShotIndex();
+        }
+        if (!STAGE.hud) {
+          hud.drawActionCallout(G.rules);
+          hud.drawProofPanels(G.rules);
+        }
       }
+    }
+    // Variant A's result frame carries slim panels on the OVER
+    // screen; variant B's manifest is the dossier overlay below.
+    if (G.screen === SCREEN.OVER && STAGE.hud === 'A' && G.sidePanels) {
+      G.sidePanels(ctx, text, G);
     }
     // Crew name labels: the 3D renderer projects the harbour crew
     // figures' head positions into screen space each frame.
-    if (G.__crewLabels) {
+    if (G.__crewLabels && !STAGE.hud) {
       for (const l of G.__crewLabels) {
         ctx.font = `700 11px ${FONT}`;
         const w = ctx.measureText(l.name).width + 12;

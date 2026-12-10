@@ -11,6 +11,7 @@ import { updateDevices } from './devices.js';
 import { SCREEN } from './render.js';
 import { STAGE } from './render/palette.js';
 import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels } from './panels.js';
+import { slimPlayPanels, slimResultPanels } from './render/hudvariant.js';
 
 const STEP = 1 / 60;
 
@@ -78,9 +79,61 @@ export function stageShot(name, deps) {
     ball.mode = BALL_MODE.RAMP;
     ball.rampT = 300;
     G.balls = [ball];
-    G.sidePanels = playSidePanels();
+    G.sidePanels = STAGE.hud ? slimPlayPanels() : playSidePanels();
     settle(8);
-  } else if (name === 'jackpot') {
+  } else if (name === 'mb' || name === 'order') {
+    // HUD-variant staging (spec point 8): storm multiball and the
+    // furnace-order mode as their own frames, both mid-ball with
+    // the state their mode panels print.
+    G.screen = SCREEN.PLAY;
+    if (name === 'mb') {
+      Object.assign(r, {
+        score: 148200, hold: 26400, tide: 88, ballNumber: 2, serveAt: -6,
+        multiball: true, order: 'STOKE THE FURNACE',
+        letters: { T: true, I: true, D: true, E: false },
+      });
+      Object.assign(r.meta, {
+        night: 2, passengersTonight: 31, passengersTotal: 127,
+        career: {
+          'BUOY BUMPERS': 214, 'SLINGSHOTS': 121, 'HARBOUR BEACON': 29, 'PROPELLER': 94,
+          'FERRY RAMP': 8, 'TIDE WORD': 3, 'WHARF TARGETS': 15,
+          'T-LANE': 39, 'I-LANE': 31, 'D-LANE': 45, 'E-LANE': 28,
+          'BALL LOCK': 3, 'SKILL SHOT': 2, 'WHARF INLANES': 61, 'GOLD LANE': 24,
+        },
+      });
+      const b1 = createBall();
+      b1.mode = BALL_MODE.PLAY; b1.x = 330; b1.y = 800; b1.vx = 150; b1.vy = -60;
+      b1.trail = [{ x: 288, y: 830 }, { x: 310, y: 815 }];
+      const b2 = createBall();
+      b2.mode = BALL_MODE.PLAY; b2.x = 455; b2.y = 920; b2.vx = -120; b2.vy = 90;
+      b2.trail = [{ x: 488, y: 890 }, { x: 472, y: 905 }];
+      G.balls = [b1, b2];
+    } else {
+      Object.assign(r, {
+        score: 97400, hold: 18900, tide: 64, ballNumber: 2, serveAt: -5,
+        order: 'LOAD THE BELLS', cargoArmed: true,
+        letters: { T: true, I: false, D: true, E: false },
+      });
+      Object.assign(r.meta, {
+        night: 2, passengersTonight: 23, passengersTotal: 96,
+        career: {
+          'BUOY BUMPERS': 172, 'SLINGSHOTS': 96, 'HARBOUR BEACON': 23, 'PROPELLER': 71,
+          'FERRY RAMP': 6, 'TIDE WORD': 2, 'WHARF TARGETS': 12,
+          'T-LANE': 41, 'I-LANE': 33, 'D-LANE': 47, 'E-LANE': 29,
+          'BALL LOCK': 2, 'SKILL SHOT': 2, 'WHARF INLANES': 48, 'GOLD LANE': 17,
+        },
+      });
+      const rampBall = createBall();
+      rampBall.mode = BALL_MODE.RAMP;
+      rampBall.rampT = 300;
+      const mid = createBall();
+      mid.mode = BALL_MODE.PLAY; mid.x = 320; mid.y = 780; mid.vx = 90; mid.vy = -30;
+      mid.trail = [{ x: 290, y: 800 }, { x: 306, y: 790 }];
+      G.balls = [rampBall, mid];
+    }
+    G.sidePanels = slimPlayPanels();
+    settle(8);
+  } else if (name === 'jackpot' || name === 'jp') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
       score: 312400, hold: 48300, tide: 100, gateTimer: 14,
@@ -123,8 +176,8 @@ export function stageShot(name, deps) {
     // exactly as createFlippers does for frame 1.
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);
-    G.sidePanels = jackpotSidePanels();
-  } else if (name === 'end') {
+    G.sidePanels = STAGE.hud ? slimPlayPanels() : jackpotSidePanels();
+  } else if (name === 'end' || name === 'result') {
     G.screen = SCREEN.OVER;
     // v1.0.9: the end frame is the ORDER BOOK anatomy — the
     // numbered shot map on the living table at the left (~30%),
@@ -133,8 +186,10 @@ export function stageShot(name, deps) {
     // before the first paint; the scene reads STAGE at draw time
     // and every shot is its own page load, so frames 1–3 keep
     // the centre viewport untouched.
-    STAGE.tableX = 0;
-    STAGE.tableW = 380;
+    if (STAGE.hud !== 'A') {
+      STAGE.tableX = 0;
+      STAGE.tableW = 380;
+    }
     Object.assign(r, {
       score: 149503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, tide: 75, // FULL tide minus the 25 drain cost
       letters: { T: true, I: true, D: true, E: false }, // the word the five TIDE WORDS were built from, still lit
@@ -190,7 +245,7 @@ export function stageShot(name, deps) {
     // (his bell is a manifest piece) and the two ranks beneath
     // him from the grade ladder — their scores stepped down from
     // THE FERRYMAN's in the same shrinking gaps the top five use.
-    G.overlay = endOverlay([
+    const boardRows = [
       { name: 'CAPT. AURELIA VOSS', score: 212400 },
       { name: 'YOU', score: 149503, you: true },
       { name: 'OLD TAM', score: 98760 },
@@ -201,7 +256,11 @@ export function stageShot(name, deps) {
       { name: 'THE CAPTAIN', score: 21860 },
       { name: 'THE FIRST MATE', score: 17030 },
       { name: 'THE DECKHAND', score: 12675 },
-    ]);
+    ];
+    // Variant A: slim grammar on the result frame too. Variant B
+    // (and the default dossier): the full v1.0.9 manifest overlay.
+    if (STAGE.hud === 'A') G.sidePanels = slimResultPanels(boardRows);
+    else G.overlay = endOverlay(boardRows);
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book
     // over a live table, at the campaign state the end frame shows.
@@ -263,7 +322,8 @@ export function stageShot(name, deps) {
     mid.x = 252; mid.y = 648; mid.vx = 90; mid.vy = -30;
     mid.trail = [{ x: 226, y: 666 }, { x: 239, y: 657 }];
     G.balls = [rampBall, mid];
-    G.sidePanels = playSidePanels({ cover: true });
+    if (STAGE.hud === 'B') { STAGE.tableX = 330; STAGE.tableW = 620; }
+    G.sidePanels = STAGE.hud === 'A' ? slimPlayPanels() : playSidePanels({ cover: true });
     settle(8);
   }
 
