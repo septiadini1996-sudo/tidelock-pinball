@@ -1276,6 +1276,120 @@ export function endOverlay(board) {
   };
 }
 
+/** Result left panel: the last ferry sailing away. Dark night sky,
+ * dim distant skyline, liquid-gold tide surface with stern ripples,
+ * the same dark hull / lit cabin / funnel as the boarding scene,
+ * passenger silhouettes on deck matching the aboard count. */
+function sailingAway(ctx, text, aboard) {
+  const X = 24, Y = 84, W = 340, H = 578;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(X, Y, W, H);
+  ctx.clip();
+  // Night sky.
+  const sky = ctx.createLinearGradient(0, Y, 0, Y + 330);
+  sky.addColorStop(0, '#081826');
+  sky.addColorStop(1, '#163A4A');
+  ctx.fillStyle = sky;
+  ctx.fillRect(X, Y, W, 330);
+  // Dim skyline in the distance.
+  ctx.fillStyle = 'rgba(10,24,38,0.9)';
+  const towers = [[0, 120, 34], [40, 84, 26], [72, 140, 30], [250, 96, 28], [284, 132, 32], [318, 78, 22]];
+  towers.forEach(([dx, h, w]) => ctx.fillRect(X + dx, Y + 330 - h, w, h));
+  ctx.fillStyle = 'rgba(255,211,107,0.35)';
+  towers.forEach(([dx, h], i) => {
+    for (let k = 0; k < 4; k += 1) {
+      ctx.fillRect(X + dx + 6 + (k % 2) * 12, Y + 330 - h + 14 + k * 22 + (i % 3) * 5, 5, 7);
+    }
+  });
+  // Liquid-gold tide surface (tide 100%).
+  const sea = ctx.createLinearGradient(0, Y + 330, 0, Y + H);
+  sea.addColorStop(0, '#E08A2A');
+  sea.addColorStop(0.35, '#c96f1e');
+  sea.addColorStop(1, '#7A3E0E');
+  ctx.fillStyle = sea;
+  ctx.fillRect(X, Y + 330, W, H - 330);
+  ctx.strokeStyle = 'rgba(255,211,107,0.55)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i += 1) {
+    const y = Y + 352 + i * 30;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const yy = y + Math.sin((x + i * 37) / 26) * 3;
+      if (x === 0) ctx.moveTo(X + x, yy); else ctx.lineTo(X + x, yy);
+    }
+    ctx.stroke();
+  }
+  // Ferry from behind-side, sailing toward the horizon (right).
+  const cx = X + 168, waterY = Y + 356;
+  // Stern wake ripples.
+  ctx.strokeStyle = 'rgba(255,241,194,0.6)';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 3; i += 1) {
+    ctx.beginPath();
+    ctx.ellipse(cx - 92 - i * 26, waterY + 8 + i * 7, 34 + i * 20, 6 + i * 3, 0, Math.PI * 0.15, Math.PI * 0.95);
+    ctx.stroke();
+  }
+  // Hull: dark, tapered bow to the right, orange waterline.
+  ctx.fillStyle = '#1d130b';
+  ctx.beginPath();
+  ctx.moveTo(cx - 108, waterY - 34);
+  ctx.lineTo(cx + 78, waterY - 34);
+  ctx.lineTo(cx + 118, waterY - 12);
+  ctx.lineTo(cx + 84, waterY + 4);
+  ctx.lineTo(cx - 84, waterY + 4);
+  ctx.lineTo(cx - 108, waterY - 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#FF7A2E';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 96, waterY - 2);
+  ctx.lineTo(cx + 96, waterY - 6);
+  ctx.stroke();
+  // Cabin with lit windows.
+  ctx.fillStyle = '#2c1c10';
+  ctx.fillRect(cx - 78, waterY - 78, 132, 46);
+  ctx.fillStyle = '#3a2618';
+  ctx.fillRect(cx - 84, waterY - 86, 144, 10);
+  ctx.fillStyle = '#FFD36B';
+  for (let i = 0; i < 6; i += 1) ctx.fillRect(cx - 68 + i * 21, waterY - 68, 13, 18);
+  // Funnel amidships + smoke drifting astern.
+  ctx.fillStyle = '#1d130b';
+  ctx.fillRect(cx - 8, waterY - 122, 22, 40);
+  ctx.fillStyle = '#FF7A2E';
+  ctx.fillRect(cx - 8, waterY - 122, 22, 8);
+  ctx.fillStyle = 'rgba(220,225,230,0.5)';
+  [[-22, -138, 13], [-48, -150, 17], [-80, -160, 21], [-116, -168, 25]].forEach(([dx, dy, r]) => {
+    ctx.beginPath();
+    ctx.arc(cx + dx, waterY + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // Passenger silhouettes on deck — count matches souls aboard.
+  ctx.fillStyle = '#0b0f14';
+  ctx.strokeStyle = 'rgba(255,211,107,0.85)';
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < aboard; i += 1) {
+    const px = cx - 64 + i * 16;
+    const py = waterY - 34; // feet on deck, bodies against lit cabin
+    ctx.beginPath();
+    ctx.arc(px, py - 26, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(px - 5, py - 20, 10, 20);
+    ctx.strokeRect(px - 5, py - 20, 10, 20);
+  }
+  // Caption under the scene.
+  ctx.fillStyle = 'rgba(8,20,32,0.88)';
+  ctx.fillRect(X, Y + H - 74, W, 74);
+  text(`THE LAST FERRY SAILS — ${aboard} OF 12 ABOARD`, X + W / 2, Y + H - 44, 15, '#FFD36B', 'center', 800);
+  text('PLAY AGAIN · SPACE', X + W / 2, Y + H - 18, 13, INK.cyan, 'center', 800);
+  ctx.restore();
+  ctx.strokeStyle = INK.gold;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(X, Y, W, H);
+}
+
 /** Variant C result frame (Cio's decision, 10 Dec 2026 night):
  * B's manifest, slimmed. The numbered 14-shot table and every
  * small detail line beneath it (account micro-lines, ledger
@@ -1290,20 +1404,11 @@ export function slimManifestOverlay(board) {
     const r = G.rules;
     const m = r.meta;
     const prog = manifestProgress(m.career);
-    const last = r.drainLog[0];
-    // Drain caption + restart prompt over the living table, enlarged.
-    if (last) {
-      const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
-      ctx.font = `700 14px ${FONT}`;
-      const cw = ctx.measureText(chip).width + 32;
-      ctx.fillStyle = STAGE.hud === 'G' ? 'rgba(13,34,51,0.92)' : 'rgba(36,21,5,0.88)';
-      ctx.fillRect(190 - cw / 2, 492, cw, 38);
-      ctx.strokeStyle = INK.gold;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(190 - cw / 2, 492, cw, 38);
-      text(chip, 190, 511, 14, INK.cream, 'center', 700);
-    }
-    text('PLAY AGAIN — TAP OR PRESS SPACE', 190, 572, 14, INK.cyan, 'center', 800);
+    // Left panel: the ferry sailing away toward the horizon — same
+    // ship as the Last Ferry scene, smaller, seen from behind-side,
+    // on the liquid-gold tide. Silhouettes on deck = souls aboard.
+    const aboard = r.lastFerry && r.lastFerry.result ? r.lastFerry.result.aboard : 9;
+    sailingAway(ctx, text, aboard);
     // Centre: the passenger grid, figures and type grown.
     const CX = 388, CW = 512;
     panelBox(ctx, CX, 84, CW, 578);
