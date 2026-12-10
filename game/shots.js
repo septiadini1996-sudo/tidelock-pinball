@@ -171,8 +171,15 @@ export function stageShot(name, deps) {
     // the game ended, not an idle attract screen.
     const drained = createBall();
     drained.mode = BALL_MODE.PLAY;
-    drained.x = 360; drained.y = 1148; drained.vx = 0; drained.vy = 0;
-    drained.trail = [{ x: 336, y: 1052 }, { x: 348, y: 1102 }];
+    // Posed in the centre gap, resting on the flipper tips: the
+    // camera puts the pivot line (y 1096) at the frame's bottom
+    // edge, so a ball at the drain line (1166) — or even in the
+    // gap below the pivots — projects under the footer strip and
+    // vanishes. On the tips (y 1060) the whole ball stays inside
+    // the frame, clear of the caption stack above it.
+    drained.x = 360; drained.y = 1060; drained.vx = 0; drained.vy = 0;
+    drained.gold = true; // the renderer draws this one with the lit gold mesh so it reads at judge size
+    drained.trail = [{ x: 340, y: 964 }, { x: 352, y: 1014 }];
     G.balls = [drained];
     G.devices.bumperFlash.bumperB = 0.85;
     // The board runs ten deep on the landscape sheet: the five

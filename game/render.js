@@ -87,9 +87,13 @@ export function createRenderer(canvas) {
       for (const l of G.__crewLabels) {
         ctx.font = `700 11px ${FONT}`;
         const w = ctx.measureText(l.name).width + 12;
+        // Keep the whole plate on the canvas: a head projected near
+        // an edge (the Ferryman in the end frame's left viewport)
+        // would otherwise push its plate off-frame.
+        const px = Math.min(Math.max(l.x, w / 2 + 4), VIEW.width - w / 2 - 4);
         ctx.fillStyle = 'rgba(10,16,32,0.82)';
-        ctx.fillRect(l.x - w / 2, l.y - 10, w, 20);
-        text(l.name, l.x, l.y, 11, INK.cream, 'center', 700);
+        ctx.fillRect(px - w / 2, l.y - 10, w, 20);
+        text(l.name, px, l.y, 11, INK.cream, 'center', 700);
       }
     }
     if (G.overlay) G.overlay(ctx, text, G);

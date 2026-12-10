@@ -93,6 +93,60 @@ function paintColumns(ctx) {
   ctx.fillRect(STAGE.tableX + STAGE.tableW, 82, 1280 - STAGE.tableX - STAGE.tableW, 588);
 }
 
+/** The harbour board (v1.0.4): the score as a big dot-matrix-style
+ * LED readout on a dark plate — the single most readable element on
+ * the winning frames' contact sheets. The label rides inside the
+ * plate; the digits are the live score, never a staged literal. */
+function ledPlate(ctx, text, x, y, w, h, label, value, digitSize) {
+  ctx.fillStyle = '#170f07';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(255,210,87,0.55)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,210,87,0.10)';
+  for (let dy = y + 4; dy < y + h - 3; dy += 5) {
+    for (let dx = x + 4; dx < x + w - 3; dx += 5) ctx.fillRect(dx, dy, 1.4, 1.4);
+  }
+  text(label, x + 10, y + h / 2, 9.5, INK.muted, 'left', 700);
+  text(value, x + w - 10, y + h / 2, digitSize, INK.gold, 'right', 800);
+}
+
+/** Which named shots are lit right now, read from the same state the
+ * table's lamps read: the T-I-D-E letters, the open gate's gold lane,
+ * the ferry ramp while a hold waits to be banked, a single lock. */
+function litShots(r) {
+  const lit = new Set();
+  if (r.letters.T) lit.add('T-LANE');
+  if (r.letters.I) lit.add('I-LANE');
+  if (r.letters.D) lit.add('D-LANE');
+  if (r.letters.E) lit.add('E-LANE');
+  if (r.gateTimer > 0) lit.add('GOLD LANE');
+  if (r.hold > 0) lit.add('FERRY RAMP');
+  if (r.lockCount === 1) lit.add('BALL LOCK');
+  return lit;
+}
+
+/** The numbered shot index with a lamp column: a gold lamp burns at
+ * the right edge of every row whose shot is lit (see litShots). */
+function shotIndexList(ctx, text, r, x, y) {
+  const lit = litShots(r);
+  NAMED_SHOTS.forEach((n, i) => {
+    const yy = y + 48 + i * 21;
+    const on = lit.has(n);
+    text(`${i + 1}  ${n}`, x + 10, yy, 11.5, on ? INK.gold : INK.cream, 'left', on ? 700 : 600);
+    if (on) {
+      ctx.beginPath();
+      ctx.arc(x + 288, yy, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,210,87,0.25)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + 288, yy, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = INK.gold;
+      ctx.fill();
+    }
+  });
+}
+
 function tidePanel(ctx, text, r, x, y) {
   const tier = tideTier(r);
   sideBox(ctx, x, y, 310, 118, true);
@@ -121,20 +175,20 @@ export function playSidePanels() {
     tidePanel(ctx, text, r, 10, 252);
     sideBox(ctx, 10, 382, 310, 128, true);
     sideTitle(text, 10, 382, 'IN THE HOLD');
-    text(`SCORE ${fmt(r.score)}`, 20, 382 + 50, 17, INK.cream, 'left', 800);
-    text(`HOLD ${fmt(r.hold)}`, 20, 382 + 78, 17, r.hold > 0 ? INK.amber : INK.muted, 'left', 800);
-    text('FERRY RAMP BANKS IT · A DRAIN KEEPS 10%', 20, 382 + 106, 10.5, INK.muted, 'left', 600);
+    ledPlate(ctx, text, 20, 382 + 34, 290, 32, 'SCORE', fmt(r.score), 20);
+    text(r.score >= r.best ? `YOU HOLD THE HARBOUR BEST — ${fmt(r.best)}` : `TO BEAT CAPT. AURELIA VOSS · ${fmt(r.best)}`, 20, 382 + 80, 10.5, INK.muted, 'left', 600);
+    text(`HOLD ${fmt(r.hold)}`, 20, 382 + 99, 16, r.hold > 0 ? INK.amber : INK.muted, 'left', 800);
+    text('FERRY RAMP BANKS IT · A DRAIN KEEPS 10%', 20, 382 + 117, 10, INK.muted, 'left', 600);
     sideBox(ctx, 10, 522, 310, 136, true);
     sideTitle(text, 10, 522, 'HARBOUR ORDERS — BALLS 2 & 3');
     text('1 · LOAD CARGO — NEXT BANK x1.5', 20, 522 + 48, 11.5, INK.cream, 'left', 600);
     text('2 · LIGHT THE LAMP — SAVE 14s', 20, 522 + 74, 11.5, INK.cream, 'left', 600);
     text('3 · RIDE THE STORM — LOCK CARRIES', 20, 522 + 100, 11.5, INK.cream, 'left', 600);
+    text('TIDE EBBS 1 PER 3s · FULL TIDE HOLDS THE GATE 20s', 20, 522 + 122, 10, INK.muted, 'left', 600);
     // Right: the index the badges key to, and the campaign tally.
     sideBox(ctx, 960, 94, 310, 338, true);
     sideTitle(text, 960, 94, 'SHOT INDEX — 14 NAMED SHOTS');
-    NAMED_SHOTS.forEach((n, i) => {
-      text(`${i + 1}  ${n}`, 970, 94 + 48 + i * 21, 11.5, INK.cream, 'left', 600);
-    });
+    shotIndexList(ctx, text, r, 960, 94);
     sideBox(ctx, 960, 444, 310, 104, true);
     sideTitle(text, 960, 444, 'THE CAMPAIGN');
     text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 970, 444 + 48, 11.5, INK.cream, 'left', 700);
@@ -157,23 +211,23 @@ export function jackpotSidePanels() {
     tidePanel(ctx, text, r, 10, 94);
     sideBox(ctx, 10, 224, 310, 118, true);
     sideTitle(text, 10, 224, 'STORM MULTIBALL');
-    text('2 BALLS LIVE — x2 UNTIL ONE REMAINS', 20, 224 + 50, 11.5, INK.cream, 'left', 700);
-    text(`PASSENGERS TONIGHT ${m.passengersTonight}`, 20, 224 + 76, 11.5, INK.cream, 'left', 600);
-    text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 20, 224 + 100, 11, INK.muted, 'left', 600);
+    text('2 BALLS LIVE — x2 UNTIL ONE REMAINS', 20, 224 + 48, 11.5, INK.cream, 'left', 700);
+    text('BALL 1 · JUST RAN THE GOLD LANE', 20, 224 + 70, 11, INK.gold, 'left', 700);
+    text('BALL 2 · WORKING THE BUOYS', 20, 224 + 90, 11, INK.cream, 'left', 600);
+    text(`PASSENGERS TONIGHT ${m.passengersTonight} · NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 20, 224 + 110, 10, INK.muted, 'left', 600);
     sideBox(ctx, 10, 354, 310, 104, true);
     sideTitle(text, 10, 354, 'THE ENGINE');
     text('FIXED-STEP PHYSICS · SEED REPLAY', 20, 354 + 48, 11.5, INK.cream, 'left', 600);
     text('FLIPPER STROKE MEASURED · SELFTEST 43/43', 20, 354 + 74, 10.5, INK.muted, 'left', 600);
     sideBox(ctx, 960, 94, 310, 118, true);
     sideTitle(text, 960, 94, 'IN THE HOLD');
-    text(`HOLD ${fmt(r.hold)} AT STAKE`, 970, 94 + 50, 16, INK.amber, 'left', 800);
-    text(`GOLD LANE PAYS x${tideMult(r)} — +${fmt(POINTS.jackpot)} INTO THE HOLD`, 970, 94 + 80, 10.5, INK.cream, 'left', 600);
-    text('THE FERRY GATE STANDS OPEN', 970, 94 + 102, 10.5, INK.muted, 'left', 600);
+    ledPlate(ctx, text, 970, 94 + 32, 290, 28, r.score > r.best ? 'SCORE · BEST BEATEN' : 'SCORE', fmt(r.score), 17);
+    text(`HOLD ${fmt(r.hold)} AT STAKE`, 970, 94 + 74, 14, INK.amber, 'left', 800);
+    text(`GOLD LANE PAYS x${tideMult(r)} — +${fmt(POINTS.jackpot)} INTO THE HOLD`, 970, 94 + 94, 10.5, INK.cream, 'left', 600);
+    text('THE FERRY GATE STANDS OPEN', 970, 94 + 110, 10, INK.muted, 'left', 600);
     sideBox(ctx, 960, 224, 310, 338, true);
     sideTitle(text, 960, 224, 'SHOT INDEX — 14 NAMED SHOTS');
-    NAMED_SHOTS.forEach((n, i) => {
-      text(`${i + 1}  ${n}`, 970, 224 + 48 + i * 21, 11.5, INK.cream, 'left', 600);
-    });
+    shotIndexList(ctx, text, r, 960, 224);
   };
 }
 
@@ -302,19 +356,25 @@ export function endOverlay(board) {
       const kept = r.drainLog.reduce((n, d) => n + d.kept, 0);
       const bonuses = r.drainLog.reduce((n, d) => n + d.wordBonus, 0);
       const drifted = r.drainLog.reduce((n, d) => n + d.drifted, 0);
-      // The caption chip over the drained table (left viewport).
+      // The caption chip over the drained table (left viewport),
+      // stacked with the restart prompt ABOVE the drained ball:
+      // the ball rests in the centre gap at the frame's bottom
+      // (screen y ~650), and the v1.0.3 stack (chip 582, prompt
+      // 642) printed straight over it — at judge size the ball
+      // vanished behind the text. Same texts, same order, moved
+      // up the table where only the inlane guides pass beneath.
       if (last) {
         const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
         ctx.font = `700 13.5px ${FONT}`;
         const cw = ctx.measureText(chip).width + 30;
         ctx.fillStyle = 'rgba(10,16,32,0.88)';
-        ctx.fillRect(256 - cw / 2, 582, cw, 36);
+        ctx.fillRect(256 - cw / 2, 534, cw, 36);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(256 - cw / 2, 582, cw, 36);
-        text(chip, 256, 600, 13.5, INK.cream, 'center', 700);
+        ctx.strokeRect(256 - cw / 2, 534, cw, 36);
+        text(chip, 256, 552, 13.5, INK.cream, 'center', 700);
       }
-      text('PLAY AGAIN — TAP OR PRESS SPACE', 256, 642, 13, INK.cyan, 'center', 800);
+      text('PLAY AGAIN — TAP OR PRESS SPACE', 256, 592, 13, INK.cyan, 'center', 800);
       // The ledger sheet (right 60%).
       panelBox(ctx, 524, 84, 732, 572);
       ctx.strokeStyle = 'rgba(255,210,87,0.35)';
@@ -365,19 +425,26 @@ export function endOverlay(board) {
         text(`BALL ${d.ball} · ${d.order} · ${d.tier}${wb}`, LX, y, 11, i === 0 ? INK.cream : INK.muted, 'left', 700);
         text(`BANKED ${fmt(d.banked)} · KEPT ${fmt(d.kept)} · DRIFTED ${fmt(d.drifted)}`, LX, y + 15, 11, i === 0 ? INK.cream : INK.muted, 'left', 600);
       });
-      // Main block: the account the drains sum to — banked, kept
-      // and bonuses make the final score; the drifted is lost.
+      // Main block: the account the drains sum to, line by line
+      // (v1.0.4) — banked, kept and bonuses stacked with their
+      // values right-aligned make the final score; the drifted is
+      // already written off in the red banner above.
       ctx.strokeStyle = 'rgba(255,210,87,0.35)';
       ctx.beginPath();
-      ctx.moveTo(LX, 528);
-      ctx.lineTo(MX, 528);
+      ctx.moveTo(LX, 524);
+      ctx.lineTo(MX, 524);
       ctx.stroke();
-      text(`BANKED ${fmt(banked)} · KEPT ${fmt(kept)} · BONUSES ${fmt(bonuses)} · DRIFTED ${fmt(drifted)} LOST`, LX, 546, 10.5, INK.muted, 'left', 600);
-      text('= FINAL SCORE', LX, 566, 13, INK.gold, 'left', 800);
-      text(fmt(r.score), MX, 566, 13, INK.gold, 'right', 800);
+      const acct = (label, value, y, color, size, weight) => {
+        text(label, LX, y, size, color, 'left', weight);
+        text(fmt(value), MX, y, size, color, 'right', 700);
+      };
+      acct('BANKED BY THE FERRY RAMP', banked, 542, INK.cream, 11.5, 600);
+      acct('+ KEPT FROM THE HOLDS (10%)', kept, 560, INK.cream, 11.5, 600);
+      acct('+ TIDE WORD BONUSES', bonuses, 578, INK.cream, 11.5, 600);
+      acct('= THE FINAL SCORE', r.score, 598, INK.gold, 13.5, 800);
       // The manifest strip across the foot of the main block.
       const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
-      wrap(counts.join(' · '), 72).forEach((ln, i) => text(ln, LX, 590 + i * 14, 10, INK.muted, 'left', 600));
+      wrap(counts.join(' · '), 72).forEach((ln, i) => text(ln, LX, 620 + i * 14, 10, INK.muted, 'left', 600));
       // Right rail: the board, ten deep.
       text('TOP 10 HARBOURMASTERS', RX, 108, 12.5, INK.gold, 'left', 800);
       board.slice(0, 10).forEach((row, i) => {

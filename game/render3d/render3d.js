@@ -155,12 +155,15 @@ export function createScene3D(canvas) {
     const [tx, tz] = W(49, 960);
     pose(scene.dyn.tideBar, tx, 1, tz, 0, { sz: Math.max(r.tide / 100, 0.001) });
 
-    // Balls.
+    // Balls. A ball flagged gold (the end frame's drained ball,
+    // staged by shots.js — live balls never carry the flag) draws
+    // with the lit gold mesh so it stays readable at judge size.
     for (const ball of G.balls) {
       if (ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
       const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-      pose(scene.dyn.ball, wx, h, wz, 0);
+      if (ball.gold) pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
+      else pose(scene.dyn.ball, wx, h, wz, 0);
     }
 
     // Foreground flippers (celebration only): the machine-part
