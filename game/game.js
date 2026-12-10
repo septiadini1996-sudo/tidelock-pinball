@@ -37,7 +37,10 @@ const DEFAULT_BOARD = [
 ];
 
 const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
+const sceneParam = params.get('scene');
+const shot = params.get('shot')
+  || (sceneParam === 'lastferry' ? 'lastferry'
+    : sceneParam === 'lastferry-result' ? 'lastferry-result' : null);
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
 // Dossier staging composes landscape 1280x720 frames (v1.0.2): the
@@ -46,12 +49,12 @@ const status = document.getElementById('status');
 // portrait stage and its CSS exactly as before.
 if (shot) {
   setLandscapeStage();
-  const hudVariant = params.get('hud');
-  if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].includes(hudVariant)) setHudVariant(hudVariant);
+  const hudVariant = params.get('hud') || (sceneParam ? 'I' : null);
+  if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].includes(hudVariant)) setHudVariant(hudVariant);
   // Variant D gameplay frames clear the giant front-quay 3D crew
   // off the flipper area (the 2D crew at the table edge remain);
   // the result frame keeps the C scene byte-for-byte.
-  if ((hudVariant === 'D' || hudVariant === 'E' || hudVariant === 'F' || hudVariant === 'G' || hudVariant === 'H') && shot !== 'result' && shot !== 'end') STAGE.crewClear = true;
+  if ((hudVariant === 'D' || hudVariant === 'E' || hudVariant === 'F' || hudVariant === 'G' || hudVariant === 'H' || hudVariant === 'I') && shot !== 'result' && shot !== 'end') STAGE.crewClear = true;
   canvas.width = 1280;
   canvas.height = 720;
   canvas.style.width = '1280px';

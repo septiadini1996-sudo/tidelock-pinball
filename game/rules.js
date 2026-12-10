@@ -6,6 +6,9 @@
 // physics events into points and returns hardware actions for game.js.
 
 import { createMeta } from './meta.js';
+import {
+  boardPassenger, createLastFerry, departLastFerry, startLastFerry, updateLastFerry,
+} from './lastFerry.js';
 
 export const POINTS = {
   bumper: 100,
@@ -65,6 +68,7 @@ export function createRules(best = 0, savedMeta = null) {
     shotCounts: {}, // display name -> times hit
     drainLog: [], // newest first: { ball, where, banked, hold, kept, drifted }
     missions: { tideWords: 0, ramps: 0, locks: 0, multiballs: 0, jackpots: 0 },
+    lastFerry: createLastFerry(), // wizard mode (game/lastFerry.js)
   };
 }
 
@@ -137,6 +141,11 @@ export function bankHold(state) {
 /** Settle the hold at a drain: the TIDE WORD bonus is paid, 10% of the hold
  * is kept, the rest drifts, and the tide itself costs 25. Logs the ball. */
 export function settleDrain(state, where) {
+  // A drain during BOARDING sails the last ferry early with
+  // whoever is already aboard; the bonus banks before the
+  // hold settles. The ball's harbour order counts completed.
+  if (state.lastFerry.phase === 'BOARDING') departLastFerry(state, true);
+  if (state.order) state.meta.ordersDone = (state.meta.ordersDone || 0) + 1;
   const kept = Math.round(state.hold * DRAIN_KEEP);
   const drifted = state.hold - kept;
   const wordBonus = state.wordBonus;
@@ -180,11 +189,14 @@ export function updateRules(state, dt) {
     }
   }
   if (state.banner && state.now > state.banner.until) state.banner = null;
+  updateLastFerry(state, dt); // wizard-mode timers ride the fixed step
 }
 
 /** Effective ball-save seconds for the current ball (LIGHT THE LAMP: 14;
  * the ledger's LONGER LAMPLIGHT upgrade raises the base 8 s to 11 s). */
 export function ballSaveFor(state) {
+  // THE LAST FERRY: the first ten boarding seconds are saved.
+  if (state.lastFerry.phase === 'BOARDING' && state.lastFerry.t < 10) return 10;
   if (state.ballSaveOverride != null) return state.ballSaveOverride;
   return state.meta.upgrades.lamplight ? BALL_SAVE + 3 : BALL_SAVE;
 }
@@ -216,6 +228,10 @@ export function onNudge(state) {
 
 /** The cyan NOW line: the single most urgent true fact about the table. */
 export function statusLine(state) {
+  const lf = state.lastFerry;
+  if (lf.phase === 'PRIMED') return 'THE LAST FERRY IS PRIMED — SHOOT THE FERRY RAMP';
+  if (lf.phase === 'RISING') return 'THE TIDE IS RISING — THE LAST FERRY COMES';
+  if (lf.phase === 'BOARDING') return `BOARD THE LAST FERRY — ${lf.boarded.length} OF 12 ABOARD`;
   if (state.over) return 'GAME OVER — THE EMBERS SLEEP';
   if (state.tilted) return 'TILT — TABLE DARK, BALL LOST';
   if (state.gateTimer > 0) return `FURNACE GATE OPEN ${Math.ceil(state.gateTimer)}s — GOLD LANE LIT`;
@@ -248,22 +264,30 @@ const LANE_NAME = { laneT: 'T-LANE', laneI: 'I-LANE', laneD: 'D-LANE', laneE: 'E
 export function applyEvent(state, ev, actions) {
   if (state.over) return;
   switch (ev.type) {
-    case 'bumper':
+    case 'bumper': {
+      const lit = gateIsOpen(state); // lit is read before the shot raises the tide
       addPoints(state, 'BUOY BUMPERS', POINTS.bumper);
       raiseTide(state, 6);
+      boardPassenger(state, 'BUOY BUMPERS', lit);
       break;
+    }
     case 'slingL':
     case 'slingR':
       addPoints(state, 'SLINGSHOTS', POINTS.sling);
       raiseTide(state, 1);
+      boardPassenger(state, 'SLINGSHOTS', false);
       break;
-    case 'target':
+    case 'target': {
+      const lit = state.tide >= 100;
       addPoints(state, 'WHARF TARGETS', POINTS.target);
       raiseTide(state, 5);
+      boardPassenger(state, 'WHARF TARGETS', lit);
       break;
+    }
     case 'beacon':
       addPoints(state, 'HARBOUR BEACON', POINTS.beacon);
       raiseTide(state, 1);
+      boardPassenger(state, 'HARBOUR BEACON', false);
       break;
     case 'sensor':
       applySensor(state, ev, actions);
@@ -271,10 +295,17 @@ export function applyEvent(state, ev, actions) {
     case 'rampDone': {
       addPoints(state, 'FERRY RAMP', POINTS.ramp);
       state.missions.ramps += 1;
+      if (state.lastFerry.phase === 'PRIMED') {
+        // The ace card: instead of banking, the hold becomes
+        // the wager and the liquid tide starts to rise.
+        startLastFerry(state);
+        break;
+      }
       carryPassengers(state, 5); // a banked hold sends the ferry out loaded
       raiseTide(state, 10);
       const banked = bankHold(state);
       showBanner(state, 'HOLD BANKED!', `FERRY RAMP BANKED +${fmt(banked)}`, 1.8);
+      boardPassenger(state, 'FERRY RAMP', state.tide >= 100);
       break;
     }
     default:
@@ -285,6 +316,7 @@ export function applyEvent(state, ev, actions) {
 function applySensor(state, ev, actions) {
   const letter = LANE_LETTER[ev.id];
   if (letter) {
+    boardPassenger(state, LANE_NAME[ev.id], state.letters[letter] || state.tide >= 100);
     if (state.launchCharge >= 0.42 && state.launchCharge <= 0.58 && state.now - state.launchAt < 3.5) {
       addPoints(state, 'SKILL SHOT', POINTS.skillShot);
       showBanner(state, 'SKILL SHOT!', `+${fmt(POINTS.skillShot)} INTO THE HOLD`, 1.8);
@@ -315,6 +347,7 @@ function applySensor(state, ev, actions) {
       state.spinsSinceKick += 6;
       raiseTide(state, 2);
       if (state.spinsSinceKick >= 10) actions.push({ action: 'armKickback' });
+      boardPassenger(state, 'PROPELLER', false);
       break;
     case 'goldLane':
       if (gateIsOpen(state)) {
@@ -329,11 +362,13 @@ function applySensor(state, ev, actions) {
         addPoints(state, 'GOLD LANE', POINTS.goldLane);
         raiseTide(state, 4);
       }
+      boardPassenger(state, 'GOLD LANE', true); // the lit lane sends two
       break;
     case 'lock': {
       const speed = Math.hypot(ev.ball.vx, ev.ball.vy);
       if (!state.multiball && speed < 320) {
         addPoints(state, 'BALL LOCK', POINTS.lock);
+        boardPassenger(state, 'BALL LOCK', false);
         state.missions.locks += 1;
         if (state.lockCount === 0) {
           state.lockCount = 1;
@@ -353,10 +388,12 @@ function applySensor(state, ev, actions) {
       state.shotCounts['HARBOUR WALL'] = (state.shotCounts['HARBOUR WALL'] || 0) + 1;
       state.meta.career['HARBOUR WALL'] = (state.meta.career['HARBOUR WALL'] || 0) + 1;
       actions.push({ action: 'kickback', ball: ev.ball });
+      boardPassenger(state, 'HARBOUR WALL', false);
       break;
     case 'inlaneL':
     case 'inlaneR':
       addPoints(state, 'WHARF INLANES', POINTS.inlane);
+      boardPassenger(state, 'WHARF INLANES', false);
       break;
     default:
       break;

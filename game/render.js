@@ -12,6 +12,7 @@ import { NAMED_SHOTS } from './table.js';
 import { createHud } from './render/hud.js';
 import { litShotNames } from './render/hudvariant.js';
 import { createScene3D } from './render3d/render3d.js';
+import { boardingLeft, ferryBonus, ferryLost, lastFerryActive } from './lastFerry.js';
 
 export { VIEW, SCREEN, INK, fmt } from './render/palette.js';
 
@@ -105,7 +106,7 @@ export function createRenderer(canvas) {
         // Panels paint after the halos/badges so panel text and
         // the jackpot overlay are never struck through by a ring.
         if (STAGE.landscape) {
-          if (G.sidePanels) G.sidePanels(ctx, text, G);
+          if (G.sidePanels && !lastFerryActive(G.rules)) G.sidePanels(ctx, text, G);
         } else {
           hud.drawShotIndex();
         }
@@ -135,8 +136,68 @@ export function createRenderer(canvas) {
         text(l.name, px, l.y, 11, INK.cream, 'center', 700);
       }
     }
+    drawLastFerryHud(G);
     if (G.overlay) G.overlay(ctx, text, G);
     hud.drawFooter(G.screen);
+  }
+
+  // THE LAST FERRY mode HUD: side panels stand down; one
+  // countdown panel, the big top banner, and the live wager
+  // formula along the foot — every number from mode state.
+  function drawLastFerryHud(G) {
+    const r = G.rules;
+    const lf = r.lastFerry;
+    if (!lastFerryActive(r)) return;
+    const W2 = VIEW.width;
+    const left = boardingLeft(lf);
+    const clock = `0:${String(Math.ceil(left)).padStart(2, '0')}`;
+    // Top banner.
+    const bannerY = G.screen === 'over' ? 10 : 56;
+    ctx.fillStyle = 'rgba(13,34,51,0.97)';
+    ctx.fillRect(W2 / 2 - 280, bannerY, 560, G.screen === 'over' ? 50 : 48);
+    ctx.strokeStyle = '#FFD36B';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W2 / 2 - 280, bannerY, 560, G.screen === 'over' ? 50 : 48);
+    const title = lf.phase === 'RESULT'
+      ? `THE LAST FERRY SAILED — ${lf.boarded.length} OF 12 ABOARD`
+      : lf.phase === 'DEPARTING' ? 'THE LAST FERRY SAILS'
+        : `THE LAST FERRY — ${clock}`;
+    text(title, W2 / 2, bannerY + (G.screen === 'over' ? 26 : 25), G.screen === 'over' ? 27 : 30, '#FFD36B', 'center', 800);
+    if (lf.phase === 'BOARDING' || lf.phase === 'RISING') {
+      // Countdown panel, the one panel the mode keeps.
+      ctx.fillStyle = 'rgba(13,34,51,0.88)';
+      ctx.fillRect(W2 - 208, 166, 184, 118);
+      ctx.strokeStyle = '#3FE0C5';
+      ctx.strokeRect(W2 - 208, 166, 184, 118);
+      text(clock, W2 - 116, 204, 40, '#f5ead2', 'center', 800);
+      text(`${lf.boarded.length} OF 12 ABOARD`, W2 - 116, 242, 15, '#3FE0C5', 'center', 700);
+      text(lf.t < 10 && lf.phase === 'BOARDING' ? 'BALL SAVE LIVE' : 'DRAIN SAILS HER EARLY',
+        W2 - 116, 266, 12, '#ffb340', 'center', 700);
+      // Wager formula banner, font 32, updated per passenger.
+      ctx.fillStyle = 'rgba(13,34,51,0.92)';
+      ctx.fillRect(W2 / 2 - 430, VIEW.height - 104, 860, 52);
+      ctx.strokeStyle = '#FF7A2E';
+      ctx.strokeRect(W2 / 2 - 430, VIEW.height - 104, 860, 52);
+      text(`${lf.boarded.length} PASSENGERS × HOLD ${lf.holdAtStart.toLocaleString('en-US')} = ${ferryBonus(r).toLocaleString('en-US')}`,
+        W2 / 2, VIEW.height - 78, 32, '#f5ead2', 'center', 800);
+      text(`LEFT BEHIND COSTS ${ferryLost(r).toLocaleString('en-US')}`,
+        W2 / 2, VIEW.height - 118, 15, '#ff9a5c', 'center', 700);
+    }
+    if ((lf.phase === 'RESULT' || lf.phase === 'DEPARTING') && G.screen !== 'over') {
+      text(`FERRY BONUS +${lf.bonus.toLocaleString('en-US')} · LEFT BEHIND −${lf.lost.toLocaleString('en-US')}`,
+        W2 / 2, 152, 20, '#f5ead2', 'center', 800);
+    }
+    // Floating boarding lines projected from the deck.
+    for (const ft of G.__ferryTexts || []) {
+      ctx.globalAlpha = ft.alpha;
+      ctx.font = `800 17px ${'inherit'}`;
+      ctx.fillStyle = 'rgba(13,34,51,0.9)';
+      ft.y = Math.max(ft.y, 158);
+      const tw = ctx.measureText(ft.text).width + 24;
+      ctx.fillRect(ft.x - tw / 2, ft.y - 15, tw, 30);
+      text(ft.text, ft.x, ft.y, 17, '#FFD36B', 'center', 800);
+      ctx.globalAlpha = 1;
+    }
   }
 
   return { draw, text };

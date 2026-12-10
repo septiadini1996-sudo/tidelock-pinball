@@ -13,6 +13,7 @@ import {
 import {
   applyNightAdvance, buyUpgrade, manifestProgress, marksBalance, nightTargetMet,
 } from './game/meta.js';
+import { ferryBonus, ferryLost, lfRandom } from './game/lastFerry.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -306,6 +307,61 @@ function stepWorld(W, dt) {
   last.meta.night = 5; last.score = 999999;
   check('night 5 has no further target to meet', nightTargetMet(last) === false);
 }
+
+// 19. THE LAST FERRY: priming gates, wager math, lit shots
+// board two, early sailing on a drain, and a seeded replay
+// through the mode scoring identically twice.
+{
+  const prime = (r) => {
+    r.meta.night = 5; r.meta.ordersDone = 3; r.tide = 100; r.hold = 48300;
+    updateRules(r, STEP); // IDLE -> PRIMED on the fixed step
+  };
+  const r = createRules(0);
+  r.meta.night = 5; r.tide = 100; r.meta.ordersDone = 2;
+  updateRules(r, STEP);
+  check('two orders do not prime the last ferry', r.lastFerry.phase === 'IDLE');
+  prime(r);
+  check('night 5 + full tide + 3 orders primes her', r.lastFerry.phase === 'PRIMED');
+  applyEvent(r, { type: 'rampDone' }, []);
+  check('ferry ramp while primed starts RISING, hold is the wager',
+    r.lastFerry.phase === 'RISING' && r.lastFerry.holdAtStart === 48300 + 1000 * 3);
+  for (let i = 0; i < 3 * 60; i += 1) updateRules(r, STEP);
+  check('three fixed-step seconds of rising reach BOARDING',
+    r.lastFerry.phase === 'BOARDING');
+  check('ball save covers early boarding', ballSaveFor(r) === 10);
+  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  check('a named shot boards one soul', r.lastFerry.boarded.length === 1);
+  applyEvent(r, { type: 'sensor', id: 'goldLane', ball: createBall() }, []);
+  check('the lit gold lane boards two more', r.lastFerry.boarded.length === 3);
+  check('wager math: bonus = hold x aboard, lost = hold x left',
+    ferryBonus(r) === r.lastFerry.holdAtStart * 3
+    && ferryLost(r) === r.lastFerry.holdAtStart * 9);
+  const scoreBefore = r.score;
+  settleDrain(r, 'CENTRE DRAIN');
+  check('a drain sails her early and banks the bonus',
+    r.lastFerry.phase === 'DEPARTING' && r.lastFerry.early === true
+    && r.score >= scoreBefore + ferryBonus(r)
+    && r.meta.sailed.length === 3);
+
+  // Seeded replay: the same scripted mode run, twice, must
+  // land on the identical score and RNG stream.
+  const replay = () => {
+    const g = createRules(0);
+    prime(g);
+    applyEvent(g, { type: 'rampDone' }, []);
+    for (let i = 0; i < 3 * 60; i += 1) updateRules(g, STEP);
+    const shots = ['bumper', 'target', 'beacon'];
+    for (let i = 0; i < 30; i += 1) {
+      applyEvent(g, { type: shots[Math.floor(lfRandom(g.lastFerry) * 3)], id: 'bumperA' }, []);
+      for (let k = 0; k < 60; k += 1) updateRules(g, STEP);
+    }
+    return { score: g.score, boarded: g.lastFerry.boarded.length, rng: g.lastFerry.rngState };
+  };
+  const a = replay(); const b = replay();
+  check('seeded last-ferry replay scores identically',
+    a.score === b.score && a.boarded === b.boarded && a.rng === b.rng && a.boarded > 0);
+}
+
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

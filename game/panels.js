@@ -8,6 +8,7 @@ import { FONT, STAGE } from './render/palette.js';
 import { NAMED_SHOTS } from './table.js';
 import { POINTS, ballSaveFor, tideMult, tideTier } from './rules.js';
 import { UPGRADES, manifestProgress, marksBalance, nightTarget } from './meta.js';
+import { PASSENGERS } from './lastFerry.js';
 
 export const STAKE = 'FILL THE EMBER TIDE BEFORE THE LAST FERRY SAILS — WHEN THE TIDE RUNS MOLTEN, THE FURNACE GATE SWINGS OPEN AND THE JACKPOT IS POURED IN GOLD.';
 
@@ -899,20 +900,7 @@ function gradeFor(r) {
  * figure's four checkboxes are that category's four pieces, filled
  * from the real manifest state — the gallery is the manifest with
  * people in it, not a second set of numbers. */
-const SOULS = [
-  { name: 'MARA VANE', role: 'TEA MERCHANT', coat: '#7a4a2b', hat: 'cap', skin: '#e8b98a' },
-  { name: 'TOMAS REED', role: 'ROPE MAKER', coat: '#5d6b4a', hat: 'bare', skin: '#c98a5a' },
-  { name: 'INES HALD', role: 'LAMP KEEPER', coat: '#8a6a24', hat: 'hood', skin: '#f0c8a0' },
-  { name: 'PIETER LUND', role: 'CHART SELLER', coat: '#3e5a6b', hat: 'cap', skin: '#e8b98a' },
-  { name: 'ANNA KOVAC', role: 'BELL FOUNDER', coat: '#6b3a4a', hat: 'bonnet', skin: '#f0c8a0' },
-  { name: 'JONAS PIKE', role: 'SAIL MAKER', coat: '#4a5d7a', hat: 'bare', skin: '#8a5a3a' },
-  { name: 'GRETA MOSS', role: 'BRINE COOPER', coat: '#71563a', hat: 'bonnet', skin: '#e8b98a' },
-  { name: 'ELIAS VORN', role: 'COMPASS SMITH', coat: '#54486b', hat: 'cap', skin: '#c98a5a' },
-  { name: 'RUTH HARROW', role: 'CHAIN SMITH', coat: '#5a3a3a', hat: 'hood', skin: '#8a5a3a' },
-  { name: 'NILS BERG', role: 'FLAG SEWER', coat: '#3a6b5d', hat: 'cap', skin: '#f0c8a0' },
-  { name: 'SARA LIND', role: 'FISH MONGER', coat: '#6b5a2e', hat: 'bonnet', skin: '#c98a5a' },
-  { name: 'OTTO FENN', role: 'MAIL CLERK', coat: '#44506b', hat: 'cap', skin: '#e8b98a' },
-];
+const SOULS = PASSENGERS;
 
 /** One passenger figure, lantern-lit against the board: glow,
  * coat, face, hat, and the category's own glyph carried in hand.
@@ -1329,6 +1317,17 @@ export function slimManifestOverlay(board) {
       });
       text(soul.name, cellX + 2, rowY + 130, 14, INK.cream, 'left', 800);
       text(soul.role, cellX + 2, rowY + 149, 12, INK.gold, 'left', 700);
+      // THE LAST FERRY stamp: souls who sailed carry it in the book.
+      if ((m.sailed || []).includes(soul.name)) {
+        ctx.save();
+        ctx.translate(cellX + 62, rowY + 58);
+        ctx.rotate(-0.16);
+        ctx.strokeStyle = '#3FE0C5';
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(-34, -13, 68, 26);
+        text('SAILED', 0, 1, 15, '#3FE0C5', 'center', 800);
+        ctx.restore();
+      }
     });
     // Right: title, giant LED score + rival gap, trio, big cards.
     const RX = 908, RW = 348;

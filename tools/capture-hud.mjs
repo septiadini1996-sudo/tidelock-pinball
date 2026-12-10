@@ -120,8 +120,15 @@ async function main() {
     ];
     const jobs = [];
     const variants = process.argv.slice(2).length ? process.argv.slice(2) : ['A', 'B', 'C'];
+    const momentsI = [
+      ['1-cover', 'cover'],
+      ['2-lastferry', 'lastferry'],
+      ['3-order', 'order'],
+      ['4-result', 'result'],
+    ];
     for (const variant of variants) {
-      for (const [label, shot] of (variant === 'D' || variant === 'E' || variant === 'F' || variant === 'G' || variant === 'H') ? momentsD : moments) {
+      for (const [label, shot] of variant === 'I' ? momentsI
+        : (variant === 'D' || variant === 'E' || variant === 'F' || variant === 'G' || variant === 'H') ? momentsD : moments) {
         jobs.push({ file: `v${variant}-${label}.jpg`, query: `?shot=${shot}&seed=7&hud=${variant}` });
       }
     }

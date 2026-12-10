@@ -15,7 +15,7 @@ export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
 // black pillarbox the site wraps around a portrait shot. Only the
 // staging path flips this on (game.js, before the renderer exists);
 // live play never sees it.
-export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, hudH: false, crewClear: false };
+export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, hudH: false, hudI: false, crewClear: false };
 
 export function setLandscapeStage() {
   VIEW.width = 1280;
@@ -36,7 +36,12 @@ export function setHudVariant(variant) {
   // Keeping hud='G' under the hudH flag is what holds frames
   // 1, 3 and 4 byte-identical to G.
   STAGE.hudH = variant === 'H';
-  STAGE.hud = STAGE.hudH ? 'G' : variant;
+  // Variant I (the ace card) rides G/H everywhere and differs
+  // only where THE LAST FERRY sails: frame 2 is the wizard
+  // mode at H's low tilted camera, the manifest carries the
+  // SAILED stamps. Cover and order stay H's frames.
+  STAGE.hudI = variant === 'I';
+  STAGE.hud = (STAGE.hudH || STAGE.hudI) ? 'G' : variant;
   STAGE.tableX = 190;
   STAGE.tableW = 900;
 }
