@@ -109,10 +109,19 @@ async function main() {
       ['3-order', 'order'],
       ['4-result', 'result'],
     ];
+    // Variant D's first frame is the repaired cover itself
+    // (Cio's flipper/drain/ball critique), then jackpot, order
+    // and the slim manifest.
+    const momentsD = [
+      ['1-cover', 'cover'],
+      ['2-jackpot', 'jp'],
+      ['3-order', 'order'],
+      ['4-result', 'result'],
+    ];
     const jobs = [];
     const variants = process.argv.slice(2).length ? process.argv.slice(2) : ['A', 'B', 'C'];
     for (const variant of variants) {
-      for (const [label, shot] of moments) {
+      for (const [label, shot] of variant === 'D' ? momentsD : moments) {
         jobs.push({ file: `v${variant}-${label}.jpg`, query: `?shot=${shot}&seed=7&hud=${variant}` });
       }
     }

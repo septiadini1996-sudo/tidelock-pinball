@@ -15,7 +15,7 @@ export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
 // black pillarbox the site wraps around a portrait shot. Only the
 // staging path flips this on (game.js, before the renderer exists);
 // live play never sees it.
-export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null };
+export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, crewClear: false };
 
 export function setLandscapeStage() {
   VIEW.width = 1280;

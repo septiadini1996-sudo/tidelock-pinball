@@ -38,6 +38,17 @@ const CAM_CELEB_LAND = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
 // used under the HUD variants: the jackpot overlay is
 // translucent over this same table (spec point 5).
 const CAM_HUD = { eye: [0, 860, 950], tgt: [0, 0, -20], fov: 44 };
+// Variant D cover repair (Cio, 10 Dec night): the A/B/C camera
+// cropped the table foot — flipper pivots projected at y701 and
+// the drain at y772, both under the formula banner, so the frame
+// did not read as pinball. D pitches steeper (43.1° against
+// 41.6°) and shifts focus down-table (target z -20 -> 230), so
+// the whole foot lands above the banner: arch y67, flipper
+// pivots y543, tips y573, drain y606, cabinet foot y614 — while
+// the foot still spans 778 px = 60.8% of the frame width.
+// Side buildings crop, as Cio allowed. Gameplay frames only:
+// the result/manifest frame keeps the C camera byte-for-byte.
+const CAM_HUD_D = { eye: [0, 720, 1000], tgt: [0, 0, 230], fov: 46 };
 const SUN = [-0.45, 0.8, 0.55];
 // v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
 // harbour), not cold blue — distance warms instead of greying out.
@@ -80,7 +91,8 @@ export function createScene3D(canvas) {
   function draw(G) {
     const r = G.rules;
     const s = STAGE.hud ? 0 : celebrationStrength(r);
-    const camMain = STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
+    const camMain = STAGE.hud === 'D' && G.screen === 'play' ? CAM_HUD_D
+      : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
     const camCeleb = STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
     const eye = lerp3(camMain.eye, camCeleb.eye, s);
     const tgt = lerp3(camMain.tgt, camCeleb.tgt, s);
@@ -162,7 +174,11 @@ export function createScene3D(canvas) {
     pose(scene.dyn.spinner, sx, 0, sz, G.spinnerAngle);
     for (const f of [G.flippers.left, G.flippers.right]) {
       const [fx, fz] = W(f.pivot.x, f.pivot.y);
-      pose(scene.dyn.flipper, fx, 0, fz, -f.angle);
+      // Variant D: flippers burn unlit so the red-orange rubber
+      // and cream top read at contact-sheet size — they are the
+      // pinball tell Cio found missing.
+      pose(scene.dyn.flipper, fx, 0, fz, -f.angle,
+        STAGE.hud === 'D' && G.screen === 'play' ? { unlit: true } : {});
     }
     const [px, pz] = W(672, 1146 + G.devices.plunger.charge * 16);
     pose(scene.dyn.plunger, px, 0, pz, 0);
@@ -178,8 +194,19 @@ export function createScene3D(canvas) {
       if (ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
       const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-      if (ball.gold) pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
-      else pose(scene.dyn.ball, wx, h, wz, 0);
+      if (ball.gold || (STAGE.hud === 'D' && G.screen === 'play')) {
+        // Variant D: every live ball draws as the lit gold mesh,
+        // scaled 1.35x — the cream ball vanished against the lit
+        // playfield at judge size (Cio: "bolanya kecil dan hampir
+        // tak terlihat"). Physics radius is untouched.
+        const dBall = STAGE.hud === 'D' && G.screen === 'play';
+        if (dBall) {
+          m4Model(model, wx, h, wz, 0, 0, 0, 1.35);
+          setMVP(model);
+          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true });
+          setMVP(G3.identity);
+        } else pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
+      } else pose(scene.dyn.ball, wx, h, wz, 0);
     }
 
     // Foreground flippers (celebration only): the machine-part
@@ -250,10 +277,29 @@ export function createScene3D(canvas) {
         const [wx, wz] = W(pt.x, pt.y);
         const h = ball.mode === 'ramp' ? rampHeightAt(pt.x, pt.y) + 11 : 12;
         const f = (i + 1) / n;
-        m4Model(model, wx, h, wz, 0, 0, 0, 5 + 11 * f);
+        // Variant D: the light trail Cio asked for — wider discs,
+        // roughly double alpha, so the ball's path streaks gold
+        // behind it instead of whispering.
+        const dTrail = STAGE.hud === 'D' && G.screen === 'play';
+        m4Model(model, wx, h, wz, 0, 0, 0, dTrail ? 5 + 10 * f : 5 + 11 * f);
         setMVP(model);
-        drawMesh(G3, scene.dyn.glow, { model, alpha: f * (0.14 + 0.32 * s), unlit: true });
+        drawMesh(G3, scene.dyn.glow, {
+          model, alpha: f * (dTrail ? 0.30 : 0.14 + 0.32 * s), unlit: true,
+        });
       }
+    }
+    // Variant D ball halo: a soft gold shell on every live ball so
+    // it pops off the playfield at 512 px without growing the mesh.
+    if (STAGE.hud === 'D' && G.screen === 'play') {
+      for (const ball of G.balls) {
+        if (ball.mode === 'gone') continue;
+        const [wx, wz] = W(ball.x, ball.y);
+        const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
+        m4Model(model, wx, h, wz, 0, 0, 0, 1.55);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.16, unlit: true });
+      }
+      setMVP(G3.identity);
     }
     // Foreground-ball halo and fall trail (celebration): a soft gold
     // shell around the big ball, and a dotted arc of shrinking gold

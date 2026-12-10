@@ -16,7 +16,7 @@
 
 import { POINTS, formulaLine, tideMult, tideTier } from '../rules.js';
 import { manifestProgress, nightTarget } from '../meta.js';
-import { INK, fmt } from './palette.js';
+import { INK, STAGE, fmt } from './palette.js';
 
 const TEAL = '#2ee6c8';
 const VIOLET = '#b78cff';
@@ -196,10 +196,19 @@ function drawCrew(ctx, text, r) {
 /** Formula banner under the table (spec point 4): the worked
  * arithmetic of the shot that matters, at banner size. */
 function formulaBanner(ctx, text, r) {
-  const line = formulaLine(r);
+  // Variant D (Cio's cover critique): the banner is a formula,
+  // never a rule explanation. When LOAD THE BELLS has armed the
+  // cargo bonus, the true arithmetic is the bank itself — hold
+  // x1.5 into the score (bankHold in rules.js) — so the banner
+  // works that sum instead of explaining the drain rule. The
+  // banner also drops 8 px (612 -> 620) so the drain gap the
+  // new camera reveals stays clear above it.
+  const line = STAGE.hud === 'D' && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
+    ? `FERRY RAMP BANKS ${fmt(r.hold)} × CARGO x1.5 = ${fmt(r.hold * 1.5)} INTO SCORE`
+    : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
-  const y = 612;
+  const y = STAGE.hud === 'D' ? 620 : 612;
   ctx.fillStyle = 'rgba(20,11,3,0.94)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
   ctx.strokeStyle = INK.gold; ctx.lineWidth = 2; ctx.stroke();
@@ -260,7 +269,10 @@ export function slimPlayPanels() {
     slimTitle(text, LEFT_X, 306, 'IN THE HOLD');
     text(fmt(r.hold), LEFT_X + PANEL_W / 2, 306 + 62, 32, r.hold > 0 ? INK.amber : INK.muted, 'center', 800);
     text('AT RISK', LEFT_X + PANEL_W / 2, 306 + 92, 12.5, INK.muted, 'center', 700);
-    text(`RAMP BANKS ${fmt(r.hold)}`, LEFT_X + PANEL_W / 2, 306 + 120, 12.5, INK.cream, 'center', 600);
+    // Variant D prints the cargo-armed bank the engine will
+    // actually pay (hold x1.5), matching the formula banner.
+    const bankPay = STAGE.hud === 'D' && r.cargoArmed ? r.hold * 1.5 : r.hold;
+    text(`RAMP BANKS ${fmt(bankPay)}`, LEFT_X + PANEL_W / 2, 306 + 120, 12.5, INK.cream, 'center', 600);
     text(`DRAIN KEEPS ${fmt(Math.round(r.hold * 0.1))}`, LEFT_X + PANEL_W / 2, 306 + 140, 12.5, INK.cream, 'center', 600);
     text(`SCORE ${fmt(r.score)}`, LEFT_X + PANEL_W / 2, 306 + 172, 15, INK.gold, 'center', 800);
     // Right 1: Lit Shots, max three, teal/violet lamps.

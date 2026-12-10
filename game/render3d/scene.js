@@ -7,6 +7,7 @@
 // renderer poses with model matrices.
 
 import { GATE, NAMED_SHOTS, RAMP_PATH, TABLE } from '../table.js';
+import { STAGE } from '../render/palette.js';
 import { MeshBuilder } from './gl.js';
 
 export const W = (x, y) => [x - TABLE.width / 2, y - TABLE.height / 2]; // table -> world xz
@@ -281,6 +282,13 @@ function buildCrew(mb) {
   // platforms centred table 180/540, 1147). The pair stands inboard
   // of the old ±215 spots: at the new height the perspective pushes
   // raised figures outward, and ±215 clipped the frame edges.
+  // Variant D gameplay: the D camera reveals the table foot, and
+  // this raised pair — built to flank the flippers under the old
+  // camera — now stands ON them, backs to the judge, hiding both
+  // flippers and the drain Cio asked to see. Clear them; the 2D
+  // Ferryman/Lamplighter/Harbourmaster at the table edge (spec
+  // point 7) carry the crew presence in these frames.
+  if (STAGE.crewClear) return;
   const K = 2.3, BASE = 71;
   for (const tx of [180, 540]) {
     crate(mb, tx, 1147, 38, 5); // platform step 1: top at y=43

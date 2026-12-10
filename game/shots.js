@@ -108,6 +108,14 @@ export function stageShot(name, deps) {
       b2.mode = BALL_MODE.PLAY; b2.x = 455; b2.y = 920; b2.vx = -120; b2.vy = 90;
       b2.trail = [{ x: 488, y: 890 }, { x: 472, y: 905 }];
       G.balls = [b1, b2];
+      if (STAGE.hud === 'D') {
+        // One ball just off the left flipper, one falling to the
+        // right — both flippers and both balls read at a glance.
+        b1.x = 332; b1.y = 1038; b1.vx = -95; b1.vy = -175;
+        b1.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+        b2.x = 438; b2.y = 1010; b2.vx = -60; b2.vy = 130;
+        b2.trail = [{ x: 462, y: 958 }, { x: 450, y: 984 }];
+      }
     } else {
       Object.assign(r, {
         score: 97400, hold: 18900, tide: 64, ballNumber: 2, serveAt: -5,
@@ -130,9 +138,26 @@ export function stageShot(name, deps) {
       mid.mode = BALL_MODE.PLAY; mid.x = 320; mid.y = 780; mid.vx = 90; mid.vy = -30;
       mid.trail = [{ x: 290, y: 800 }, { x: 306, y: 790 }];
       G.balls = [rampBall, mid];
+      if (STAGE.hud === 'D') {
+        // Cio's cover critique applied to the order frame too:
+        // no "NOW: BALL SAVE 3s" (serve long past, so the NOW
+        // line carries the hold at risk and the mode panel the
+        // active order), the ramp ball staged far along the
+        // rail where it reads, and the play ball just struck
+        // off the left flipper with its trail strung back to it.
+        r.serveAt = -99;
+        rampBall.rampT = 850;
+        mid.x = 332; mid.y = 1038; mid.vx = -95; mid.vy = -175;
+        mid.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+      }
     }
     G.sidePanels = slimPlayPanels();
     settle(8);
+    if (STAGE.hud === 'D') {
+      // The strike that launched the hero ball, still mid-stroke.
+      G.flippers.left.angle = -0.18;
+      updateFlipper(G.flippers.left, 0);
+    }
   } else if (name === 'jackpot' || name === 'jp') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
@@ -166,6 +191,13 @@ export function stageShot(name, deps) {
     b1.mode = BALL_MODE.PLAY;
     b1.x = 470; b1.y = 950; b1.vx = -55; b1.vy = 60;
     b1.trail = [{ x: 502, y: 700 }, { x: 500, y: 790 }, { x: 492, y: 870 }];
+    if (STAGE.hud === 'D') {
+      // Down at the right flipper, still falling out of the gold
+      // lane — ball, both flippers and the drain all in frame
+      // under the translucent jackpot overlay.
+      b1.x = 430; b1.y = 1032; b1.vx = -75; b1.vy = -150;
+      b1.trail = [{ x: 492, y: 880 }, { x: 466, y: 956 }, { x: 446, y: 996 }];
+    }
     const b2 = createBall();
     b2.mode = BALL_MODE.PLAY; b2.x = 255; b2.y = 660; b2.vx = 130; b2.vy = -40;
     G.balls = [b1, b2];
@@ -261,7 +293,7 @@ export function stageShot(name, deps) {
     // B's manifest slimmed (grid + LED score + big cards only).
     // Variant B (and the default dossier): the full v1.0.9 overlay.
     if (STAGE.hud === 'A') G.sidePanels = slimResultPanels(boardRows);
-    else if (STAGE.hud === 'C') G.overlay = slimManifestOverlay(boardRows);
+    else if (STAGE.hud === 'C' || STAGE.hud === 'D') G.overlay = slimManifestOverlay(boardRows);
     else G.overlay = endOverlay(boardRows);
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book
@@ -326,7 +358,41 @@ export function stageShot(name, deps) {
     G.balls = [rampBall, mid];
     if (STAGE.hud === 'B' || STAGE.hud === 'C') { STAGE.tableX = 330; STAGE.tableW = 620; }
     G.sidePanels = STAGE.hud === 'A' ? slimPlayPanels() : playSidePanels({ cover: true });
-    settle(8);
+    if (STAGE.hud === 'D') {
+      // Variant D cover (Cio's critique, point by point): a live
+      // STORM MULTIBALL with LOAD THE BELLS armed — an active
+      // mode and multiplier, never "NOW: BALL SAVE". The hero
+      // ball has just been struck off the left flipper (posed
+      // mid-stroke below), trail strung back to the bat; the
+      // second ball rides the ferry ramp far along the rail.
+      // The banner works the true bank arithmetic: hold 12,600
+      // x cargo 1.5 = 18,900 into the score.
+      Object.assign(r, {
+        score: 148200, hold: 12600, tide: 88, ballNumber: 2, serveAt: -99,
+        multiball: true, order: 'LOAD THE BELLS', cargoArmed: true,
+        letters: { T: true, I: true, D: true, E: false },
+      });
+      Object.assign(r.meta, {
+        night: 2, passengersTonight: 31, passengersTotal: 127,
+        career: {
+          'BUOY BUMPERS': 214, 'SLINGSHOTS': 121, 'HARBOUR BEACON': 29, 'PROPELLER': 94,
+          'FERRY RAMP': 8, 'TIDE WORD': 3, 'WHARF TARGETS': 15,
+          'T-LANE': 39, 'I-LANE': 31, 'D-LANE': 45, 'E-LANE': 28,
+          'BALL LOCK': 3, 'SKILL SHOT': 2, 'WHARF INLANES': 61, 'GOLD LANE': 24,
+        },
+      });
+      rampBall.rampT = 850;
+      mid.x = 332; mid.y = 1038; mid.vx = -95; mid.vy = -175;
+      mid.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+      G.sidePanels = slimPlayPanels();
+      settle(3);
+      // Left flipper caught mid-stroke, as in the jackpot frame:
+      // posed after the settle so the step cannot relax it.
+      G.flippers.left.angle = -0.18;
+      updateFlipper(G.flippers.left, 0);
+    } else {
+      settle(8);
+    }
   }
 
   let painted = 0;

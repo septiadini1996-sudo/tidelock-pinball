@@ -19,7 +19,7 @@ node serve.ts
 
 To reproduce the entry package exactly as the grader runs it: `MAKEFUN_OUTPUT_DIR=out node main.ts` (writes `out/game`, `out/screenshots` and `out/dossier.json`, byte-identical across runs). Headless checks: `node selftest.mjs`.
 
-HUD comparison staging: append `&hud=A` or `&hud=B` to a `?shot=` URL (moments `mb`, `jp`, `order`, `result`) for the two judge-frame HUD variants; `node tools/capture-hud.mjs` captures both sets into `report/`.
+HUD comparison staging: append `&hud=A`, `&hud=B`, `&hud=C` or `&hud=D` to a `?shot=` URL (moments `mb`, `jp`, `order`, `result`; D's first frame is `cover`) for the judge-frame HUD variants; `node tools/capture-hud.mjs D` captures a set into `report/`. Variant D is the cover repair: a steeper, down-table camera that puts both flippers and the drain above the formula banner, a lit gold ball with a light trail at the flipper, and an active-mode cover with no ball-save line.
 
 ---
 
