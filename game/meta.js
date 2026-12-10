@@ -83,8 +83,6 @@ export function createMeta() {
     upgrades: { lamplight: false, kickback: false, gilded: false },
     passengersTonight: 0,
     passengersTotal: 0,
-    ordersDone: 0, // harbour orders completed (primes THE LAST FERRY)
-    sailed: [], // souls stamped SAILED by the last ferry
   };
 }
 
@@ -97,8 +95,6 @@ export function reviveMeta(stored) {
   if (Number.isFinite(stored.marksSpent)) m.marksSpent = Math.max(0, stored.marksSpent);
   if (Number.isFinite(stored.passengersTonight)) m.passengersTonight = Math.max(0, stored.passengersTonight);
   if (Number.isFinite(stored.passengersTotal)) m.passengersTotal = Math.max(0, stored.passengersTotal);
-  if (Number.isFinite(stored.ordersDone)) m.ordersDone = Math.max(0, stored.ordersDone);
-  if (Array.isArray(stored.sailed)) m.sailed = stored.sailed.filter((n) => typeof n === 'string');
   m.pendingAdvance = !!stored.pendingAdvance;
   if (stored.upgrades) for (const u of UPGRADES) m.upgrades[u.id] = !!stored.upgrades[u.id];
   return m;

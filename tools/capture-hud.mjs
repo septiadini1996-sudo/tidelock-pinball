@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CHROME = `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell`;
-const PORT_HTTP = 8911;
-const PORT_CDP = 9231;
+const PORT_HTTP = 8917; // own ports: parallel captures must not collide
+const PORT_CDP = 9237;
 const SIZE_LIMIT = 250 * 1024;
 const TMP = '/tmp/tidelock-hud-cap';
 fs.rmSync(TMP, { recursive: true, force: true });
@@ -120,21 +120,24 @@ async function main() {
     ];
     const jobs = [];
     const variants = process.argv.slice(2).length ? process.argv.slice(2) : ['A', 'B', 'C'];
-    const momentsI = [
-      ['1-cover', 'cover'],
-      ['2-lastferry', 'lastferry'],
-      ['3-order', 'order'],
-      ['4-result', 'result'],
-    ];
     for (const variant of variants) {
-      for (const [label, shot] of (variant === 'I' || variant === 'I1' || variant === 'I2' || variant === 'I3') ? momentsI
-        : (variant === 'D' || variant === 'E' || variant === 'F' || variant === 'G' || variant === 'H') ? momentsD : moments) {
+      if (variant === 'I4') {
+        // Variant I.4: H cover/order, the Last Ferry boarding
+        // frame replacing the jackpot frame, sailed manifest.
+        jobs.push(
+          { file: 'vI4-1-cover.jpg', query: '?shot=cover&seed=7&hud=H' },
+          { file: 'vI4-2-lastferry.jpg', query: '?scene=lastferry&seed=7&hud=H' },
+          { file: 'vI4-3-order.jpg', query: '?shot=order&seed=7&hud=H' },
+          { file: 'vI4-4-result.jpg', query: '?scene=lastferry-result&seed=7&hud=H' },
+        );
+        continue;
+      }
+      for (const [label, shot] of (variant === 'D' || variant === 'E' || variant === 'F' || variant === 'G' || variant === 'H') ? momentsD : moments) {
         jobs.push({ file: `v${variant}-${label}.jpg`, query: `?shot=${shot}&seed=7&hud=${variant}` });
       }
     }
 
-    const only = process.env.ONLY;
-    for (const job of jobs.filter((j) => !only || j.file.includes(only))) {
+    for (const job of jobs) {
       const url = `http://127.0.0.1:${PORT_HTTP}/index.html${job.query}`;
       const hashes = [];
       let png = null;

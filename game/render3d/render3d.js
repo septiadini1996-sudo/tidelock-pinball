@@ -4,7 +4,8 @@
 // moving part from the live game state each frame. Render-only: it
 // reads rules/table state, it never writes it.
 
-import { BEACON, GATE, buildTable } from '../table.js';
+import { BEACON, GATE, NAMED_SHOTS, buildTable } from '../table.js';
+import { FERRY } from '../lastFerry.js';
 import { gateIsOpen } from '../rules.js';
 import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';
@@ -13,10 +14,6 @@ import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply
 import { disciplineRamp, pixelRamp, tideRamp } from '../render/tidepalette.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
 import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
-import {
-  PASSENGERS, createFerry, createPassengerMesh, createTideMaterial, deckSlot,
-  drawTide, ferryPose, lfRandom, tideLevel,
-} from '../lastFerry.js';
 
 // The main camera sits lower than the first gen3d framing (eye 1550
 // → 980, fov 44 → 50): the far corners still land inside the frame
@@ -91,18 +88,13 @@ export function createScene3D(canvas) {
   let floorTideStep = 0;
   const tex = {
     floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null, disciplined, pixel)),
-    facade: makeTexture(gl, makeFacadeTexture(7, pixel, STAGE.hudI2)),
-    facade2: makeTexture(gl, makeFacadeTexture(21, pixel, STAGE.hudI2)),
+    facade: makeTexture(gl, makeFacadeTexture(7, pixel)),
+    facade2: makeTexture(gl, makeFacadeTexture(21, pixel)),
     compass: makeTexture(gl, makeCompassTexture(pixel)),
     anchor: makeTexture(gl, makeAnchorTexture(pixel)),
   };
   const table = buildTable();
   const scene = buildScene(gl, table, tex);
-  // THE LAST FERRY set pieces, built once: liquid tide sheet,
-  // the ferry, and the twelve manifest souls as deck figures.
-  const tideMat = createTideMaterial(gl);
-  const ferry = createFerry(gl);
-  const soulMeshes = PASSENGERS.map((p) => createPassengerMesh(gl, p));
   const sensors = Object.fromEntries(table.sensors.map((s) => [s.id, s]));
 
   const proj = new Float32Array(16), view = new Float32Array(16);
@@ -125,22 +117,17 @@ export function createScene3D(canvas) {
     // away — while every other HUD frame keeps s=0 and the
     // D/G camera. The strength still reads the live banner
     // state, so this is the same celebration the player gets.
-    const lf = r.lastFerry;
-    // Variant I.3: boarding drops most of the way to H's low
-    // raking camera (0.8, not I.2's 0.5) so both foreground
-    // flippers, the drain and the ball land inside the frame
-    // above the formula banner — at 0.5 the table foot was
-    // cropped and the frame did not read as pinball.
-    const lfCam = lf.phase === 'BOARDING' || lf.phase === 'DEPARTING'
-      ? (STAGE.hudI3 ? 0.65 : 0.5)
-      : lf.phase === 'RISING' ? tideLevel(lf) * (STAGE.hudI3 ? 0.65 : 1) : 0;
-    const s = STAGE.hudH ? celebrationStrength(r)
-      : STAGE.hudI ? lfCam
-      : STAGE.hud ? 0 : celebrationStrength(r);
+    // THE LAST FERRY boarding drops toward the same low raking
+    // camera (0.85 of the way; boarding arcs fall back to a
+    // staged anchor when badges stop projecting): foreground flippers and ball loom
+    // while the ferry crosses behind the top lane.
+    const ferryS = r.lastFerry && r.lastFerry.phase === FERRY.BOARDING ? 0.85 : 0;
+    const s = Math.max(ferryS, STAGE.hudH ? celebrationStrength(r)
+      : STAGE.hud ? 0 : celebrationStrength(r));
     const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play'; // F rides D's camera
     const camMain = dCam ? CAM_HUD_D
       : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
-    const camCeleb = (STAGE.hudH || STAGE.hudI) ? CAM_HUD_H
+    const camCeleb = STAGE.hudH ? CAM_HUD_H
       : STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
     const eye = lerp3(camMain.eye, camCeleb.eye, s);
     const tgt = lerp3(camMain.tgt, camCeleb.tgt, s);
@@ -196,31 +183,16 @@ export function createScene3D(canvas) {
       // again would double the flood. Everything else — cabinet,
       // buildings, devices — takes the world tint.
       let tint = ramp && item.texture !== tex.floor ? ramp.worldTint : undefined;
-      // Variant I.2: deepen the floor toward midnight sea-blue
-      // (I.1 read murky teal-grey); lit accents keep their pop.
-      if (STAGE.hudI2 && item.texture === tex.floor) tint = [0.62, 0.78, 1.12];
-      // THE LAST FERRY: as the liquid tide rises the harbour
-      // dims to 30% emissive — the table is the only light.
-      const lfDim = 1 - 0.7 * tideLevel(lf);
-      if (lfDim < 1 && item.texture !== tex.floor) {
-        tint = (tint || [1, 1, 1]).map((v) => v * lfDim);
-      }
       if (disciplined && item.texture && item.texture !== tex.floor) {
-        let dim = item.texture === tex.compass || item.texture === tex.anchor ? 0.42 : 0.46;
-        // Variant I.3: while the ferry boards, the compass
-        // medallion sinks further — at the low camera it read
-        // as a giant wheel owning the centre of the table.
-        if (STAGE.hudI3 && item.texture === tex.compass && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) dim *= 0.45;
+        const dim = item.texture === tex.compass || item.texture === tex.anchor ? 0.42 : 0.46;
         tint = tint.map((v) => v * dim);
       }
-      const itemAlpha = STAGE.hudI3 && item.texture === tex.compass && (lf.phase === 'BOARDING' || lf.phase === 'RISING')
-        ? 0.45 : item.alpha;
-      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: itemAlpha, tint });
+      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint });
       setMVP(G3.identity);
     }
 
     const pose = (mesh, tx, ty, tz, ry = 0, opts = {}) => {
-      m4Model(model, tx, ty, tz, ry, 0, 0, opts.scale || 1);
+      m4Model(model, tx, ty, tz, ry);
       if (opts.sx || opts.sz) {
         m4Identity(scaleM);
         scaleM[0] = opts.sx || 1; scaleM[10] = opts.sz || 1;
@@ -231,99 +203,6 @@ export function createScene3D(canvas) {
       drawMesh(G3, mesh, { model, normal: nrm, ...opts });
       setMVP(G3.identity);
     };
-
-    // THE LAST FERRY set pieces. The liquid tide sheet lies
-    // over the floor under ball and flippers (additive, no
-    // depth write); the ferry crosses behind the top lane
-    // with the boarded souls on deck and the next ones arcing
-    // aboard from the shot that sent them.
-    const lfLevel = tideLevel(lf);
-    if (lfLevel > 0.01) {
-      const lfRich = STAGE.hudI2 && (lf.phase === 'BOARDING' || lf.phase === 'RISING') ? 2
-        : STAGE.hudI1 && (lf.phase === 'BOARDING' || lf.phase === 'RISING') ? 1 : 0;
-      drawTide(gl, tideMat, pv, r.now, lfLevel, lfRich);
-      gl.useProgram(G3.prog);
-      // Orange point-light pools under each bumper (glow discs
-      // standing in for lights the flat shader does not have).
-      for (const b of scene.bumpers) {
-        m4Model(model, b.x, 3, b.z, 0, 0, 0, 74);
-        setMVP(model);
-        drawMesh(G3, scene.dyn.glow, { model, alpha: 0.34 * lfLevel, unlit: true, tint: [1.0, 0.48, 0.18] });
-      }
-      setMVP(G3.identity);
-    }
-    const fp = ferryPose(lf);
-    if (STAGE.hudI1 && !STAGE.hudI3 && fp.visible && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) { fp.z += 152; fp.y += 4; }
-    // Variant I.2: she sails closer and lower, heroic and
-    // fully clear of the top banner — the frame's one hero.
-    if (STAGE.hudI2 && !STAGE.hudI3 && fp.visible && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) { fp.z += 255; fp.y -= 22; }
-    // Variant I.3 (the anomaly Cio spotted): I.2's 2.05x ship
-    // at z-77 was a 964-unit brown slab covering the top half
-    // of the table, drawn depth-off over every device. She
-    // now sails behind the top lane at ship scale (1.18x)
-    // with the depth test ON: cabin, lit windows and deck
-    // rim read under the banner, the arch occludes her
-    // waterline, and the playfield stays the hero.
-    if (STAGE.hudI3 && fp.visible && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) {
-      fp.z = -492;
-      fp.y += 8;
-    }
-    if (fp.visible) {
-      // Backdrop layer: the arch and skyline would swallow her
-      // whole, so she sails with depth test off — a lit ship
-      // crossing behind the top lane, over the harbour dark.
-      // I.3 keeps the depth test: she is genuinely behind the
-      // arch now, and occlusion is what sells the distance.
-      if (!STAGE.hudI3) gl.disable(gl.DEPTH_TEST);
-      const ferryScale = STAGE.hudI3 ? 1.18 : STAGE.hudI2 ? 2.05 : 1.6;
-      pose(ferry.body, fp.x, fp.y, fp.z, fp.ry, { scale: ferryScale });
-      pose(ferry.windows, fp.x, fp.y, fp.z, fp.ry, { unlit: true, scale: ferryScale });
-      const cosR = Math.cos(fp.ry), sinR = Math.sin(fp.ry);
-      const slotWorld = (i) => {
-        const sl = deckSlot(i);
-        return [fp.x + (sl.x * cosR + sl.z * sinR) * ferryScale, fp.y + sl.y * ferryScale, fp.z + (-sl.x * sinR + sl.z * cosR) * ferryScale];
-      };
-      const arcing = new Set(lf.arcs.map((a) => a.index));
-      for (const i of lf.boarded) {
-        if (arcing.has(i)) continue;
-        const [px2, py2, pz2] = slotWorld(i);
-        pose(soulMeshes[i], px2, py2, pz2, fp.ry, { scale: STAGE.hudI3 ? 1.0 : 1.55 });
-      }
-      for (const arc of lf.arcs) {
-        const u = Math.min(arc.t / 0.6, 1);
-        const [sx2, sz2] = W(arc.from[0], arc.from[1]);
-        const [tx2, ty2, tz2] = slotWorld(arc.index);
-        const px2 = sx2 + (tx2 - sx2) * u;
-        const pz2 = sz2 + (tz2 - sz2) * u;
-        const py2 = 14 + (ty2 - 14) * u + Math.sin(u * Math.PI) * 150;
-        pose(soulMeshes[arc.index], px2, py2, pz2, fp.ry, { scale: STAGE.hudI3 ? 0.95 : 1.7 });
-      }
-      // Funnel smoke: seeded puffs cycling on the mode clock,
-      // so the same seed always smokes the same way.
-      const smokeSeed = { rngState: 7 };
-      for (let i = 0; i < 14; i += 1) {
-        const jitter = lfRandom(smokeSeed);
-        const cyc = ((lf.t * 0.42 + i / 14 + jitter * 0.05) % 1 + 1) % 1;
-        const px2 = fp.x - 168 * ferryScale * cosR - cyc * 90;
-        const py2 = fp.y + 150 * ferryScale + cyc * 120;
-        const pz2 = fp.z + 168 * ferryScale * sinR - cyc * 30;
-        m4Model(model, px2, py2, pz2, 0, 0, 0, 16 + cyc * 44);
-        setMVP(model);
-        drawMesh(G3, scene.dyn.glow, {
-          model, alpha: 0.16 * (1 - cyc), unlit: true, tint: [0.55, 0.5, 0.46],
-        });
-      }
-      setMVP(G3.identity);
-      gl.enable(gl.DEPTH_TEST);
-      // Floating "… ABOARD" lines, projected for the overlay.
-      G.__ferryTexts = lf.texts.map((tx) => {
-        const [px2, py2, pz2] = slotWorld(tx.index);
-        const p = toScreen(px2, py2 + 86 + tx.t * 26, pz2);
-        return p ? { text: tx.text, alpha: Math.max(0, 1 - tx.t / 1.6), ...p } : null;
-      }).filter(Boolean);
-    } else {
-      G.__ferryTexts = [];
-    }
 
     // Lane lamps from the letter state.
     const lanes = [['laneT', 'T'], ['laneI', 'I'], ['laneD', 'D'], ['laneE', 'E']];
@@ -369,25 +248,16 @@ export function createScene3D(canvas) {
       if (ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
       const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-      if (ball.gold || dCam || STAGE.hudI2) {
+      if (ball.gold || dCam) {
         // Variant D: every live ball draws as the lit gold mesh,
         // scaled 1.35x — the cream ball vanished against the lit
         // playfield at judge size (Cio: "bolanya kecil dan hampir
         // tak terlihat"). Physics radius is untouched.
-        const dBall = dCam || STAGE.hudI2;
+        const dBall = dCam;
         if (dBall) {
-          if (STAGE.hudI2) {
-            // Halo disc under the ball: the one object that must
-            // be unmistakable at 512px gets a molten ring no lamp
-            // disc carries (blind critic round 2).
-            m4Model(model, wx, 3, wz, 0, 0, 0, 46);
-            setMVP(model);
-            drawMesh(G3, scene.dyn.glow, { model, alpha: 0.55, unlit: true, tint: [1.0, 0.62, 0.16] });
-            setMVP(G3.identity);
-          }
-          m4Model(model, wx, h, wz, 0, 0, 0, STAGE.hudI2 ? 1.85 : 1.35);
+          m4Model(model, wx, h, wz, 0, 0, 0, 1.35);
           setMVP(model);
-          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: STAGE.hudI2 ? [1.9, 1.75, 1.45] : tideHud ? [1.55, 1.48, 1.34] : undefined });
+          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: tideHud ? [1.55, 1.48, 1.34] : undefined });
           setMVP(G3.identity);
         } else pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
       } else pose(scene.dyn.ball, wx, h, wz, 0);
@@ -428,7 +298,7 @@ export function createScene3D(canvas) {
       const b = G.balls[0];
       const [wx, wz] = W(b.x, b.y);
       const h = b.mode === 'ramp' ? rampHeightAt(b.x, b.y) + 11 : 11;
-      m4Model(model, lerp(wx, 0, s), lerp(h, STAGE.hudI1 ? 208 : 130, s), lerp(wz, STAGE.hudI1 ? 558 : 630, s), 0, 0, 0, lerp(1, STAGE.hudI1 ? 1.05 : 1.15, s));
+      m4Model(model, lerp(wx, 0, s), lerp(h, 130, s), lerp(wz, 630, s), 0, 0, 0, lerp(1, 1.15, s));
       setMVP(model);
       m3Normal(nrm, model);
       drawMesh(G3, scene.dyn.ballGold, { model, normal: nrm, unlit: true });
@@ -596,7 +466,7 @@ export function createScene3D(canvas) {
       for (const b of SHOT_BADGES) {
         const [wx, wz] = W(b.x, b.y);
         const p = toScreen(wx, 14, wz);
-        if (p) G.__badges.push({ n: b.n, ...p });
+        if (p) G.__badges.push({ n: b.n, name: NAMED_SHOTS[b.n - 1], ...p });
       }
     }
     setMVP(G3.identity);

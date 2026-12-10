@@ -22,6 +22,7 @@ import { STAGE, setHudVariant, setLandscapeStage } from './render/palette.js';
 import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay, LEDGER_ROWS, ORDERS_ROWS } from './panels.js';
 import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
 import { attract, stageShot } from './shots.js';
+import { ferryDrain } from './lastFerry.js';
 import { createSfx } from './sfx.js';
 
 const STEP = 1 / 60;
@@ -37,10 +38,9 @@ const DEFAULT_BOARD = [
 ];
 
 const params = new URLSearchParams(window.location.search);
-const sceneParam = params.get('scene');
-const shot = params.get('shot')
-  || (sceneParam === 'lastferry' ? 'lastferry'
-    : sceneParam === 'lastferry-result' ? 'lastferry-result' : null);
+// ?scene=lastferry|lastferry-result are the wizard-mode dossier
+// hooks (part 8); they stage through the same path as ?shot=.
+const shot = params.get('shot') || params.get('scene');
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
 // Dossier staging composes landscape 1280x720 frames (v1.0.2): the
@@ -49,12 +49,12 @@ const status = document.getElementById('status');
 // portrait stage and its CSS exactly as before.
 if (shot) {
   setLandscapeStage();
-  const hudVariant = params.get('hud') || (sceneParam ? 'I' : null);
-  if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'I1', 'I2', 'I3'].includes(hudVariant)) setHudVariant(hudVariant);
+  const hudVariant = params.get('hud');
+  if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].includes(hudVariant)) setHudVariant(hudVariant);
   // Variant D gameplay frames clear the giant front-quay 3D crew
   // off the flipper area (the 2D crew at the table edge remain);
   // the result frame keeps the C scene byte-for-byte.
-  if ((hudVariant === 'D' || hudVariant === 'E' || hudVariant === 'F' || hudVariant === 'G' || hudVariant === 'H' || hudVariant === 'I' || hudVariant === 'I1' || hudVariant === 'I2' || hudVariant === 'I3') && shot !== 'result' && shot !== 'end') STAGE.crewClear = true;
+  if ((hudVariant === 'D' || hudVariant === 'E' || hudVariant === 'F' || hudVariant === 'G' || hudVariant === 'H') && shot !== 'result' && shot !== 'end') STAGE.crewClear = true;
   canvas.width = 1280;
   canvas.height = 720;
   canvas.style.width = '1280px';
@@ -177,6 +177,18 @@ function handleDrain(ball) {
     r.lockCount = 0;
     onServe(r);
     return;
+  }
+  // THE LAST FERRY: her own ball save covers the first 10 s of
+  // boarding; a drain after that sails her early and the ball is
+  // settled by the ordinary rules below.
+  const ferryVerdict = r.tilted ? null : ferryDrain(r.lastFerry);
+  if (ferryVerdict === 'saved') {
+    r.banner = { text: 'THE FERRY SAVES YOU', sub: 'BACK TO THE PLUNGER — KEEP BOARDING', until: r.now + 1.6 };
+    serve();
+    return;
+  }
+  if (ferryVerdict === 'early') {
+    r.banner = { text: 'SHE SAILS EARLY', sub: 'THE DRAIN CASTS HER OFF', until: r.now + 2 };
   }
   if (!r.saveUsed && r.now - r.serveAt < ballSaveFor(r) && !r.tilted) {
     r.saveUsed = true;

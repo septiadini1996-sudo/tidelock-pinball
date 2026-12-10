@@ -13,8 +13,11 @@ import {
 import {
   applyNightAdvance, buyUpgrade, manifestProgress, marksBalance, nightTargetMet,
 } from './game/meta.js';
-import { ferryBonus, ferryLost, lfRandom } from './game/lastFerry.js';
-import { ferryRoster } from './game/render/ferrysides.js';
+import {
+  FERRY, aboardCount, boardingLeft, createLastFerry, ferryDrain,
+  ferryObserve, ferryShot, ferryWager, stageLastFerry, tideLevel,
+  updateLastFerry,
+} from './game/lastFerry.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -309,65 +312,109 @@ function stepWorld(W, dt) {
   check('night 5 has no further target to meet', nightTargetMet(last) === false);
 }
 
-// 19. THE LAST FERRY: priming gates, wager math, lit shots
-// board two, early sailing on a drain, and a seeded replay
-// through the mode scoring identically twice.
+// 19. THE LAST FERRY (parts 1+5, gate A): priming needs night 5,
+// full tide and three worked orders; the wager freezes the hold.
 {
-  const prime = (r) => {
-    r.meta.night = 5; r.meta.ordersDone = 3; r.tide = 100; r.hold = 48300;
-    updateRules(r, STEP); // IDLE -> PRIMED on the fixed step
-  };
-  const r = createRules(0);
-  r.meta.night = 5; r.tide = 100; r.meta.ordersDone = 2;
-  updateRules(r, STEP);
-  check('two orders do not prime the last ferry', r.lastFerry.phase === 'IDLE');
-  prime(r);
-  check('night 5 + full tide + 3 orders primes her', r.lastFerry.phase === 'PRIMED');
-  applyEvent(r, { type: 'rampDone' }, []);
-  check('ferry ramp while primed starts RISING, hold is the wager',
-    r.lastFerry.phase === 'RISING' && r.lastFerry.holdAtStart === 48300 + 1000 * 3);
-  for (let i = 0; i < 3 * 60; i += 1) updateRules(r, STEP);
-  check('three fixed-step seconds of rising reach BOARDING',
-    r.lastFerry.phase === 'BOARDING');
-  check('ball save covers early boarding', ballSaveFor(r) === 10);
-  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
-  check('a named shot boards one soul', r.lastFerry.boarded.length === 1);
-  applyEvent(r, { type: 'sensor', id: 'goldLane', ball: createBall() }, []);
-  check('the lit gold lane boards two more', r.lastFerry.boarded.length === 3);
-  const roster = ferryRoster(r);
-  check('side boards split aboard vs waiting from mode state',
-    roster.aboard.length === 3 && roster.waiting.length === 9
-    && roster.aboard[0].role === 'TEA MERCHANT'
-    && roster.waiting[0].role === 'CHART SELLER');
-  check('wager math: bonus = hold x aboard, lost = hold x left',
-    ferryBonus(r) === r.lastFerry.holdAtStart * 3
-    && ferryLost(r) === r.lastFerry.holdAtStart * 9);
-  const scoreBefore = r.score;
-  settleDrain(r, 'CENTRE DRAIN');
-  check('a drain sails her early and banks the bonus',
-    r.lastFerry.phase === 'DEPARTING' && r.lastFerry.early === true
-    && r.score >= scoreBefore + ferryBonus(r)
-    && r.meta.sailed.length === 3);
-
-  // Seeded replay: the same scripted mode run, twice, must
-  // land on the identical score and RNG stream.
-  const replay = () => {
-    const g = createRules(0);
-    prime(g);
-    applyEvent(g, { type: 'rampDone' }, []);
-    for (let i = 0; i < 3 * 60; i += 1) updateRules(g, STEP);
-    const shots = ['bumper', 'target', 'beacon'];
-    for (let i = 0; i < 30; i += 1) {
-      applyEvent(g, { type: shots[Math.floor(lfRandom(g.lastFerry) * 3)], id: 'bumperA' }, []);
-      for (let k = 0; k < 60; k += 1) updateRules(g, STEP);
-    }
-    return { score: g.score, boarded: g.lastFerry.boarded.length, rng: g.lastFerry.rngState };
-  };
-  const a = replay(); const b = replay();
-  check('seeded last-ferry replay scores identically',
-    a.score === b.score && a.boarded === b.boarded && a.rng === b.rng && a.boarded > 0);
+  const lf = createLastFerry(7);
+  check('ferry stays idle on night 4', ferryObserve(lf,
+    { night: 4, tide: 100, ordersDone: 3, hold: 48300 }) === false && lf.phase === FERRY.IDLE);
+  check('ferry stays idle below full tide', ferryObserve(lf,
+    { night: 5, tide: 99, ordersDone: 3, hold: 48300 }) === false);
+  check('ferry stays idle with two orders done', ferryObserve(lf,
+    { night: 5, tide: 100, ordersDone: 2, hold: 48300 }) === false);
+  check('ferry primes on night 5 at full tide with three orders',
+    ferryObserve(lf, { night: 5, tide: 100, ordersDone: 3, hold: 48300 }) === true
+    && lf.phase === FERRY.PRIMED && lf.holdAtStart === 48300);
+  check('priming happens exactly once', ferryObserve(lf,
+    { night: 5, tide: 100, ordersDone: 3, hold: 999 }) === false && lf.holdAtStart === 48300);
 }
 
+// 20. Phase timing on the fixed-step clock: 3 s rising, 30 s
+// boarding, 4 s departing, then a settled result paid once.
+{
+  const lf = createLastFerry(7);
+  ferryObserve(lf, { night: 5, tide: 100, ordersDone: 3, hold: 1000 });
+  const events = [];
+  for (let i = 0; i < 60 * 40; i += 1) {
+    const ev = updateLastFerry(lf, STEP);
+    if (ev) events.push(ev);
+  }
+  check('ferry phases run rising -> boarding -> departing -> result',
+    events.join(',') === 'rising,boarding,departing,result' && lf.phase === FERRY.RESULT);
+  check('an empty ferry pays nothing and leaves the whole wager behind',
+    lf.result.aboard === 0 && lf.result.bonus === 0 && lf.result.leftBehind === 12000);
+}
+
+// 21. Boarding arithmetic: named shots board their soul, lit shots
+// board two, bonus = frozen hold x aboard, left-behind printed true.
+{
+  const lf = createLastFerry(7);
+  stageLastFerry(lf, { hold: 48300, aboard: 0, boardingSecond: 0 });
+  const one = ferryShot(lf, 'GOLD LANE', false);
+  check('a named shot boards its booked soul (mail clerk on the gold lane)',
+    one.length === 1 && one[0].role === 'MAIL CLERK' && aboardCount(lf) === 1);
+  const two = ferryShot(lf, 'BUOY BUMPERS', true);
+  check('a lit shot boards two souls', two.length === 2 && aboardCount(lf) === 3);
+  const w = ferryWager(lf);
+  check('wager arithmetic: 3 x 48,300 aboard, 9 x 48,300 at risk',
+    w.bonus === 144900 && w.atRisk === 434700 && w.waiting === 9);
+  check('boarding clock reads 30 s at the open', boardingLeft(lf) === 30);
+  check('liquid tide stands full while boarding', tideLevel(lf) === 1);
+}
+
+// 22. Drain law: saved inside 10 s, early sailing after it.
+{
+  const early = createLastFerry(7);
+  stageLastFerry(early, { hold: 1000, aboard: 2, boardingSecond: 9 });
+  check('a drain at second 9 is saved by the ferry',
+    ferryDrain(early) === 'saved' && early.phase === FERRY.BOARDING);
+  const late = createLastFerry(7);
+  stageLastFerry(late, { hold: 1000, aboard: 2, boardingSecond: 11 });
+  check('a drain at second 11 sails her early',
+    ferryDrain(late) === 'early' && late.phase === FERRY.DEPARTING && late.earlySailing);
+  for (let i = 0; i < 60 * 5; i += 1) updateLastFerry(late, STEP);
+  check('early sailing still settles the wager (2 x 1,000)',
+    late.phase === FERRY.RESULT && late.result.bonus === 2000 && late.result.leftBehind === 10000);
+}
+
+// 23. Rules integration: priming through updateRules, shots board
+// through applyEvent, the bonus lands in the score exactly once.
+{
+  const r = createRules(0);
+  r.meta.night = 5; r.tide = 100; r.ordersDone = 3; r.hold = 48300;
+  updateRules(r, STEP);
+  check('rules prime the ferry and freeze the hold',
+    r.lastFerry.phase === FERRY.RISING && r.lastFerry.holdAtStart === 48300);
+  for (let i = 0; i < 60 * 4; i += 1) updateRules(r, STEP);
+  check('rules reach boarding after the 3 s rise', r.lastFerry.phase === FERRY.BOARDING);
+  applyEvent(r, { type: 'bumper', id: 'bumperA' }, []);
+  check('a bumper hit boards the tea merchant through applyEvent',
+    aboardCount(r.lastFerry) === 1 && r.lastFerry.aboard[0] === 0);
+  const scoreBefore = r.score;
+  for (let i = 0; i < 60 * 40; i += 1) updateRules(r, STEP);
+  check('the ferry bonus pays into the score exactly once',
+    r.lastFerry.phase === FERRY.RESULT && r.score === scoreBefore + 48300);
+}
+
+// 24. Replay determinism: the same scripted boarding replays to the
+// identical state, arc jitter included.
+{
+  const run = () => {
+    const lf = createLastFerry(42);
+    ferryObserve(lf, { night: 5, tide: 100, ordersDone: 3, hold: 7777 });
+    const shots = ['BUOY BUMPERS', 'GOLD LANE', 'FERRY RAMP', 'PROPELLER', 'BALL LOCK'];
+    for (let i = 0; i < 60 * 20; i += 1) {
+      updateLastFerry(lf, STEP);
+      if (i % 90 === 0) ferryShot(lf, shots[(i / 90) % shots.length], i % 180 === 0);
+    }
+    return JSON.stringify({
+      phase: lf.phase, aboard: lf.aboard,
+      arcs: lf.arcs.map((a) => [a.index, a.t.toFixed(6), a.jitter.toFixed(6)]),
+      wager: ferryWager(lf),
+    });
+  };
+  check('scripted Last Ferry boarding replays identically', run() === run());
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

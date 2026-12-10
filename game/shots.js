@@ -12,7 +12,7 @@ import { SCREEN } from './render.js';
 import { STAGE } from './render/palette.js';
 import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels, slimManifestOverlay } from './panels.js';
 import { slimPlayPanels, slimResultPanels } from './render/hudvariant.js';
-import { PASSENGERS, boardPassenger, startLastFerry, updateLastFerry } from './lastFerry.js';
+import { stageLastFerry, stageLastFerryResult } from './lastFerry.js';
 
 const STEP = 1 / 60;
 
@@ -169,6 +169,42 @@ export function stageShot(name, deps) {
       G.flippers.left.angle = -0.18;
       updateFlipper(G.flippers.left, 0);
     }
+  } else if (name === 'lastferry') {
+    // THE LAST FERRY dossier moment (part 8 hook): boarding
+    // second 12, six souls aboard, tide at 100%, ferry centre
+    // stage behind the top lane, the sail maker mid-leap. The
+    // state is exactly what real play reaches on night 5 — only
+    // the clock is posed (stageLastFerry in game/lastFerry.js).
+    G.screen = SCREEN.PLAY;
+    Object.assign(r, {
+      score: 312400, hold: 48300, tide: 100, gateTimer: 14,
+      ballNumber: 3, serveAt: -99, ordersDone: 3,
+      letters: { T: true, I: true, D: false, E: false },
+      banner: null,
+    });
+    Object.assign(r.meta, {
+      night: 5, passengersTonight: 56, passengersTotal: 213,
+      career: {
+        'BUOY BUMPERS': 268, 'SLINGSHOTS': 150, 'HARBOUR BEACON': 38, 'PROPELLER': 120,
+        'FERRY RAMP': 9, 'TIDE WORD': 4, 'WHARF TARGETS': 18,
+        'T-LANE': 38, 'I-LANE': 30, 'D-LANE': 44, 'E-LANE': 27,
+        'BALL LOCK': 3, 'SKILL SHOT': 3, 'WHARF INLANES': 76, 'GOLD LANE': 33,
+      },
+    });
+    stageLastFerry(r.lastFerry, { hold: 48300, aboard: 6, boardingSecond: 12 });
+    G.devices.gate.angle = GATE.openAngle;
+    G.devices.gate.target = GATE.openAngle;
+    const hero = createBall();
+    hero.mode = BALL_MODE.PLAY;
+    hero.x = 430; hero.y = 1032; hero.vx = -75; hero.vy = -150;
+    hero.trail = [{ x: 492, y: 880 }, { x: 466, y: 956 }, { x: 446, y: 996 }];
+    const second = createBall();
+    second.mode = BALL_MODE.PLAY; second.x = 255; second.y = 660;
+    second.vx = 130; second.vy = -40;
+    G.balls = [hero, second];
+    settle(2);
+    G.flippers.left.angle = -0.18;
+    updateFlipper(G.flippers.left, 0);
   } else if (name === 'jackpot' || name === 'jp') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
@@ -220,53 +256,6 @@ export function stageShot(name, deps) {
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);
     G.sidePanels = STAGE.hud ? slimPlayPanels() : jackpotSidePanels();
-  } else if (name === 'lastferry') {
-    // THE LAST FERRY dossier moment (Cio's ace card): BOARDING
-    // at second 12, six souls aboard, the seventh arcing from
-    // the gold lane, liquid tide at 100%, ferry mid-crossing —
-    // staged through the mode's own state functions so every
-    // printed number is the engine's.
-    G.screen = SCREEN.PLAY;
-    Object.assign(r, {
-      score: 312400, hold: 48300, tide: 100, gateTimer: 14,
-      ballNumber: 3, serveAt: -99, multiball: true,
-      letters: { T: true, I: true, D: true, E: false },
-    });
-    Object.assign(r.meta, {
-      night: 5, ordersDone: 3, passengersTonight: 56, passengersTotal: 213,
-      career: {
-        'BUOY BUMPERS': 268, 'SLINGSHOTS': 150, 'HARBOUR BEACON': 38, 'PROPELLER': 120,
-        'FERRY RAMP': 9, 'TIDE WORD': 4, 'WHARF TARGETS': 18,
-        'T-LANE': 38, 'I-LANE': 30, 'D-LANE': 44, 'E-LANE': 27,
-        'BALL LOCK': 3, 'SKILL SHOT': 3, 'WHARF INLANES': 76, 'GOLD LANE': 33,
-      },
-    });
-    r.lastFerry.phase = 'PRIMED';
-    startLastFerry(r); // captures hold 48,300 as the wager
-    updateLastFerry(r, 3); // RISING -> BOARDING
-    for (const shotName of ['BUOY BUMPERS', 'T-LANE', 'FERRY RAMP', 'PROPELLER', 'WHARF TARGETS']) {
-      boardPassenger(r, shotName, false);
-    }
-    boardPassenger(r, 'GOLD LANE', false); // sixth soul, still arcing
-    r.lastFerry.t = 12; // boarding second 12: clock reads 0:18
-    r.lastFerry.arcs = [{ index: 5, from: [502, 560], t: 0.32 }];
-    r.lastFerry.texts = [{ text: `${PASSENGERS[5].role} ABOARD`, index: 5, t: 0.4 }];
-    G.devices.gate.angle = GATE.openAngle;
-    G.devices.gate.target = GATE.openAngle;
-    const b1 = createBall();
-    b1.mode = BALL_MODE.PLAY;
-    b1.x = 430; b1.y = 1032; b1.vx = -75; b1.vy = -150;
-    b1.trail = [{ x: 492, y: 880 }, { x: 466, y: 956 }, { x: 446, y: 996 }];
-    const b2 = createBall();
-    b2.mode = BALL_MODE.PLAY; b2.x = 255; b2.y = 660; b2.vx = 130; b2.vy = -40;
-    G.balls = [b1, b2];
-    settle(2);
-    // Settle steps advanced the mode clock a hair; pin it back
-    // to the staged second so the frame is exact.
-    r.lastFerry.t = 12;
-    G.flippers.left.angle = -0.18;
-    updateFlipper(G.flippers.left, 0);
-    G.sidePanels = slimPlayPanels();
   } else if (name === 'end' || name === 'result' || name === 'lastferry-result') {
     G.screen = SCREEN.OVER;
     // v1.0.9: the end frame is the ORDER BOOK anatomy — the
@@ -347,23 +336,24 @@ export function stageShot(name, deps) {
       { name: 'THE FIRST MATE', score: 17030 },
       { name: 'THE DECKHAND', score: 12675 },
     ];
+    if (name === 'lastferry-result') {
+      // She sailed with 9 of 12: the bonus (9 x the 48,300 hold
+      // she wagered) is already in the score the LED plate
+      // prints, and the manifest carries her SAILED stamps.
+      stageLastFerryResult(r.lastFerry, { hold: 48300, aboard: 9 });
+      r.score += r.lastFerry.result.bonus;
+      r.meta.night = 5;
+      r.meta.passengersTonight += 9;
+      r.meta.passengersTotal += 9;
+      const you = boardRows.find((row) => row.you);
+      if (you) you.score = r.score;
+    }
     // Variant A: slim grammar on the result frame too. Variant C:
     // B's manifest slimmed (grid + LED score + big cards only).
     // Variant B (and the default dossier): the full v1.0.9 overlay.
     if (STAGE.hud === 'A') G.sidePanels = slimResultPanels(boardRows);
     else if (STAGE.hud === 'C' || STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') G.overlay = slimManifestOverlay(boardRows);
     else G.overlay = endOverlay(boardRows);
-    if (name === 'lastferry-result' || STAGE.hudI) {
-      // The manifest after she sailed: nine souls stamped
-      // SAILED, the result banner over the book.
-      r.meta.night = 5;
-      r.meta.sailed = PASSENGERS.slice(0, 9).map((p) => p.name);
-      Object.assign(r.lastFerry, {
-        phase: 'RESULT', t: 1, holdAtStart: 48300,
-        boarded: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-        bonus: 48300 * 9, lost: 48300 * 3,
-      });
-    }
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book
     // over a live table, at the campaign state the end frame shows.
