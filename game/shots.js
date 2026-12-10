@@ -10,7 +10,7 @@ import { updateFlipper } from './flippers.js';
 import { updateDevices } from './devices.js';
 import { SCREEN } from './render.js';
 import { STAGE } from './render/palette.js';
-import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels } from './panels.js';
+import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels, slimManifestOverlay } from './panels.js';
 import { slimPlayPanels, slimResultPanels } from './render/hudvariant.js';
 
 const STEP = 1 / 60;
@@ -257,9 +257,11 @@ export function stageShot(name, deps) {
       { name: 'THE FIRST MATE', score: 17030 },
       { name: 'THE DECKHAND', score: 12675 },
     ];
-    // Variant A: slim grammar on the result frame too. Variant B
-    // (and the default dossier): the full v1.0.9 manifest overlay.
+    // Variant A: slim grammar on the result frame too. Variant C:
+    // B's manifest slimmed (grid + LED score + big cards only).
+    // Variant B (and the default dossier): the full v1.0.9 overlay.
     if (STAGE.hud === 'A') G.sidePanels = slimResultPanels(boardRows);
+    else if (STAGE.hud === 'C') G.overlay = slimManifestOverlay(boardRows);
     else G.overlay = endOverlay(boardRows);
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book
@@ -322,7 +324,7 @@ export function stageShot(name, deps) {
     mid.x = 252; mid.y = 648; mid.vx = 90; mid.vy = -30;
     mid.trail = [{ x: 226, y: 666 }, { x: 239, y: 657 }];
     G.balls = [rampBall, mid];
-    if (STAGE.hud === 'B') { STAGE.tableX = 330; STAGE.tableW = 620; }
+    if (STAGE.hud === 'B' || STAGE.hud === 'C') { STAGE.tableX = 330; STAGE.tableW = 620; }
     G.sidePanels = STAGE.hud === 'A' ? slimPlayPanels() : playSidePanels({ cover: true });
     settle(8);
   }

@@ -47,7 +47,7 @@ const status = document.getElementById('status');
 if (shot) {
   setLandscapeStage();
   const hudVariant = params.get('hud');
-  if (hudVariant === 'A' || hudVariant === 'B') setHudVariant(hudVariant);
+  if (hudVariant === 'A' || hudVariant === 'B' || hudVariant === 'C') setHudVariant(hudVariant);
   canvas.width = 1280;
   canvas.height = 720;
   canvas.style.width = '1280px';

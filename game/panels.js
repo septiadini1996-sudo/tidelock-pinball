@@ -917,10 +917,10 @@ const SOULS = [
  * coat, face, hat, and the category's own glyph carried in hand.
  * Feet at (cx, feetY); the figure stands ~76 px tall so the face
  * and silhouette survive the 512 px contact sheet. */
-function soulFigure(ctx, soul, category, cx, feetY) {
+function soulFigure(ctx, soul, category, cx, feetY, scale = 1.14) {
   ctx.save();
   ctx.translate(cx, feetY);
-  ctx.scale(1.14, 1.14);
+  ctx.scale(scale, scale);
   ctx.translate(-cx, -feetY);
   const glow = ctx.createRadialGradient(cx, feetY - 38, 4, cx, feetY - 38, 52);
   glow.addColorStop(0, 'rgba(255,190,90,0.44)');
@@ -1272,6 +1272,111 @@ export function endOverlay(board) {
     });
     text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE EMBERMASTER', 360, 1040, 12, INK.muted, 'center');
     text('PLAY AGAIN — TAP OR PRESS SPACE', 360, 1086, 17, INK.cyan, 'center', 800);
+  };
+}
+
+/** Variant C result frame (Cio's decision, 10 Dec 2026 night):
+ * B's manifest, slimmed. The numbered 14-shot table and every
+ * small detail line beneath it (account micro-lines, ledger
+ * shop, board footers, loaded-so-far notes) are gone. What
+ * stands: the 12-character passenger grid, the giant LED score
+ * with its rival gap, and the big collection cards headed by
+ * the pieces count — every remaining font enlarged into the
+ * freed space, nothing under 12 px on this 720p stage
+ * (= 18 px at 1080p). All numbers from live meta/rules state. */
+export function slimManifestOverlay(board) {
+  return (ctx, text, G) => {
+    const r = G.rules;
+    const m = r.meta;
+    const prog = manifestProgress(m.career);
+    const last = r.drainLog[0];
+    // Drain caption + restart prompt over the living table, enlarged.
+    if (last) {
+      const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
+      ctx.font = `700 14px ${FONT}`;
+      const cw = ctx.measureText(chip).width + 32;
+      ctx.fillStyle = 'rgba(36,21,5,0.88)';
+      ctx.fillRect(190 - cw / 2, 492, cw, 38);
+      ctx.strokeStyle = INK.gold;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(190 - cw / 2, 492, cw, 38);
+      text(chip, 190, 511, 14, INK.cream, 'center', 700);
+    }
+    text('PLAY AGAIN — TAP OR PRESS SPACE', 190, 572, 14, INK.cyan, 'center', 800);
+    // Centre: the passenger grid, figures and type grown.
+    const CX = 388, CW = 512;
+    panelBox(ctx, CX, 84, CW, 578);
+    pennantString(ctx, CX + 16, 62, CX + CW - 16, 7, 0.75);
+    const GL = CX + 20;
+    text('THE PASSENGER MANIFEST', GL, 122, 34, INK.gold, 'left', 800);
+    text('12 souls booked on the last ferry · 4 pieces each', GL, 152, 15, INK.cream, 'left', 600);
+    prog.categories.forEach((c, i) => {
+      const soul = SOULS[i];
+      const cellX = GL + (i % 4) * 118;
+      const rowY = 172 + Math.floor(i / 4) * 160;
+      soulFigure(ctx, soul, c.name, cellX + 30, rowY + 112, 1.5);
+      c.pieces.forEach((p, j) => {
+        const bx = cellX + 94, by = rowY + 12 + j * 24;
+        if (p.got) {
+          ctx.fillStyle = INK.gold;
+          ctx.fillRect(bx, by, 17, 17);
+        } else {
+          ctx.strokeStyle = 'rgba(167,154,133,0.75)';
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(bx, by, 17, 17);
+        }
+      });
+      text(soul.name, cellX + 2, rowY + 130, 14, INK.cream, 'left', 800);
+      text(soul.role, cellX + 2, rowY + 149, 12, INK.gold, 'left', 700);
+    });
+    // Right: title, giant LED score + rival gap, trio, big cards.
+    const RX = 908, RW = 348;
+    panelBox(ctx, RX, 84, RW, 578);
+    pennantString(ctx, RX + 16, 62, RX + RW - 16, 7, 0.75);
+    const RL = RX + 16, RR = RX + RW - 16, RC = RX + RW / 2;
+    text('EMBERTIDE', RC, 120, 38, INK.gold, 'center', 800);
+    text('Lit shots fill the tide. The gate pours gold.', RC, 148, 13, INK.cream, 'center', 600);
+    const rival = board.find((row) => !row.you) || { name: 'CAPT. AURELIA VOSS', score: r.best };
+    const gap = r.score - rival.score;
+    const gapLabel = gap >= 0 ? `AHEAD OF ${rival.name}` : `BEHIND ${rival.name}`;
+    const gapValue = fmt(Math.abs(gap));
+    ledPlateFace(ctx, RL, 164, RR - RL, 152);
+    const gapPitch = 3.8;
+    const gapW = dotUnits(gapValue) * gapPitch * 1.1;
+    const gapSize = fitLabel(ctx, gapLabel, 13, 800, RR - RL - gapW - 34);
+    text(gapLabel, RL + 12, 190, gapSize, '#ffb340', 'left', 800);
+    drawDots(ctx, gapValue, RR - 12 - gapW / 2, 190, gapPitch, 1.1);
+    const scoreStr = fmt(r.score);
+    const scorePitch = Math.min(9.2, (RR - RL - 24) / (dotUnits(scoreStr) * 1.18));
+    drawDots(ctx, scoreStr, RC, 244, scorePitch, 1.18);
+    text('GAME OVER', RC, 292, 15, '#ffb340', 'center', 800);
+    const trio = [
+      ['BALL', `${r.ballNumber} OF 3`],
+      ['NIGHT', `${m.night} OF 5`],
+      ['GRADE', gradeFor(r)],
+    ];
+    trio.forEach(([label, value], i) => {
+      const cx = RL + (RR - RL) * (i + 0.5) / 3;
+      text(label, cx, 338, 12, INK.muted, 'center', 700);
+      text(value, cx, 360, 18, INK.cream, 'center', 800);
+    });
+    const cards = [
+      [`${prog.piecesGot}/${prog.piecesTotal}`, 'PIECES LOADED'],
+      [`${prog.marksGot} OF ${prog.marksTotal}`, 'MARKS STAMPED'],
+      [`${m.passengersTonight}`, 'PASSENGERS TONIGHT'],
+      [`${fmt(m.passengersTotal)}`, 'SOULS ALL NIGHTS'],
+    ];
+    cards.forEach(([value, caption], i) => {
+      const x = RL + (i % 2) * 162, y = 386 + Math.floor(i / 2) * 104;
+      ctx.fillStyle = '#33200e';
+      ctx.fillRect(x, y, 154, 92);
+      ctx.strokeStyle = INK.gold;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, 154, 92);
+      text(value, x + 77, y + 36, 32, INK.gold, 'center', 800);
+      text(caption, x + 77, y + 68, 12, INK.muted, 'center', 700);
+    });
+    text(`NIGHT TARGET ${fmt(nightTarget(m.night))}`, RC, 622, 15, INK.amber, 'center', 800);
   };
 }
 
