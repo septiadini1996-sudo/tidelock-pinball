@@ -49,12 +49,12 @@ function box(ctx, x, y, w, h, fill, stroke) {
 function calmTowers(ctx) {
   for (const x0 of [0, 1090]) {
     const g = ctx.createLinearGradient(x0, 82, x0, 670);
-    g.addColorStop(0, '#10293d');
-    g.addColorStop(1, SEA);
+    g.addColorStop(0, '#081a29');
+    g.addColorStop(1, '#050f1a');
     ctx.fillStyle = g;
     ctx.fillRect(x0, 82, 190, 588);
     // Tower silhouettes stepping toward the table.
-    ctx.fillStyle = 'rgba(8,20,32,0.85)';
+    ctx.fillStyle = 'rgba(4,12,20,0.92)';
     const towers = x0 === 0
       ? [[0, 150, 62], [58, 210, 54], [108, 120, 82]]
       : [[0, 120, 82], [78, 210, 54], [128, 150, 62]];
@@ -63,16 +63,17 @@ function calmTowers(ctx) {
     for (let i = 0; i < 26; i += 1) {
       const wx = x0 + 10 + hash(i * 3 + x0) * 168;
       const wy = 130 + hash(i * 7 + x0) * 500;
+      // Window emissive at 30% of the old strength.
       ctx.fillStyle = hash(i + x0) > 0.72
-        ? 'rgba(255,211,107,0.55)' : 'rgba(255,180,90,0.20)';
+        ? 'rgba(255,211,107,0.17)' : 'rgba(255,180,90,0.06)';
       ctx.fillRect(wx, wy, 7, 10);
     }
     // Dim the 3D facade wedges flanking the cabinet too — their
   // window grids must not shout over the table (Cio's laugh).
   for (const [wx, flip] of [[190, 1], [1090, -1]]) {
     const wg = ctx.createLinearGradient(wx, 0, wx + flip * 150, 0);
-    wg.addColorStop(0, 'rgba(6,16,26,0.84)');
-    wg.addColorStop(1, 'rgba(6,16,26,0)');
+    wg.addColorStop(0, 'rgba(4,12,20,0.93)');
+    wg.addColorStop(1, 'rgba(4,12,20,0.25)');
     ctx.fillStyle = wg;
     ctx.fillRect(flip > 0 ? wx : wx - 150, 82, 150, 420);
   }
@@ -104,26 +105,18 @@ function liquidTide(ctx, lf) {
   ctx.lineTo(254, 616);
   ctx.closePath();
   ctx.clip();
-  // Deepen the floor first so the ember reads rich, not muddy.
-  ctx.fillStyle = 'rgba(8,26,44,0.44)';
-  ctx.fillRect(240, 104, 800, 512);
-  // Molten wash below the edge: deep ember, never pale gold.
-  const wash = ctx.createLinearGradient(0, edgeY, 0, footY);
-  wash.addColorStop(0, 'rgba(255,122,46,0.38)');
-  wash.addColorStop(0.35, 'rgba(214,84,28,0.20)');
-  wash.addColorStop(1, 'rgba(120,42,14,0.10)');
-  ctx.fillStyle = wash;
-  ctx.fillRect(240, edgeY, 800, footY - edgeY);
-  // Veins: branching ember cracks crawling up from the drain.
+  // No fog, no wash over the table (Cio, 11 Dec 02:47): the
+  // uTide shader floor is already liquid gold at full tide and
+  // must stay sharp at full contrast. Only a few ember veins
+  // ride it — max five, opacity 0.3.
   ctx.lineCap = 'round';
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     const seed = i * 13.7;
     const x0 = 330 + hash(seed) * 620;
     const reach = 0.35 + hash(seed + 1) * 0.65;
     const yTop = Math.max(edgeY + 6, footY - (footY - edgeY) * reach);
-    ctx.strokeStyle = i % 4 === 0
-      ? 'rgba(255,211,107,0.38)' : 'rgba(255,122,46,0.32)';
-    ctx.lineWidth = i % 4 === 0 ? 5.5 : 3.6;
+    ctx.strokeStyle = 'rgba(255,122,46,0.3)';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.moveTo(x0, footY);
     let x = x0;
@@ -140,7 +133,7 @@ function liquidTide(ctx, lf) {
     const py = edgeY + 40 + hash(i * 17) * Math.max(60, footY - edgeY - 70);
     const pr = 26 + hash(i * 7) * 44;
     const pool = ctx.createRadialGradient(px, py, 2, px, py, pr);
-    pool.addColorStop(0, 'rgba(255,140,50,0.46)');
+    pool.addColorStop(0, 'rgba(255,140,50,0.18)');
     pool.addColorStop(1, 'rgba(255,140,50,0)');
     ctx.fillStyle = pool;
     ctx.beginPath();
@@ -179,10 +172,32 @@ function ferryShip(ctx, lf) {
   const cross = ferryCrossing(lf);
   const cx = 330 + cross * 620; // centre stage while boarding
   const bob = Math.sin(lf.clock * 1.4) * 2.5;
-  const waterY = 204 + bob;
-  const hullW = 540;
+  const waterY = 184 + bob;
+  const hullW = 460; // ~60% of the table foot
   const hullH = 46;
   ctx.save();
+  // She rides her lane at a 17-degree heel, bow up.
+  ctx.translate(cx, waterY);
+  ctx.rotate(-0.30);
+  ctx.translate(-cx, -waterY);
+  // Orange point light under the ship: the gold floor throws
+  // its light up onto the hull underside.
+  const point = ctx.createRadialGradient(cx, waterY + 26, 8, cx, waterY + 26, 300);
+  point.addColorStop(0, 'rgba(255,122,46,0.55)');
+  point.addColorStop(0.5, 'rgba(255,122,46,0.22)');
+  point.addColorStop(1, 'rgba(255,122,46,0)');
+  ctx.fillStyle = point;
+  ctx.fillRect(cx - 310, waterY - 30, 620, 110);
+  // Small gold ripples under the hull.
+  ctx.strokeStyle = 'rgba(255,211,107,0.65)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i += 1) {
+    const rx = cx - 190 + i * 62 + hash(i * 7) * 18;
+    const ry = waterY + 10 + (i % 3) * 7;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, 22 + hash(i * 3) * 14, 4.5, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
   // Wake glow on the molten water.
   const wake = ctx.createRadialGradient(cx, waterY + 8, 10, cx, waterY + 8, 330);
   wake.addColorStop(0, 'rgba(255,140,50,0.30)');
@@ -191,25 +206,29 @@ function ferryShip(ctx, lf) {
   ctx.fillRect(cx - 340, waterY - 6, 680, 34);
   // Hull: warm wood, tapered bow and stern, brass sheer line.
   const hull = ctx.createLinearGradient(0, waterY - hullH, 0, waterY);
-  hull.addColorStop(0, '#54381f');
-  hull.addColorStop(0.55, WOOD);
-  hull.addColorStop(1, '#241407');
+  hull.addColorStop(0, '#2b1a0e');
+  hull.addColorStop(0.55, '#1c1108');
+  hull.addColorStop(1, '#3a1e08'); // underside lit by the point light
   ctx.fillStyle = hull;
   ctx.beginPath();
   ctx.moveTo(cx - hullW / 2, waterY - hullH);
-  ctx.lineTo(cx + hullW / 2, waterY - hullH);
-  ctx.lineTo(cx + hullW / 2 - 64, waterY);
-  ctx.lineTo(cx - hullW / 2 + 64, waterY);
+  ctx.lineTo(cx + hullW / 2 - 70, waterY - hullH);
+  ctx.quadraticCurveTo(cx + hullW / 2 + 26, waterY - hullH + 16, cx + hullW / 2 - 58, waterY);
+  ctx.lineTo(cx - hullW / 2 + 44, waterY);
+  ctx.quadraticCurveTo(cx - hullW / 2 - 6, waterY - 18, cx - hullW / 2, waterY - hullH);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(10,5,2,0.9)';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = BRASS;
-  ctx.fillRect(cx - hullW / 2, waterY - hullH, hullW, 4);
+  ctx.fillRect(cx - hullW / 2, waterY - hullH, hullW - 70, 4);
+  // Orange waterline along the hull foot.
+  ctx.fillStyle = EMBER;
+  ctx.fillRect(cx - hullW / 2 + 40, waterY - 7, hullW - 104, 5);
   // Portholes burning gold along the hull.
   for (let i = 0; i < 11; i += 1) {
-    const px = cx - 240 + i * 48;
+    const px = cx - 196 + i * 40;
     ctx.beginPath();
     ctx.arc(px, waterY - 16, 5, 0, Math.PI * 2);
     ctx.fillStyle = GOLD;
@@ -219,7 +238,7 @@ function ferryShip(ctx, lf) {
     ctx.stroke();
   }
   // Cabin block with a row of lit windows.
-  const cabW = 390;
+  const cabW = 330;
   const cabY = waterY - hullH - 40;
   const cab = ctx.createLinearGradient(0, cabY, 0, cabY + 42);
   cab.addColorStop(0, '#6b4a2a');
@@ -233,19 +252,19 @@ function ferryShip(ctx, lf) {
   ctx.fillStyle = BRASS;
   ctx.fillRect(cx - cabW / 2 - 10, cabY - 7, cabW + 20, 2.5);
   for (let i = 0; i < 9; i += 1) {
-    const wx = cx - cabW / 2 + 22 + i * 47;
+    const wx = cx - cabW / 2 + 18 + i * 36;
     ctx.fillStyle = i % 3 === 1 ? '#fff3c4' : GOLD;
-    ctx.fillRect(wx, cabY + 11, 26, 20);
+    ctx.fillRect(wx, cabY + 11, 22, 20);
     ctx.strokeStyle = 'rgba(36,20,7,0.95)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(wx, cabY + 11, 26, 20);
+    ctx.strokeRect(wx, cabY + 11, 22, 20);
     ctx.beginPath();
-    ctx.moveTo(wx + 13, cabY + 11);
-    ctx.lineTo(wx + 13, cabY + 31);
+    ctx.moveTo(wx + 11, cabY + 11);
+    ctx.lineTo(wx + 11, cabY + 31);
     ctx.stroke();
   }
   // Funnel with deterministic smoke puffs.
-  const fx = cx + 258;
+  const fx = cx; // funnel amidships, smoke already wired
   ctx.fillStyle = '#1c2733';
   ctx.fillRect(fx - 15, cabY - 34, 30, 36);
   ctx.fillStyle = EMBER;
@@ -261,24 +280,24 @@ function ferryShip(ctx, lf) {
   ctx.strokeStyle = '#241407';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(cx - 252, waterY - hullH);
-  ctx.lineTo(cx - 252, cabY - 58);
+  ctx.moveTo(cx - 208, waterY - hullH);
+  ctx.lineTo(cx - 208, cabY - 58);
   ctx.stroke();
-  const lampGlow = ctx.createRadialGradient(cx - 252, cabY - 62, 2, cx - 252, cabY - 62, 30);
+  const lampGlow = ctx.createRadialGradient(cx - 208, cabY - 62, 2, cx - 208, cabY - 62, 30);
   lampGlow.addColorStop(0, 'rgba(255,211,107,0.85)');
   lampGlow.addColorStop(1, 'rgba(255,211,107,0)');
   ctx.fillStyle = lampGlow;
   ctx.beginPath();
-  ctx.arc(cx - 252, cabY - 62, 30, 0, Math.PI * 2);
+  ctx.arc(cx - 208, cabY - 62, 30, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#fff3c4';
   ctx.beginPath();
-  ctx.arc(cx - 252, cabY - 62, 5, 0, Math.PI * 2);
+  ctx.arc(cx - 208, cabY - 62, 5, 0, Math.PI * 2);
   ctx.fill();
   // Souls on deck: one silhouette per passenger aboard, lanterns lit.
   const aboard = aboardCount(lf);
   for (let i = 0; i < aboard; i += 1) {
-    const sx = cx - 198 + i * 36;
+    const sx = cx - 150 + i * 30;
     const sy = waterY - hullH + 2;
     ctx.fillStyle = '#14100c';
     ctx.beginPath();
@@ -329,7 +348,7 @@ function boardingArcs(ctx, text, G, lf, ship) {
     const badge = badges.find((b) => b.name === soul.shot);
     const from = badge ? { x: badge.x, y: badge.y } : { x: 560 + arc.index * 14, y: 360 };
     const slot = lf.aboard.indexOf(arc.index);
-    const to = { x: ship.cx - 198 + Math.max(slot, 0) * 36, y: ship.deckY };
+    const to = { x: ship.cx - 150 + Math.max(slot, 0) * 30, y: ship.deckY };
     const t = Math.min(1, arc.t);
     const midX = (from.x + to.x) / 2;
     const midY = Math.max(185, Math.min(from.y, to.y) - 30 - arc.jitter * 30);

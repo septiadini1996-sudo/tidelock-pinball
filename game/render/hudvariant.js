@@ -208,7 +208,7 @@ function formulaBanner(ctx, text, r) {
   // banner also drops 8 px (612 -> 620) so the drain gap the
   // new camera reveals stays clear above it.
   const line = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
-    ? `FERRY RAMP BANKS ${fmt(r.hold)} × CARGO x1.5 = ${fmt(r.hold * 1.5)} INTO SCORE`
+    ? `FERRY RAMP ${fmt(r.hold)} × CARGO x1.5 = ${fmt(Math.round(r.hold * 1.5))} INTO SCORE`
     : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
@@ -290,7 +290,7 @@ export function slimPlayPanels() {
     text('AT RISK', LEFT_X + PANEL_W / 2, 306 + 92, 12.5, INK.muted, 'center', 700);
     // Variant D prints the cargo-armed bank the engine will
     // actually pay (hold x1.5), matching the formula banner.
-    const bankPay = (STAGE.hud === 'D' || STAGE.hud === 'E') && r.cargoArmed ? r.hold * 1.5 : r.hold;
+    const bankPay = r.cargoArmed ? Math.round(r.hold * 1.5) : r.hold;
     text(`RAMP BANKS ${fmt(bankPay)}`, LEFT_X + PANEL_W / 2, 306 + 120, 12.5, INK.cream, 'center', 600);
     text(`DRAIN KEEPS ${fmt(Math.round(r.hold * 0.1))}`, LEFT_X + PANEL_W / 2, 306 + 140, 12.5, INK.cream, 'center', 600);
     text(`SCORE ${fmt(r.score)}`, LEFT_X + PANEL_W / 2, 306 + 172, 15, INK.gold, 'center', 800);

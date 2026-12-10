@@ -63,6 +63,10 @@ export function stageShot(name, deps) {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
       score: 86400, hold: 12750, tide: 50, ballNumber: 2, serveAt: -99,
+      // LOAD THE BELLS armed: the banner works the true bank
+      // arithmetic (hold x1.5, bankHold in rules.js), never an
+      // explanatory sentence (Cio, 11 Dec 02:47).
+      order: 'LOAD THE BELLS', cargoArmed: true,
       letters: { T: true, I: true, D: true, E: false },
     });
     // Campaign state the callout panels print: night 2, a manifest
@@ -232,8 +236,11 @@ export function stageShot(name, deps) {
     G.devices.gate.target = GATE.openAngle;
     const laneBall = createBall();
     laneBall.mode = BALL_MODE.PLAY;
-    laneBall.x = 502; laneBall.y = 560; laneBall.vx = -20; laneBall.vy = 200;
-    laneBall.trail = [{ x: 502, y: 470 }, { x: 502, y: 540 }, { x: 502, y: 595 }];
+    // On the gold-lane sensor itself (502,600 in table.js), low
+    // in the corridor where the banner's shot reads, trail
+    // strung back up the lane (Cio, 11 Dec 02:47).
+    laneBall.x = 498; laneBall.y = 812; laneBall.vx = -30; laneBall.vy = 150; // clear of the lane bridge (posts y540-742) that occludes the corridor
+    laneBall.trail = [{ x: 502, y: 560 }, { x: 502, y: 680 }, { x: 500, y: 770 }];
     laneBall.big = true; laneBall.gold = true;
     G.balls = [laneBall];
     G.sidePanels = slimPlayPanels();

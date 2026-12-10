@@ -200,6 +200,10 @@ export function createScene3D(canvas) {
         const dim = item.texture === tex.compass || item.texture === tex.anchor ? 0.42 : 0.46;
         tint = tint.map((v) => v * dim);
       }
+      // Last Ferry: building windows at 30% emissive, sides dark.
+      if (ferryPhase === FERRY.BOARDING && (item.texture === tex.facade || item.texture === tex.facade2)) {
+        tint = (tint || [1, 1, 1]).map((v) => v * 0.30);
+      }
       drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint, floor: item.floor });
       setMVP(G3.identity);
     }
@@ -268,6 +272,15 @@ export function createScene3D(canvas) {
         // tak terlihat"). Physics radius is untouched.
         const dBall = dCam;
         if (dBall) {
+          // Tide-100% furnace ball: a dark shell behind the gold
+          // sphere, so the outline reads on the liquid-gold
+          // floor instead of drowning in it (Cio, 11 Dec 02:47).
+          if (ball.big) {
+            m4Model(model, wx, h, wz, 0, 0, 0, 2.92);
+            setMVP(model);
+            drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: [0.05, 0.10, 0.16] });
+            setMVP(G3.identity);
+          }
           m4Model(model, wx, h, wz, 0, 0, 0, ball.big ? 2.6 : 1.35);
           setMVP(model);
           drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: tideHud ? [1.55, 1.48, 1.34] : undefined });
@@ -355,13 +368,14 @@ export function createScene3D(canvas) {
         });
       }
     }
-    // I.5 furnace ball: ember ring so the gold ball reads on gold.
+    // Furnace ball ring: TEAL, not ember — ember on the gold
+    // floor vanished; teal is the one hue the gold cannot eat.
     for (const ball of G.balls) {
       if (!ball.big || ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
-      m4Model(model, wx, 12, wz, 0, 0, 0, 42);
+      m4Model(model, wx, 12, wz, 0, 0, 0, 46);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.85, unlit: true, tint: [1.0, 0.40, 0.10] });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.9, unlit: true, tint: [0.10, 0.85, 0.72] });
     }
     setMVP(G3.identity);
     // I.5 multiball rings: two live balls get teal/orange rings
