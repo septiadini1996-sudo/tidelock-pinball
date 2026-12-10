@@ -26,7 +26,8 @@ function wrap(str, maxChars) {
 }
 
 function panelBox(ctx, x, y, w, h) {
-  ctx.fillStyle = 'rgba(36,21,5,0.94)';
+  // Variant G pixel law: dossier panels join the sea-blue family.
+  ctx.fillStyle = STAGE.hud === 'G' ? 'rgba(13,34,51,0.96)' : 'rgba(36,21,5,0.94)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 2;
@@ -823,7 +824,7 @@ export function ordersOverlay(ballNumber) {
       ];
       rows.forEach((row, i) => {
         const y0 = 196 + i * 116;
-        ctx.fillStyle = '#33200e';
+        ctx.fillStyle = STAGE.hud === 'G' ? '#16344a' : '#33200e';
         ctx.fillRect(374, y0, 532, 100);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -1295,7 +1296,7 @@ export function slimManifestOverlay(board) {
       const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
       ctx.font = `700 14px ${FONT}`;
       const cw = ctx.measureText(chip).width + 32;
-      ctx.fillStyle = 'rgba(36,21,5,0.88)';
+      ctx.fillStyle = STAGE.hud === 'G' ? 'rgba(13,34,51,0.92)' : 'rgba(36,21,5,0.88)';
       ctx.fillRect(190 - cw / 2, 492, cw, 38);
       ctx.strokeStyle = INK.gold;
       ctx.lineWidth = 1.5;

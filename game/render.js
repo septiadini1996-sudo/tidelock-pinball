@@ -71,14 +71,14 @@ export function createRenderer(canvas) {
           for (const b of G.__badges) {
             const name = NAMED_SHOTS[b.n - 1];
             if (!lit.has(name)) continue;
-            const violet = b.n % 2 === 0 && STAGE.hud !== 'F';
+            const violet = b.n % 2 === 0 && STAGE.hud !== 'F' && STAGE.hud !== 'G';
             ctx.beginPath();
             ctx.arc(b.x, b.y, 26, 0, Math.PI * 2);
-            ctx.fillStyle = violet ? 'rgba(183,140,255,0.28)' : STAGE.hud === 'F' && b.n % 2 === 0 ? 'rgba(255,122,46,0.30)' : 'rgba(46,230,200,0.28)';
+            ctx.fillStyle = violet ? 'rgba(183,140,255,0.28)' : (STAGE.hud === 'F' || STAGE.hud === 'G') && b.n % 2 === 0 ? 'rgba(255,122,46,0.30)' : 'rgba(46,230,200,0.28)';
             ctx.fill();
             ctx.beginPath();
             ctx.arc(b.x, b.y, 17, 0, Math.PI * 2);
-            ctx.strokeStyle = violet ? '#b78cff' : STAGE.hud === 'F' && b.n % 2 === 0 ? '#FF7A2E' : '#2ee6c8';
+            ctx.strokeStyle = violet ? '#b78cff' : (STAGE.hud === 'F' || STAGE.hud === 'G') && b.n % 2 === 0 ? '#FF7A2E' : '#2ee6c8';
             ctx.lineWidth = 3.5;
             ctx.stroke();
             ctx.beginPath();

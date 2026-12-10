@@ -14,7 +14,7 @@ const tableCx = () => (STAGE.landscape ? STAGE.tableX + STAGE.tableW / 2 : VIEW.
 
 export function createHud(S) {
   function drawHud(r) {
-    S.ctx.fillStyle = INK.panel;
+    S.ctx.fillStyle = STAGE.hud === 'G' ? '#0d2233' : INK.panel;
     S.ctx.fillRect(0, 0, VIEW.width, VIEW.hud);
     S.ctx.fillStyle = INK.gold;
     S.ctx.fillRect(0, VIEW.hud - 2, VIEW.width, 2);
@@ -52,14 +52,14 @@ export function createHud(S) {
   }
 
   function drawNowLine(r) {
-    S.ctx.fillStyle = 'rgba(36,21,5,0.88)';
+    S.ctx.fillStyle = STAGE.hud === 'G' ? 'rgba(13,34,51,0.92)' : 'rgba(36,21,5,0.88)';
     S.ctx.fillRect(0, VIEW.hud, VIEW.width, 26);
     S.text(`NOW: ${statusLine(r)}`, 12, VIEW.hud + 13, 13, INK.cyan, 'left', 700);
   }
 
   function drawFooter(screen) {
     const y0 = VIEW.height - VIEW.footer;
-    S.ctx.fillStyle = INK.panel;
+    S.ctx.fillStyle = STAGE.hud === 'G' ? '#0d2233' : INK.panel;
     S.ctx.fillRect(0, y0, VIEW.width, VIEW.footer);
     S.ctx.fillStyle = INK.gold;
     S.ctx.fillRect(0, y0, VIEW.width, 2);

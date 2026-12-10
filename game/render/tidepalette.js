@@ -203,3 +203,41 @@ export function disciplineRamp(tidePct) {
     barStops: [DISCIPLINE_INK.teal, DISCIPLINE_INK.ember, DISCIPLINE_INK.gold],
   };
 }
+
+// ----------------------------------------------------------------
+// Variant G — the pixel law (Cio, 10 Dec 2026 22:51 WIB: "Coba
+// kenakan piksel frame-nya dulu"). Variant F obeyed the 60/30/10
+// discipline per element but measured only ~25% blue in frame
+// pixels: walnut columns, brown panels, facade towers and wide
+// dressing decks inflated the wood share. G keeps F's element law
+// and reassigns the LARGE quiet areas to the floor family —
+// midnight sea-blue panels, columns, towers and decks — so the
+// measured frame itself lands near 60% blue / 30% hull wood +
+// brass / <=10% lit accent. Wood survives where structure is:
+// cabinet skirt, rails, banner trim, crates. The floor gradient
+// is painted at full ink (F dimmed it to 0.58, which read brown
+// under the warm world tint); accents shrink to cores.
+export function pixelRamp(tidePct) {
+  const base = disciplineRamp(tidePct);
+  const t = base.t;
+  return {
+    ...base,
+    floorTop: css(scale3(FLOOR_DEEP, 1.12)),
+    floorMid: css(mix3(FLOOR_DEEP, FLOOR_NEAR, 0.55)),
+    floorBot: css(scale3(FLOOR_NEAR, 1.08)),
+    emberWash: css(EMBER, 0.05 + 0.10 * base.pulse * t),
+    emberCore: css(EMBER, 0.16 + 0.14 * t),
+    tealWash: css(TEAL, 0.05 + 0.05 * t),
+    tealLane: css(TEAL, 0.55 + 0.45 * t),
+    tealDeep: css(mix3(FLOOR_NEAR, TEAL, 0.10), 0.96),
+    brownDeck: css(mix3(FLOOR_DEEP, FLOOR_NEAR, 0.4), 0.30),
+    brownDeep: css(scale3(FLOOR_DEEP, 0.9), 0.94),
+    rivetWarm: css(BRASS, 0.13),
+    rivetCool: css(TEAL, 0.07 + 0.05 * t),
+    scallop: css(TEAL, 0.07),
+    poolWarm: css(GOLD, 0.015 + 0.025 * t),
+    worldTint: mix3([0.86, 0.95, 1.08], [0.95, 0.98, 1.0], flood(t, 0, 1)),
+    fog: gl3(scale3(FLOOR_DEEP, 0.85)),
+    ferryInk: css(scale3(FLOOR_DEEP, 0.55), base.ferryAlpha),
+  };
+}

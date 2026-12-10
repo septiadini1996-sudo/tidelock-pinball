@@ -3,7 +3,7 @@
 // the city facade (lit windows), and the two medallion faces. All drawn
 // once at boot from the same palette; deterministic (seeded LCG).
 
-import { DISCIPLINE_INK, TIDE_INK, disciplineRamp, tideRamp } from '../render/tidepalette.js';
+import { DISCIPLINE_INK, TIDE_INK, disciplineRamp, pixelRamp, tideRamp } from '../render/tidepalette.js';
 
 function lcg(seed) {
   let s = seed >>> 0;
@@ -20,12 +20,12 @@ function canvas(w, h) {
  * Variant E passes the live tide percentage and gets Cio's tide
  * palette painted from the ramp; every other variant passes null
  * and keeps the v1.0.8 violet-indigo field byte-for-byte. */
-export function makeFloorTexture(tidePct = null, disciplined = false) {
+export function makeFloorTexture(tidePct = null, disciplined = false, pixel = false) {
   const W = 1024, H = 1670;
   const k = W / 720;
   const [c, g] = canvas(W, H);
   if (tidePct !== null) {
-    paintTideFloor(g, W, H, k, tidePct, disciplined);
+    paintTideFloor(g, W, H, k, tidePct, disciplined, pixel);
     return c;
   }
   const X = (x) => x * k, Y = (y) => y * k;
@@ -207,10 +207,12 @@ export function makeFloorTexture(tidePct = null, disciplined = false) {
 
 /** City facade: dark tower face with a deterministic lit-window grid —
  * dense and warm, so the city reads lit from the celebration camera. */
-export function makeFacadeTexture(seed = 7) {
+export function makeFacadeTexture(seed = 7, pixel = false) {
   const [c, g] = canvas(256, 256);
   const rnd = lcg(seed);
-  g.fillStyle = '#201409';
+  // Variant G: towers are midnight sea-blue silhouettes; only the
+  // lit windows stay warm, so the skyline joins the 60% floor law.
+  g.fillStyle = pixel ? '#102636' : '#201409';
   g.fillRect(0, 0, 256, 256);
   for (let row = 0; row < 14; row += 1) {
     for (let col = 0; col < 9; col += 1) {
@@ -219,7 +221,7 @@ export function makeFacadeTexture(seed = 7) {
       if (r < 0.76) {
         g.fillStyle = r < 0.34 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.95)';
       } else {
-        g.fillStyle = '#241a12';
+        g.fillStyle = pixel ? '#16303f' : '#241a12';
       }
       g.fillRect(x, y, 14, 10);
     }
@@ -228,14 +230,14 @@ export function makeFacadeTexture(seed = 7) {
 }
 
 /** Compass-rose medallion face. */
-export function makeCompassTexture() {
+export function makeCompassTexture(pixel = false) {
   const [c, g] = canvas(256, 256);
-  g.fillStyle = '#23150a';
+  g.fillStyle = pixel ? '#122c3e' : '#23150a';
   g.fillRect(0, 0, 256, 256);
   const cx = 128, cy = 128;
   for (let i = 0; i < 16; i += 1) {
     const a1 = (i / 16) * Math.PI * 2, a2 = ((i + 1) / 16) * Math.PI * 2;
-    g.fillStyle = i % 2 ? '#c9a227' : '#f5ead2';
+    g.fillStyle = pixel ? (i % 2 ? '#8a6a30' : '#2a4a5e') : (i % 2 ? '#c9a227' : '#f5ead2');
     g.beginPath();
     g.moveTo(cx, cy);
     g.lineTo(cx + Math.cos(a1) * 108, cy + Math.sin(a1) * 108);
@@ -244,7 +246,7 @@ export function makeCompassTexture() {
   }
   g.strokeStyle = '#7d5f1e'; g.lineWidth = 10;
   g.beginPath(); g.arc(cx, cy, 112, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#23150a';
+  g.fillStyle = pixel ? '#122c3e' : '#23150a';
   g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#ffd257';
   g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
@@ -252,9 +254,9 @@ export function makeCompassTexture() {
 }
 
 /** Anchor medallion face. */
-export function makeAnchorTexture() {
+export function makeAnchorTexture(pixel = false) {
   const [c, g] = canvas(128, 128);
-  g.fillStyle = '#23150a';
+  g.fillStyle = pixel ? '#122c3e' : '#23150a';
   g.fillRect(0, 0, 128, 128);
   const cx = 64;
   g.strokeStyle = '#7d5f1e'; g.lineWidth = 6;
@@ -283,8 +285,8 @@ export function makeAnchorTexture() {
  * at 50% the ember side pulses, at 100% the field is liquid gold
  * with the teal lane glowing and the ferry over the arch.
  */
-function paintTideFloor(g, W, H, k, tidePct, disciplined = false) {
-  const R = disciplined ? disciplineRamp(tidePct) : tideRamp(tidePct);
+function paintTideFloor(g, W, H, k, tidePct, disciplined = false, pixel = false) {
+  const R = pixel ? pixelRamp(tidePct) : disciplined ? disciplineRamp(tidePct) : tideRamp(tidePct);
   const X = (x) => x * k, Y = (y) => y * k;
   // The field itself: night blue → warming brown-blue → liquid gold.
   const grad = g.createLinearGradient(0, 0, 0, H);
@@ -360,7 +362,8 @@ function paintTideFloor(g, W, H, k, tidePct, disciplined = false) {
   // Variant F: the bright teal is a narrow tide path inside the
   // deep channel, not a glowing slab — lit accent stays under
   // the 10% law while the lane still reads from across the room.
-  if (disciplined) g.fillRect(X(486), Y(424), X(36), Y(640));
+  if (pixel) g.fillRect(X(495), Y(424), X(18), Y(640));
+  else if (disciplined) g.fillRect(X(486), Y(424), X(36), Y(640));
   else g.fillRect(X(466), Y(424), X(76), Y(640));
   g.fillStyle = R.goldLine;
   g.fillRect(X(452), Y(424), X(5), Y(640));
@@ -374,7 +377,9 @@ function paintTideFloor(g, W, H, k, tidePct, disciplined = false) {
     g.closePath(); g.fill();
   }
   // T-I-D-E lane plates in palette enamel: ember, ember-gold, gold, teal.
-  (disciplined
+  (pixel
+    ? ['rgba(18,44,62,0.72)', 'rgba(18,44,62,0.72)', 'rgba(18,44,62,0.72)', 'rgba(22,58,74,0.72)']
+    : disciplined
     ? ['rgba(74,46,18,0.55)', 'rgba(74,46,18,0.55)', 'rgba(74,46,18,0.55)', 'rgba(22,58,74,0.65)']
     : ['rgba(255,122,46,0.36)', 'rgba(255,160,60,0.34)', 'rgba(255,211,107,0.32)', 'rgba(63,224,197,0.36)'])
     .forEach((col, i) => {
@@ -428,7 +433,7 @@ function paintTideFloor(g, W, H, k, tidePct, disciplined = false) {
   // Quay planks: teal right, ember-brown left, seams in deep brown.
   g.fillStyle = R.tealWash;
   for (let i = 0; i < 4; i += 1) g.fillRect(X(560), Y(880 + i * 34), X(120), Y(24));
-  g.fillStyle = 'rgba(255,122,46,0.30)';
+  g.fillStyle = pixel ? 'rgba(22,58,74,0.55)' : 'rgba(255,122,46,0.30)';
   for (let i = 0; i < 3; i += 1) g.fillRect(X(52), Y(1060 + i * 30), X(110), Y(20));
   g.fillStyle = 'rgba(26,16,8,0.40)';
   for (let i = 0; i < 5; i += 1) g.fillRect(X(56 + i * 40), Y(1100), X(3), Y(62));

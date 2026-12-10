@@ -10,7 +10,7 @@ import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';
 import { STAGE } from '../render/palette.js';
 import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture, updateTexture } from './gl.js';
-import { disciplineRamp, tideRamp } from '../render/tidepalette.js';
+import { disciplineRamp, pixelRamp, tideRamp } from '../render/tidepalette.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
 import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
 
@@ -72,15 +72,16 @@ export function createScene3D(canvas) {
   // whenever the live tide crosses a 2% step, so the playfield
   // colour IS the Ember Tide state (night blue → pulsing ember
   // → liquid gold). Other variants keep the static v1.0.8 field.
-  const tideHud = STAGE.hud === 'E' || STAGE.hud === 'F';
-  const disciplined = STAGE.hud === 'F';
+  const tideHud = STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G';
+  const disciplined = STAGE.hud === 'F' || STAGE.hud === 'G';
+  const pixel = STAGE.hud === 'G'; // variant G: the pixel law
   let floorTideStep = 0;
   const tex = {
-    floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null, disciplined)),
-    facade: makeTexture(gl, makeFacadeTexture(7)),
-    facade2: makeTexture(gl, makeFacadeTexture(21)),
-    compass: makeTexture(gl, makeCompassTexture()),
-    anchor: makeTexture(gl, makeAnchorTexture()),
+    floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null, disciplined, pixel)),
+    facade: makeTexture(gl, makeFacadeTexture(7, pixel)),
+    facade2: makeTexture(gl, makeFacadeTexture(21, pixel)),
+    compass: makeTexture(gl, makeCompassTexture(pixel)),
+    anchor: makeTexture(gl, makeAnchorTexture(pixel)),
   };
   const table = buildTable();
   const scene = buildScene(gl, table, tex);
@@ -111,12 +112,12 @@ export function createScene3D(canvas) {
     // Variant E: fog and world tint ride the tide ramp; the
     // floor repaints on 2% tide steps. The ramp is computed
     // from the live rules state every frame — nothing staged.
-    const ramp = disciplined ? disciplineRamp(r.tide) : tideHud ? tideRamp(r.tide) : null;
+    const ramp = pixel ? pixelRamp(r.tide) : disciplined ? disciplineRamp(r.tide) : tideHud ? tideRamp(r.tide) : null;
     if (ramp) {
       const step = Math.round(r.tide / 2) * 2;
       if (step !== floorTideStep) {
         floorTideStep = step;
-        updateTexture(gl, tex.floor, makeFloorTexture(step, disciplined));
+        updateTexture(gl, tex.floor, makeFloorTexture(step, disciplined, pixel));
       }
     }
     const fog = ramp ? ramp.fog : lerp3(FOG, [0.16, 0.11, 0.058], s);

@@ -23,8 +23,9 @@ const TEAL = '#2ee6c8';
 const VIOLET = '#b78cff';
 // Variant F colour discipline: structural trim is brass, never
 // bright gold; the lit-shot dot that was violet burns ember.
-const trimInk = () => (STAGE.hud === 'F' ? '#B8893A' : INK.gold);
-const dotInk = (i) => (STAGE.hud === 'F' ? (i % 2 ? '#FF7A2E' : '#3FE0C5') : (i % 2 ? VIOLET : TEAL));
+const trimInk = () => (STAGE.hud === 'F' || STAGE.hud === 'G' ? '#B8893A' : INK.gold);
+const PIXEL = () => STAGE.hud === 'G'; // variant G pixel law: quiet areas go sea-blue
+const dotInk = (i) => (STAGE.hud === 'F' || STAGE.hud === 'G' ? (i % 2 ? '#FF7A2E' : '#3FE0C5') : (i % 2 ? VIOLET : TEAL));
 const PANEL_W = 150;
 const LEFT_X = 8;
 const RIGHT_X = 1280 - 8 - PANEL_W;
@@ -91,9 +92,8 @@ function wrapWords(str, maxChars) {
 function paintColumns(ctx) {
   for (const x of [0, 1090]) {
     const g = ctx.createLinearGradient(x, 0, x + 190, 0);
-    g.addColorStop(0, '#2a1a08');
-    g.addColorStop(0.5, '#3a2410');
-    g.addColorStop(1, '#241505');
+    if (PIXEL()) { g.addColorStop(0, '#2e1d10'); g.addColorStop(0.5, '#3A2618'); g.addColorStop(1, '#241505'); } // G: columns stay hull wood (the 30%)
+    else { g.addColorStop(0, '#2a1a08'); g.addColorStop(0.5, '#3a2410'); g.addColorStop(1, '#241505'); }
     ctx.fillStyle = g;
     ctx.fillRect(x, 82, 190, 588);
     ctx.strokeStyle = 'rgba(0,0,0,0.35)';
@@ -106,9 +106,8 @@ function paintColumns(ctx) {
 
 function slimBox(ctx, x, y, h) {
   const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, '#4a2f12');
-  g.addColorStop(0.12, '#33200c');
-  g.addColorStop(1, '#241505');
+  if (PIXEL()) { g.addColorStop(0, '#16344a'); g.addColorStop(0.12, '#122a3e'); g.addColorStop(1, '#0d2233'); }
+  else { g.addColorStop(0, '#4a2f12'); g.addColorStop(0.12, '#33200c'); g.addColorStop(1, '#241505'); }
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(x, y, PANEL_W, h, 8);
@@ -193,9 +192,9 @@ function crewFigure(ctx, text, cx, feetY, name, coat, hat, cheer) {
  * while the jackpot banner stands. */
 function drawCrew(ctx, text, r) {
   const cheer = !!(r.banner && r.banner.text === 'FURNACE JACKPOT!');
-  crewFigure(ctx, text, 205, 596, 'THE FERRYMAN', '#8a5a20', '#241505', cheer);
+  crewFigure(ctx, text, 205, 596, 'THE FERRYMAN', PIXEL() ? '#1d4258' : '#8a5a20', '#241505', cheer);
   crewFigure(ctx, text, 1075, 596, 'THE LAMPLIGHTER', '#175263', '#0d2f38', cheer);
-  crewFigure(ctx, text, 212, 252, 'THE HARBOURMASTER', STAGE.hud === 'F' ? '#3A2618' : '#4a2f5e', '#241505', cheer);
+  crewFigure(ctx, text, 212, 252, 'THE HARBOURMASTER', PIXEL() ? '#16344a' : STAGE.hud === 'F' ? '#3A2618' : '#4a2f5e', '#241505', cheer);
 }
 
 /** Formula banner under the table (spec point 4): the worked
@@ -208,13 +207,13 @@ function formulaBanner(ctx, text, r) {
   // works that sum instead of explaining the drain rule. The
   // banner also drops 8 px (612 -> 620) so the drain gap the
   // new camera reveals stays clear above it.
-  const line = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
+  const line = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
     ? `FERRY RAMP BANKS ${fmt(r.hold)} × CARGO x1.5 = ${fmt(r.hold * 1.5)} INTO SCORE`
     : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
-  const y = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F') ? 620 : 612;
-  ctx.fillStyle = 'rgba(20,11,3,0.94)';
+  const y = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') ? 620 : 612;
+  ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
   ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
   let size = 23;
@@ -260,7 +259,7 @@ export function slimPlayPanels() {
     ctx.fillRect(LEFT_X + 12, 94 + 120, PANEL_W - 24, 14);
     const fill = (PANEL_W - 24) * Math.min(Math.max(r.tide, 0), 100) / 100;
     const mg = ctx.createLinearGradient(LEFT_X, 0, LEFT_X + PANEL_W, 0);
-    const stops = STAGE.hud === 'F' ? disciplineRamp(r.tide).barStops
+    const stops = STAGE.hud === 'F' || STAGE.hud === 'G' ? disciplineRamp(r.tide).barStops
       : STAGE.hud === 'E' ? tideRamp(r.tide).barStops : [TEAL, '#ff7a26', INK.gold];
     mg.addColorStop(0, stops[0]); mg.addColorStop(0.55, stops[1]); mg.addColorStop(1, stops[2]);
     ctx.fillStyle = mg;
@@ -365,11 +364,11 @@ export function slimResultPanels(board) {
       ? `FINAL ${fmt(r.score)} · ${fmt(gap)} BEHIND CAPT. AURELIA VOSS`
       : `FINAL ${fmt(r.score)} · HARBOUR BEST BEATEN`;
     const w = 800;
-    ctx.fillStyle = 'rgba(20,11,3,0.94)';
+    ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)';
     ctx.beginPath(); ctx.roundRect(640 - w / 2, 612, w, 46, 8); ctx.fill();
     ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
     text(line, 640, 612 + 23, 23, INK.cream, 'center', 800);
-    ctx.fillStyle = 'rgba(20,11,3,0.88)';
+    ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.90)' : 'rgba(20,11,3,0.88)';
     ctx.beginPath(); ctx.roundRect(640 - 250, 574, 500, 28, 6); ctx.fill();
     text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))} · GAME OVER`,
       640, 588, 14, INK.amber, 'center', 700);

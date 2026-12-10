@@ -38,9 +38,11 @@ const C = {
 // — leaves the table entirely; unlit hardware falls to dim
 // dark amber, and only what must be shot burns bright.
 let DISCIPLINED = false;
+let PIXEL = false; // variant G: large quiet areas join the blue law
 let TRIM = C.gold;
 function applyDiscipline() {
-  DISCIPLINED = STAGE.hud === 'F';
+  DISCIPLINED = STAGE.hud === 'F' || STAGE.hud === 'G';
+  PIXEL = STAGE.hud === 'G';
   if (!DISCIPLINED) return;
   C.wood = [0.19, 0.115, 0.065];       // hull wood, lit a stop
   C.woodDark = [0.16, 0.10, 0.06];   // hull shadow
@@ -49,9 +51,9 @@ function applyDiscipline() {
   C.cream = [0.60, 0.53, 0.40];      // dimmed striking faces
   C.steel = [0.30, 0.36, 0.40];      // blue-grey iron
   C.steelDark = [0.10, 0.13, 0.16];
-  C.bumper = [0.19, 0.115, 0.065];
+  C.bumper = PIXEL ? [0.08, 0.18, 0.26] : [0.19, 0.115, 0.065];
   C.bumperCap = [0.55, 0.48, 0.38];     // buoy bodies are hull wood
-  C.violet = [0.19, 0.115, 0.065];     // no violet anywhere in F
+  C.violet = PIXEL ? [0.08, 0.18, 0.26] : [0.19, 0.115, 0.065]; // no violet in F/G; G buoys are sea-blue
   C.red = [1.0, 0.48, 0.18];         // hot shots burn ember
   C.ember = [1.0, 0.48, 0.18];       // #FF7A2E Ferry Ramp
   C.emberDeep = [0.55, 0.24, 0.08];
@@ -63,6 +65,16 @@ function applyDiscipline() {
   C.stone = [0.34, 0.32, 0.30];
   C.gold = [1.0, 0.83, 0.42];        // #FFD36B, lit accents only
   TRIM = C.brass;
+  if (PIXEL) {
+    // G pixel law: dressing, decks and harbour masses go
+    // midnight sea-blue; hull wood + brass keep only the true
+    // structure (cabinet skirt, rails, arch) inside the 30%.
+    C.water = [0.05, 0.13, 0.19];
+    C.stone = [0.16, 0.24, 0.30];
+    C.cream = [0.42, 0.50, 0.55];
+    C.woodLight = [0.30, 0.22, 0.11];
+    C.dark = [0.04, 0.08, 0.12];
+  }
 }
 
 /** Flat disc fan lying in the floor plane (for sensor lamps / glows). */
@@ -148,14 +160,14 @@ function buildEnvironment(mb, mb2, mbPlain) {
     // right wrap
     [710, -500, 230, 470, 210], [600, -80, 220, 580, 210], [620, 320, 230, 440, 200],
   ];
-  blocks.forEach(([x, z, w, h, d], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, [1.02, 0.96, 0.86]));
+  blocks.forEach(([x, z, w, h, d], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, PIXEL ? [0.62, 0.78, 0.95] : [1.02, 0.96, 0.86]));
   // Waterfront row: low blocks just behind the cabinet — the only city
   // a steep main camera can see, standing over the arch.
   const front = [
     [-640, -740, 190, 170], [-430, -720, 170, 220], [-225, -745, 180, 150],
     [0, -725, 170, 200], [225, -740, 185, 165], [435, -720, 175, 215], [645, -745, 195, 180],
   ];
-  front.forEach(([x, z, w, h], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, [1.12, 1.02, 0.86]));
+  front.forEach(([x, z, w, h], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, PIXEL ? [0.66, 0.82, 0.98] : [1.12, 1.02, 0.86]));
   // Ferry at the horizon.
   mbPlain.box(0, 16, -870, 430, 38, 74, C.dark);
   mbPlain.box(-40, 50, -870, 240, 32, 54, C.cream);
@@ -211,7 +223,8 @@ function deckBox(mb, tx, ty, w, d, h) {
   // v1.0.8: dressing decks painted by side — emberDeep on the
   // molten left, tealDeep on the cold right, wood tops retained.
   const [x, z] = W(tx, ty);
-  mb.box(x, h / 2, z, w, h, d, tx < 360 ? C.emberDeep : C.tealDeep, DISCIPLINED ? C.wood : C.woodLight);
+  if (PIXEL) mb.box(x, h / 2, z, w, h, d, [0.07, 0.16, 0.22], [0.10, 0.22, 0.30]);
+  else mb.box(x, h / 2, z, w, h, d, tx < 360 ? C.emberDeep : C.tealDeep, DISCIPLINED ? C.wood : C.woodLight);
 }
 
 /** The 2D build's playfield dressing raised into props: the jetty
@@ -272,7 +285,7 @@ function buildDressing(mb, lit) {
   {
     const [x, z] = W(603, 689);
     mb.box(x, 11, z, 38, 22, 20, C.dark, C.dark);
-    mb.prism(x - 19, z, x + 19, z, 22, 7, 24, C.woodDark, C.woodDark);
+    mb.prism(x - 19, z, x + 19, z, 22, 7, 24, PIXEL ? [0.06, 0.14, 0.20] : C.woodDark, PIXEL ? [0.06, 0.14, 0.20] : C.woodDark);
   }
   crate(mb, 588, 732, 26, 0);
   barrel(mb, 620, 718, 0);
@@ -303,7 +316,7 @@ function buildCrew(mb) {
   // The HARBOURMASTER keeps the rear quay strip behind the cabinet —
   // the stretch of harbour the portrait main camera sees past the
   // table (side docks fall outside its frustum entirely).
-  mb.box(0, 0, -640, 920, 12, 54, C.woodDark, C.wood); // quay strip, top at y=6
+  mb.box(0, 0, -640, 920, 12, 54, PIXEL ? [0.06, 0.14, 0.20] : C.woodDark, PIXEL ? [0.09, 0.20, 0.28] : C.wood); // quay strip, top at y=6
   crewFigure(mb, 0, -640, 6, [0.2, 0.27, 0.44], C.dark);
   CREW.push({ name: 'THE HARBOURMASTER', x: 0, y: 6 + 88, z: -640 });
   // THE FERRYMAN and THE LAMPLIGHTER stand on stacked-crate platforms
