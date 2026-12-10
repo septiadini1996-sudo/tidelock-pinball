@@ -105,9 +105,10 @@ const FRAG_SRC = `
   uniform float uAlpha;
   uniform float uUnlit;
   uniform float uTexOn;
+  uniform vec3 uTint;
   uniform sampler2D uTex;
   void main() {
-    vec3 col = vColor;
+    vec3 col = vColor * uTint;
     if (uTexOn > 0.5) col *= texture2D(uTex, vUv).rgb;
     if (uUnlit < 0.5) {
       // v1.0.5 relight: one warm lantern-gold key light, a warm
@@ -175,6 +176,7 @@ export function createGL(canvas) {
     uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
     uUnlit: gl.getUniformLocation(prog, 'uUnlit'),
     uTexOn: gl.getUniformLocation(prog, 'uTexOn'),
+    uTint: gl.getUniformLocation(prog, 'uTint'),
     uTex: gl.getUniformLocation(prog, 'uTex'),
   };
   // 1x1 white texture as the default binding.
@@ -185,6 +187,13 @@ export function createGL(canvas) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   return { gl, prog, loc, white };
+}
+
+/** Re-upload a repainted canvas into an existing texture
+ * (variant E repaints the floor as the tide moves). */
+export function updateTexture(gl, tex, canvas) {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
 }
 
 export function makeTexture(gl, canvas) {
@@ -292,6 +301,9 @@ export function drawMesh(G3, mesh, opts = {}) {
   gl.uniform1f(loc.uAlpha, opts.alpha ?? 1);
   gl.uniform1f(loc.uUnlit, opts.unlit ? 1 : 0);
   gl.uniform1f(loc.uTexOn, opts.texture ? 1 : 0);
+  // Variant E world tint (tide palette); white = untouched.
+  const tint = opts.tint || [1, 1, 1];
+  gl.uniform3f(loc.uTint, tint[0], tint[1], tint[2]);
   gl.bindTexture(gl.TEXTURE_2D, opts.texture || G3.white);
   gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
 }

@@ -17,6 +17,7 @@
 import { POINTS, formulaLine, tideMult, tideTier } from '../rules.js';
 import { manifestProgress, nightTarget } from '../meta.js';
 import { INK, STAGE, fmt } from './palette.js';
+import { tideRamp } from './tidepalette.js';
 
 const TEAL = '#2ee6c8';
 const VIOLET = '#b78cff';
@@ -203,12 +204,12 @@ function formulaBanner(ctx, text, r) {
   // works that sum instead of explaining the drain rule. The
   // banner also drops 8 px (612 -> 620) so the drain gap the
   // new camera reveals stays clear above it.
-  const line = STAGE.hud === 'D' && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
+  const line = (STAGE.hud === 'D' || STAGE.hud === 'E') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
     ? `FERRY RAMP BANKS ${fmt(r.hold)} × CARGO x1.5 = ${fmt(r.hold * 1.5)} INTO SCORE`
     : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
-  const y = STAGE.hud === 'D' ? 620 : 612;
+  const y = (STAGE.hud === 'D' || STAGE.hud === 'E') ? 620 : 612;
   ctx.fillStyle = 'rgba(20,11,3,0.94)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
   ctx.strokeStyle = INK.gold; ctx.lineWidth = 2; ctx.stroke();
@@ -249,13 +250,14 @@ export function slimPlayPanels() {
     slimBox(ctx, LEFT_X, 94, 196);
     slimTitle(text, LEFT_X, 94, 'EMBER TIDE');
     const tier = tideTier(r);
-    text(`${Math.round(r.tide)}%`, LEFT_X + PANEL_W / 2, 94 + 66, 46, tier.color, 'center', 800);
+    text(`${Math.round(r.tide)}%`, LEFT_X + PANEL_W / 2, 94 + 66, 46, STAGE.hud === 'E' ? tideRamp(r.tide).accentCss : tier.color, 'center', 800);
     text(`${tier.label} · TIER x${tideMult(r)}`, LEFT_X + PANEL_W / 2, 94 + 102, 14, INK.cream, 'center', 700);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(LEFT_X + 12, 94 + 120, PANEL_W - 24, 14);
     const fill = (PANEL_W - 24) * Math.min(Math.max(r.tide, 0), 100) / 100;
     const mg = ctx.createLinearGradient(LEFT_X, 0, LEFT_X + PANEL_W, 0);
-    mg.addColorStop(0, TEAL); mg.addColorStop(0.55, '#ff7a26'); mg.addColorStop(1, INK.gold);
+    const stops = STAGE.hud === 'E' ? tideRamp(r.tide).barStops : [TEAL, '#ff7a26', INK.gold];
+    mg.addColorStop(0, stops[0]); mg.addColorStop(0.55, stops[1]); mg.addColorStop(1, stops[2]);
     ctx.fillStyle = mg;
     ctx.fillRect(LEFT_X + 12, 94 + 120, fill, 14);
     const tideFact = r.gateTimer > 0
@@ -271,7 +273,7 @@ export function slimPlayPanels() {
     text('AT RISK', LEFT_X + PANEL_W / 2, 306 + 92, 12.5, INK.muted, 'center', 700);
     // Variant D prints the cargo-armed bank the engine will
     // actually pay (hold x1.5), matching the formula banner.
-    const bankPay = STAGE.hud === 'D' && r.cargoArmed ? r.hold * 1.5 : r.hold;
+    const bankPay = (STAGE.hud === 'D' || STAGE.hud === 'E') && r.cargoArmed ? r.hold * 1.5 : r.hold;
     text(`RAMP BANKS ${fmt(bankPay)}`, LEFT_X + PANEL_W / 2, 306 + 120, 12.5, INK.cream, 'center', 600);
     text(`DRAIN KEEPS ${fmt(Math.round(r.hold * 0.1))}`, LEFT_X + PANEL_W / 2, 306 + 140, 12.5, INK.cream, 'center', 600);
     text(`SCORE ${fmt(r.score)}`, LEFT_X + PANEL_W / 2, 306 + 172, 15, INK.gold, 'center', 800);

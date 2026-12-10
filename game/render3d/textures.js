@@ -3,6 +3,8 @@
 // the city facade (lit windows), and the two medallion faces. All drawn
 // once at boot from the same palette; deterministic (seeded LCG).
 
+import { TIDE_INK, tideRamp } from '../render/tidepalette.js';
+
 function lcg(seed) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -14,11 +16,18 @@ function canvas(w, h) {
   return [c, c.getContext('2d')];
 }
 
-/** Floor texture: canvas pixels map 1:1 onto table coordinates via k. */
-export function makeFloorTexture() {
+/** Floor texture: canvas pixels map 1:1 onto table coordinates via k.
+ * Variant E passes the live tide percentage and gets Cio's tide
+ * palette painted from the ramp; every other variant passes null
+ * and keeps the v1.0.8 violet-indigo field byte-for-byte. */
+export function makeFloorTexture(tidePct = null) {
   const W = 1024, H = 1670;
   const k = W / 720;
   const [c, g] = canvas(W, H);
+  if (tidePct !== null) {
+    paintTideFloor(g, W, H, k, tidePct);
+    return c;
+  }
   const X = (x) => x * k, Y = (y) => y * k;
   // v1.0.8 TABLE COLOUR (Cio's order: colour in kiencx's class,
   // EMBERTIDE fiction). The v1.0.7 table measured monochrome —
@@ -43,7 +52,7 @@ export function makeFloorTexture() {
   g.fillStyle = ember;
   g.fillRect(0, 0, W, H);
   // Cold side (right): teal water where the tide has not yet run molten.
-  const cold = g.createRadialGradient(X(680), Y(620), 40, X(680), Y(620), X(540));
+  const cold = g.createRadialGradient(X(700), Y(620), 40, X(700), Y(620), X(440));
   cold.addColorStop(0, 'rgba(6,168,200,0.64)');
   cold.addColorStop(0.55, 'rgba(8,120,160,0.28)');
   cold.addColorStop(1, 'rgba(12,110,140,0)');
@@ -263,4 +272,175 @@ export function makeAnchorTexture() {
     g.closePath(); g.fill();
   }
   return c;
+}
+
+/**
+ * Variant E floor: Cio's tide palette painted at a live tide
+ * percentage. The same deck furniture as the v1.0.8 field —
+ * rivets, chart scallops, compass ring, lane print, gauge panel —
+ * recoloured by the ramp so the transformation never empties the
+ * table: at 0% the night blue still carries every printed detail,
+ * at 50% the ember side pulses, at 100% the field is liquid gold
+ * with the teal lane glowing and the ferry over the arch.
+ */
+function paintTideFloor(g, W, H, k, tidePct) {
+  const R = tideRamp(tidePct);
+  const X = (x) => x * k, Y = (y) => y * k;
+  // The field itself: night blue → warming brown-blue → liquid gold.
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, R.floorTop);
+  grad.addColorStop(0.45, R.floorMid);
+  grad.addColorStop(1, R.floorBot);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  // Ember side (left): the molten wash, pulsing hardest at half tide.
+  const ember = g.createRadialGradient(X(20), Y(760), 40, X(20), Y(760), X(380));
+  ember.addColorStop(0, R.emberCore);
+  ember.addColorStop(0.55, R.emberWash);
+  ember.addColorStop(1, 'rgba(255,122,46,0)');
+  g.fillStyle = ember;
+  g.fillRect(0, 0, W, H);
+  // Cold side (right): teal water that never surrenders, even to gold.
+  const cold = g.createRadialGradient(X(700), Y(620), 40, X(700), Y(620), X(440));
+  cold.addColorStop(0, R.tealWash);
+  cold.addColorStop(1, 'rgba(63,224,197,0)');
+  g.fillStyle = cold;
+  g.fillRect(0, 0, W, H);
+  // Rivet-dot deck texture — the guard against an empty-dark slack
+  // table: the iron deck reads at every tide state.
+  for (let row = 0; row < 46; row += 1) {
+    for (let col = 0; col < 20; col += 1) {
+      const dx = col * 54 + (row % 2 ? 27 : 0);
+      const dy = row * 37 + 18;
+      g.fillStyle = dx < W * 0.42 ? R.rivetWarm : R.rivetCool;
+      g.beginPath(); g.arc(dx, dy, 5.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(10,14,20,0.20)';
+      g.beginPath(); g.arc(dx, dy + 2.4, 5.2, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // Chart scallops in the ramp's own hue.
+  g.lineWidth = 3;
+  g.strokeStyle = R.scallop;
+  for (let row = 0; row < 12; row += 1) {
+    for (let col = 0; col < 7; col += 1) {
+      const cx = col * 170 + (row % 2 ? 85 : 0);
+      const cy = row * 150 + 40;
+      g.beginPath();
+      g.arc(cx, cy, 78, Math.PI * 0.08, Math.PI * 0.92);
+      g.stroke();
+    }
+  }
+  // Compass chart ring, gold line strengthening with the tide.
+  g.strokeStyle = R.goldLine;
+  g.lineWidth = 5;
+  g.beginPath(); g.arc(X(330), Y(890), X(118), 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2;
+  g.beginPath(); g.arc(X(330), Y(890), X(100), 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(X(330), Y(890), X(136), 0, Math.PI * 2); g.stroke();
+  // Brown deck tints under the 3D dressing (Cio's #3A2618).
+  g.fillStyle = R.brownDeck;
+  g.fillRect(X(40), Y(424), X(412), Y(96));
+  g.fillRect(X(112), Y(688), X(196), Y(160));
+  g.fillRect(X(560), Y(790), X(92), Y(150));
+  g.fillRect(X(40), Y(1096), X(206), Y(70));
+  g.fillRect(X(474), Y(1096), X(172), Y(70));
+  // Lantern pools, warming as the tide climbs.
+  for (const [px, py, pr] of [[360, 700, 430], [360, 1020, 300], [280, 480, 280]]) {
+    const pool = g.createRadialGradient(X(px), Y(py), 30, X(px), Y(py), X(pr));
+    pool.addColorStop(0, R.poolWarm);
+    pool.addColorStop(1, 'rgba(255,211,107,0)');
+    g.fillStyle = pool;
+    g.fillRect(0, 0, W, H);
+  }
+  // The teal lane (right): Cio's glowing corridor, cream chevrons,
+  // gold edges — the complementary anchor against ember and gold.
+  g.fillStyle = R.tealDeep;
+  g.fillRect(X(452), Y(424), X(104), Y(640));
+  g.fillStyle = R.tealLane;
+  g.fillRect(X(466), Y(424), X(76), Y(640));
+  g.fillStyle = R.goldLine;
+  g.fillRect(X(452), Y(424), X(5), Y(640));
+  g.fillRect(X(551), Y(424), X(5), Y(640));
+  g.fillStyle = 'rgba(245,234,210,0.80)';
+  for (let i = 0; i < 4; i += 1) {
+    const y = 560 + i * 120;
+    g.beginPath();
+    g.moveTo(X(478), Y(y)); g.lineTo(X(504), Y(y - 22)); g.lineTo(X(530), Y(y));
+    g.lineTo(X(530), Y(y + 12)); g.lineTo(X(504), Y(y - 8)); g.lineTo(X(478), Y(y + 12));
+    g.closePath(); g.fill();
+  }
+  // T-I-D-E lane plates in palette enamel: ember, ember-gold, gold, teal.
+  ['rgba(255,122,46,0.36)', 'rgba(255,160,60,0.34)', 'rgba(255,211,107,0.32)', 'rgba(63,224,197,0.36)']
+    .forEach((col, i) => {
+      g.fillStyle = col;
+      g.fillRect(X(44 + i * 104), Y(412), X(96), Y(114));
+    });
+  g.font = `800 ${Math.round(44 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(245,234,210,0.72)';
+  [['T', 87], ['I', 186], ['D', 278], ['E', 372]].forEach(([ch, x]) => g.fillText(ch, X(x), Y(472)));
+  // The gold triangle column down the centre spine (Cio's sheet):
+  // inserts light in sequence as the tide climbs, so a still frame
+  // counts the tide by how many triangles burn.
+  const TRI = 7;
+  for (let i = 0; i < TRI; i += 1) {
+    const gx = X(360), gy = Y(560 + i * 44), r = X(16);
+    const lit = (i + 1) / TRI <= R.insertsLit + 0.001;
+    g.fillStyle = 'rgba(20,14,8,0.55)';
+    g.beginPath();
+    g.moveTo(gx, gy - r); g.lineTo(gx + r * 0.8, gy + r * 0.72); g.lineTo(gx - r * 0.8, gy + r * 0.72);
+    g.closePath(); g.fill();
+    g.fillStyle = lit ? R.insertLit : R.insertDim;
+    g.beginPath();
+    g.moveTo(gx, gy - r * 0.84); g.lineTo(gx + r * 0.66, gy + r * 0.58); g.lineTo(gx - r * 0.66, gy + r * 0.58);
+    g.closePath(); g.fill();
+    if (lit) {
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.beginPath();
+      g.moveTo(gx, gy - r * 0.84); g.lineTo(gx + r * 0.66, gy + r * 0.58); g.lineTo(gx, gy + r * 0.1);
+      g.closePath(); g.fill();
+    }
+  }
+  // Lock saucer ring.
+  g.strokeStyle = R.goldLine;
+  g.lineWidth = 4;
+  g.beginPath(); g.arc(X(178), Y(876), X(27), 0, Math.PI * 2); g.stroke();
+  // Tide gauge panel in deep brown with a gold frame.
+  g.fillStyle = R.brownDeep;
+  g.fillRect(X(26), Y(584), X(46), Y(402));
+  g.strokeStyle = R.goldLine;
+  g.lineWidth = 2;
+  g.strokeRect(X(26), Y(584), X(46), Y(402));
+  g.font = `800 ${Math.round(11 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
+  g.fillStyle = TIDE_INK.gold;
+  g.fillText('TIDE', X(49), Y(602));
+  g.fillStyle = 'rgba(255,211,107,0.32)';
+  for (let i = 0; i < 10; i += 1) {
+    const y = 620 + 340 - (i + 0.5) * 34;
+    g.fillRect(X(35), Y(y - 2), X(28), Y(4));
+  }
+  // Quay planks: teal right, ember-brown left, seams in deep brown.
+  g.fillStyle = R.tealWash;
+  for (let i = 0; i < 4; i += 1) g.fillRect(X(560), Y(880 + i * 34), X(120), Y(24));
+  g.fillStyle = 'rgba(255,122,46,0.30)';
+  for (let i = 0; i < 3; i += 1) g.fillRect(X(52), Y(1060 + i * 30), X(110), Y(20));
+  g.fillStyle = 'rgba(26,16,8,0.40)';
+  for (let i = 0; i < 5; i += 1) g.fillRect(X(56 + i * 40), Y(1100), X(3), Y(62));
+  for (let i = 0; i < 4; i += 1) g.fillRect(X(490 + i * 40), Y(1100), X(3), Y(62));
+  // The ferry silhouette over the arch (Cio's 100% panel): it sails
+  // in as the tide nears full, dark against the liquid gold.
+  if (R.ferryAlpha > 0.02) {
+    g.fillStyle = R.ferryInk;
+    const fx = X(360), fy = Y(398), s = k * 0.8;
+    g.beginPath(); // hull
+    g.moveTo(fx - 92 * s, fy);
+    g.lineTo(fx + 92 * s, fy);
+    g.lineTo(fx + 66 * s, fy + 30 * s);
+    g.lineTo(fx - 66 * s, fy + 30 * s);
+    g.closePath(); g.fill();
+    g.fillRect(fx - 30 * s, fy - 34 * s, 60 * s, 34 * s); // cabin
+    g.fillRect(fx - 6 * s, fy - 58 * s, 12 * s, 24 * s); // stack
+    g.fillStyle = `rgba(255,211,107,${0.9 * R.ferryAlpha})`;
+    g.fillRect(fx - 5 * s, fy - 26 * s, 10 * s, 12 * s); // lit cabin window
+  }
 }

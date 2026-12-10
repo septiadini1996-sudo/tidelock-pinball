@@ -9,7 +9,8 @@ import { gateIsOpen } from '../rules.js';
 import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';
 import { STAGE } from '../render/palette.js';
-import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture } from './gl.js';
+import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture, updateTexture } from './gl.js';
+import { tideRamp } from '../render/tidepalette.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
 import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
 
@@ -67,8 +68,14 @@ export function createScene3D(canvas) {
   G3.identity = m4Identity(new Float32Array(16));
   G3.identity3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
+  // Variant E: the floor is repainted from Cio's tide palette
+  // whenever the live tide crosses a 2% step, so the playfield
+  // colour IS the Ember Tide state (night blue → pulsing ember
+  // → liquid gold). Other variants keep the static v1.0.8 field.
+  const tideHud = STAGE.hud === 'E';
+  let floorTideStep = 0;
   const tex = {
-    floor: makeTexture(gl, makeFloorTexture()),
+    floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null)),
     facade: makeTexture(gl, makeFacadeTexture(7)),
     facade2: makeTexture(gl, makeFacadeTexture(21)),
     compass: makeTexture(gl, makeCompassTexture()),
@@ -91,7 +98,8 @@ export function createScene3D(canvas) {
   function draw(G) {
     const r = G.rules;
     const s = STAGE.hud ? 0 : celebrationStrength(r);
-    const camMain = STAGE.hud === 'D' && G.screen === 'play' ? CAM_HUD_D
+    const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play';
+    const camMain = dCam ? CAM_HUD_D
       : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
     const camCeleb = STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
     const eye = lerp3(camMain.eye, camCeleb.eye, s);
@@ -99,7 +107,18 @@ export function createScene3D(canvas) {
     const fov = lerp(camMain.fov, camCeleb.fov, s) * Math.PI / 180;
     // Celebration light: as the low camera takes over, the fog lifts
     // and warms so the city brightens instead of sinking into haze.
-    const fog = lerp3(FOG, [0.16, 0.11, 0.058], s);
+    // Variant E: fog and world tint ride the tide ramp; the
+    // floor repaints on 2% tide steps. The ramp is computed
+    // from the live rules state every frame — nothing staged.
+    const ramp = tideHud ? tideRamp(r.tide) : null;
+    if (ramp) {
+      const step = Math.round(r.tide / 2) * 2;
+      if (step !== floorTideStep) {
+        floorTideStep = step;
+        updateTexture(gl, tex.floor, makeFloorTexture(step));
+      }
+    }
+    const fog = ramp ? ramp.fog : lerp3(FOG, [0.16, 0.11, 0.058], s);
     // On the landscape stage the scene renders into the centre
     // viewport only; the overlay's side panels own the columns.
     const vpX = STAGE.landscape ? STAGE.tableX : 0;
@@ -133,7 +152,11 @@ export function createScene3D(canvas) {
     // Static world.
     setMVP(G3.identity);
     for (const item of scene.items) {
-      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha });
+      // The floor texture already carries the ramp; tinting it
+      // again would double the flood. Everything else — cabinet,
+      // buildings, devices — takes the world tint.
+      const tint = ramp && item.texture !== tex.floor ? ramp.worldTint : undefined;
+      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint });
       setMVP(G3.identity);
     }
 
@@ -178,7 +201,7 @@ export function createScene3D(canvas) {
       // and cream top read at contact-sheet size — they are the
       // pinball tell Cio found missing.
       pose(scene.dyn.flipper, fx, 0, fz, -f.angle,
-        STAGE.hud === 'D' && G.screen === 'play' ? { unlit: true } : {});
+        dCam ? { unlit: true } : {});
     }
     const [px, pz] = W(672, 1146 + G.devices.plunger.charge * 16);
     pose(scene.dyn.plunger, px, 0, pz, 0);
@@ -194,16 +217,16 @@ export function createScene3D(canvas) {
       if (ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
       const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-      if (ball.gold || (STAGE.hud === 'D' && G.screen === 'play')) {
+      if (ball.gold || dCam) {
         // Variant D: every live ball draws as the lit gold mesh,
         // scaled 1.35x — the cream ball vanished against the lit
         // playfield at judge size (Cio: "bolanya kecil dan hampir
         // tak terlihat"). Physics radius is untouched.
-        const dBall = STAGE.hud === 'D' && G.screen === 'play';
+        const dBall = dCam;
         if (dBall) {
           m4Model(model, wx, h, wz, 0, 0, 0, 1.35);
           setMVP(model);
-          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true });
+          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: tideHud ? [1.55, 1.48, 1.34] : undefined });
           setMVP(G3.identity);
         } else pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
       } else pose(scene.dyn.ball, wx, h, wz, 0);
@@ -258,7 +281,7 @@ export function createScene3D(canvas) {
       m4Identity(scaleM); scaleM[0] = 616; scaleM[10] = (r.tide / 100) * 760;
       m4Multiply(model, model, scaleM);
       setMVP(model); m3Normal(nrm, model);
-      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: 0.20 });
+      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: ramp ? 0.05 + 0.13 * ramp.t : 0.20, tint: ramp ? ramp.worldTint : undefined });
     }
     // Lighthouse beam, sweeping slowly with the rules clock.
     const sweep = -0.45 + Math.sin(r.now * 0.3) * 0.3;
@@ -280,7 +303,7 @@ export function createScene3D(canvas) {
         // Variant D: the light trail Cio asked for — wider discs,
         // roughly double alpha, so the ball's path streaks gold
         // behind it instead of whispering.
-        const dTrail = STAGE.hud === 'D' && G.screen === 'play';
+        const dTrail = dCam;
         m4Model(model, wx, h, wz, 0, 0, 0, dTrail ? 5 + 10 * f : 5 + 11 * f);
         setMVP(model);
         drawMesh(G3, scene.dyn.glow, {
@@ -290,14 +313,14 @@ export function createScene3D(canvas) {
     }
     // Variant D ball halo: a soft gold shell on every live ball so
     // it pops off the playfield at 512 px without growing the mesh.
-    if (STAGE.hud === 'D' && G.screen === 'play') {
+    if (dCam) {
       for (const ball of G.balls) {
         if (ball.mode === 'gone') continue;
         const [wx, wz] = W(ball.x, ball.y);
         const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
         m4Model(model, wx, h, wz, 0, 0, 0, 1.55);
         setMVP(model);
-        drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.16, unlit: true });
+        drawMesh(G3, scene.dyn.ballGold, { model, alpha: tideHud ? 0.24 : 0.16, unlit: true, tint: tideHud ? [1.45, 0.52, 0.16] : undefined });
       }
       setMVP(G3.identity);
     }

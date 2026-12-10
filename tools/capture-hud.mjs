@@ -121,7 +121,7 @@ async function main() {
     const jobs = [];
     const variants = process.argv.slice(2).length ? process.argv.slice(2) : ['A', 'B', 'C'];
     for (const variant of variants) {
-      for (const [label, shot] of variant === 'D' ? momentsD : moments) {
+      for (const [label, shot] of (variant === 'D' || variant === 'E') ? momentsD : moments) {
         jobs.push({ file: `v${variant}-${label}.jpg`, query: `?shot=${shot}&seed=7&hud=${variant}` });
       }
     }
