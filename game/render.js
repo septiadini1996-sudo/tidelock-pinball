@@ -10,7 +10,7 @@
 import { VIEW, SCREEN, INK, FONT, STAGE } from './render/palette.js';
 import { NAMED_SHOTS } from './table.js';
 import { createHud } from './render/hud.js';
-import { litShotNames } from './render/hudvariant.js';
+import { insertLampColors, litShotNames } from './render/hudvariant.js';
 import { createScene3D } from './render3d/render3d.js';
 import { drawLastFerry } from './render/ferryview.js';
 import { FERRY } from './ferry.js';
@@ -38,6 +38,58 @@ export function createRenderer(canvas) {
   }
 
   const hud = createHud({ ctx, text });
+
+  // Floor insert lamps (Task 6): chevron arrows embedded in the
+  // playfield at each shot's projected anchor, tip pointing at
+  // the shot. Unlit inserts are dark amber; lit inserts burn
+  // their LIT SHOTS panel ink with a glow and a cream core, and
+  // a dark outline keeps them readable over ember veins and
+  // liquid gold alike. Pure overlay paint — no colliders.
+  const INSERT_SHOTS = new Set([
+    'T-LANE', 'I-LANE', 'D-LANE', 'E-LANE',
+    'FERRY RAMP', 'GOLD LANE', 'BALL LOCK',
+  ]);
+  function drawInsertArrow(x, y, angle, ink, lit) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    if (lit) {
+      const glow = ctx.createRadialGradient(0, 4, 2, 0, 4, 40);
+      glow.addColorStop(0, ink === '#FF7A2E' ? 'rgba(255,122,46,0.55)' : 'rgba(63,224,197,0.55)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 4, 40, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Flattened chevron, as if set into the floorboards.
+    ctx.beginPath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(16, 8);
+    ctx.lineTo(6, 8);
+    ctx.lineTo(6, 19);
+    ctx.lineTo(-6, 19);
+    ctx.lineTo(-6, 8);
+    ctx.lineTo(-16, 8);
+    ctx.closePath();
+    ctx.fillStyle = lit ? ink : '#6B4A1E';
+    ctx.fill();
+    ctx.strokeStyle = '#1A120C';
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    if (lit) {
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.lineTo(8, 4);
+      ctx.lineTo(0, 1);
+      ctx.lineTo(-8, 4);
+      ctx.closePath();
+      ctx.fillStyle = '#fff3c4';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
   function draw(G) {
     const rect = canvas.getBoundingClientRect();
@@ -72,7 +124,7 @@ export function createRenderer(canvas) {
           const lit = litShotNames(G.rules);
           for (const b of G.__badges) {
             const name = NAMED_SHOTS[b.n - 1];
-            if (!lit.has(name)) continue;
+            if (!lit.has(name) || INSERT_SHOTS.has(name)) continue;
             const violet = b.n % 2 === 0 && STAGE.hud !== 'F' && STAGE.hud !== 'G';
             ctx.beginPath();
             ctx.arc(b.x, b.y, 26, 0, Math.PI * 2);
@@ -117,6 +169,20 @@ export function createRenderer(canvas) {
           if (G.sidePanels) G.sidePanels(ctx, text, G);
         } else {
           hud.drawShotIndex();
+        }
+        // Insert arrows paint last among table marks so they stay
+        // readable on every floor — blue, veined, or liquid gold.
+        if (STAGE.hud && G.__insertAnchors) {
+          const lampColors = insertLampColors(G.rules);
+          for (const b of G.__insertAnchors) {
+            const name = NAMED_SHOTS[b.n - 1];
+            if (!INSERT_SHOTS.has(name)) continue;
+            const ink = lampColors.get(name);
+            const angle = name === 'GOLD LANE' ? 0.5
+              : name === 'BALL LOCK' ? -0.4
+                : name === 'FERRY RAMP' ? -0.25 : 0;
+            drawInsertArrow(b.x, b.y + 26, angle, ink || '#6B4A1E', !!ink);
+          }
         }
         if (!STAGE.hud) {
           hud.drawActionCallout(G.rules);

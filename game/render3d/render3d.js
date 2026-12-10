@@ -562,6 +562,17 @@ export function createScene3D(canvas) {
         if (p) G.__badges.push({ n: b.n, name: NAMED_SHOTS[b.n - 1], ...p });
       }
     }
+    // Insert-lamp anchors (Task 6) project on every camera,
+    // including the low Last Ferry raking shot where the numbered
+    // badges stand down — the floor arrows belong to all floors.
+    G.__insertAnchors = [];
+    if (G.screen === 'play') {
+      for (const b of SHOT_BADGES) {
+        const [wx, wz] = W(b.x, b.y);
+        const p = toScreen(wx, 14, wz);
+        if (p) G.__insertAnchors.push({ n: b.n, name: NAMED_SHOTS[b.n - 1], ...p });
+      }
+    }
     setMVP(G3.identity);
   }
 

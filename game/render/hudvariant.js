@@ -60,6 +60,28 @@ function litShotRows(r) {
   return rows.slice(0, 3);
 }
 
+/** Insert-lamp colours for the floor arrows (Task 6): a lit shot
+ * burns the same ink as its LIT SHOTS panel row (row order from
+ * litShotRows: teal, ember, teal), so floor and panel agree.
+ * Tide Word lanes share their row's ink. Unlit shots are absent
+ * from the map and paint dark amber. State only, never staged. */
+export function insertLampColors(r) {
+  const lit = litShotNames(r);
+  const rows = litShotRows(r);
+  const rowInk = (name) => {
+    const i = rows.findIndex((row) => row.name === name || row.name.startsWith(`${name} `));
+    return i >= 0 ? dotInk(i) : dotInk(0);
+  };
+  const colors = new Map();
+  if (lit.has('GOLD LANE')) colors.set('GOLD LANE', rowInk('GOLD LANE'));
+  if (lit.has('FERRY RAMP')) colors.set('FERRY RAMP', rowInk('FERRY RAMP'));
+  if (lit.has('BALL LOCK')) colors.set('BALL LOCK', rowInk('BALL LOCK'));
+  for (const lane of ['T-LANE', 'I-LANE', 'D-LANE', 'E-LANE']) {
+    if (lit.has(lane)) colors.set(lane, rowInk('TIDE WORD'));
+  }
+  return colors;
+}
+
 /** The active mode, named from state in priority order. */
 function activeMode(r) {
   if (r.banner && r.banner.text === 'FURNACE JACKPOT!') {
