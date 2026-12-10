@@ -127,13 +127,14 @@ async function main() {
       ['4-result', 'result'],
     ];
     for (const variant of variants) {
-      for (const [label, shot] of (variant === 'I' || variant === 'I1' || variant === 'I2') ? momentsI
+      for (const [label, shot] of (variant === 'I' || variant === 'I1' || variant === 'I2' || variant === 'I3') ? momentsI
         : (variant === 'D' || variant === 'E' || variant === 'F' || variant === 'G' || variant === 'H') ? momentsD : moments) {
         jobs.push({ file: `v${variant}-${label}.jpg`, query: `?shot=${shot}&seed=7&hud=${variant}` });
       }
     }
 
-    for (const job of jobs) {
+    const only = process.env.ONLY;
+    for (const job of jobs.filter((j) => !only || j.file.includes(only))) {
       const url = `http://127.0.0.1:${PORT_HTTP}/index.html${job.query}`;
       const hashes = [];
       let png = null;

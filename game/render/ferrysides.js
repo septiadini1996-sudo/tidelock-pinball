@@ -113,15 +113,20 @@ function paintHarbourSide(ctx, x, flip) {
     ctx.lineTo(x + sx + sw + 3, sy);
     ctx.closePath();
     ctx.fill();
-    for (let wy = sy + 26; wy < sy + sh - 18; wy += 34) {
-      for (let wx = sx + 10; wx < sx + sw - 12; wx += 22) {
-        const lit = ((wx * 7 + wy * 13) % 5) !== 0;
-        ctx.fillStyle = lit ? (STAGE.hudI2 ? 'rgba(255,190,90,0.45)' : 'rgba(255,190,90,0.85)') : 'rgba(70,100,120,0.5)';
+    // Variant I.3 taste: calm dark towers — sparse, dim
+    // windows, no grid texture-noise behind the boards.
+    const stepY = STAGE.hudI3 ? 56 : 34;
+    const stepX = STAGE.hudI3 ? 36 : 22;
+    for (let wy = sy + 26; wy < sy + sh - 18; wy += stepY) {
+      for (let wx = sx + 10; wx < sx + sw - 12; wx += stepX) {
+        const lit = STAGE.hudI3 ? ((wx * 7 + wy * 13) % 4) === 0 : ((wx * 7 + wy * 13) % 5) !== 0;
+        ctx.fillStyle = lit ? (STAGE.hudI3 ? 'rgba(255,190,90,0.30)' : STAGE.hudI2 ? 'rgba(255,190,90,0.45)' : 'rgba(255,190,90,0.85)') : 'rgba(70,100,120,0.35)';
         ctx.fillRect(x + wx, wy, 10, 14);
       }
     }
   }
 
+  if (STAGE.hudI3) return; // I.3: no lantern-string/gull noise
   // Lantern string sagging across the column head.
   ctx.strokeStyle = 'rgba(20,12,4,0.9)';
   ctx.lineWidth = 2;
@@ -541,6 +546,9 @@ export function drawLastFerrySides(ctx, text, G) {
 
   // Crew large at the table's edge, reacting to the boarding,
   // feet and name plates clear of banner, footer and edges.
+  // Correction (Cio 01:43): the crew are FINE and stay —
+  // what had to calm down was the grid-window building
+  // behind them (paintHarbourSide above), not the figures.
   if (STAGE.hudI2) {
     crewFigure(ctx, text, 95, 638, 'THE FERRYMAN', '#1d4258', 1.35, cheer);
     crewFigure(ctx, text, 1185, 638, 'THE LAMPLIGHTER', '#175263', 1.35, cheer);
