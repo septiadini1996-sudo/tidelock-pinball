@@ -137,6 +137,12 @@ export function createScene3D(canvas) {
       const sn = sensors[id];
       const [x, z] = W(sn.x, sn.y);
       pose(r.letters[ch] ? scene.dyn.laneLit : scene.dyn.laneDim, x, 1.5, z, 0, { unlit: !!r.letters[ch] });
+      if (r.letters[ch]) {
+        m4Model(model, x, 2.5, z, 0, 0, 0, 13);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: 0.9 });
+        setMVP(G3.identity);
+      }
     }
 
     // Moving hardware.
@@ -304,6 +310,17 @@ export function createScene3D(canvas) {
       m4Model(model, l.x, l.y, l.z, 0, 0, 0, 22);
       setMVP(model);
       drawMesh(G3, scene.dyn.glow, { model, alpha: 0.40 + 0.22 * s, unlit: true });
+      m4Model(model, l.x, l.y, l.z, 0, 0, 0, 19);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: 0.95 });
+      setMVP(G3.identity);
+    }
+    // Bumper-cap cores: the buoy caps burn hot at their crowns.
+    for (const b of scene.bumpers) {
+      m4Model(model, b.x, 36, b.z, 0, 0, 0, 11);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: 0.85 });
+      setMVP(G3.identity);
     }
     // Lighthouse halo: the lamp that was a flat gold cylinder now
     // burns with a soft gold shell, swelling in the celebration.

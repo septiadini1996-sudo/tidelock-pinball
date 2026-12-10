@@ -317,7 +317,7 @@ export function createLanes(S) {
     S.ctx.arc(GATE.pivot.x, GATE.pivot.y, 5, 0, Math.PI * 2);
     S.ctx.fillStyle = open ? INK.cyan : INK.base;
     S.ctx.fill();
-    S.text(open ? 'GATE OPEN' : 'FERRY GATE', GATE.pivot.x + 70, GATE.pivot.y - 16, 11,
+    S.text(open ? 'GATE OPEN' : 'FURNACE GATE', GATE.pivot.x + 70, GATE.pivot.y - 16, 11,
       open ? INK.cyan : INK.muted, 'center', 700);
   }
 

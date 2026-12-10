@@ -6,10 +6,10 @@
 import { INK, fmt } from './render.js';
 import { FONT, STAGE } from './render/palette.js';
 import { NAMED_SHOTS } from './table.js';
-import { POINTS, tideMult, tideTier } from './rules.js';
+import { POINTS, ballSaveFor, tideMult, tideTier } from './rules.js';
 import { UPGRADES, manifestProgress, marksBalance, nightTarget } from './meta.js';
 
-export const STAKE = 'RAISE THE TIDE BEFORE THE LAST FERRY SAILS — FILL THE TIDE GAUGE AND THE FERRY GATE SWINGS OPEN: THE GOLD LANE PAYS THE HARBOUR JACKPOT.';
+export const STAKE = 'FILL THE EMBER TIDE BEFORE THE LAST FERRY SAILS — WHEN THE TIDE RUNS MOLTEN, THE FURNACE GATE SWINGS OPEN AND THE JACKPOT IS POURED IN GOLD.';
 
 function wrap(str, maxChars) {
   const words = str.split(' ');
@@ -26,7 +26,7 @@ function wrap(str, maxChars) {
 }
 
 function panelBox(ctx, x, y, w, h) {
-  ctx.fillStyle = 'rgba(16,11,6,0.94)';
+  ctx.fillStyle = 'rgba(36,21,5,0.94)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 2;
@@ -38,7 +38,7 @@ function panelBox(ctx, x, y, w, h) {
  * working table fills the rest of the frame: lanes, buoys, island, lock
  * and flippers all stay visible, with a ball in play and the tide part
  * full. What the v1.3 cover carried and this band no longer does:
- * - the three mechanic cards (TIDE GAUGE / FERRY GATE / GOLD LANE) — the
+ * - the three mechanic cards (TIDE GAUGE / FURNACE GATE / GOLD LANE) — the
  *   mechanics themselves are visible working on the table behind the band
  *   and named in the end ledger's TABLE MANIFEST;
  * - the risk-loop line (points wait in the HOLD at risk; the ferry ramp
@@ -55,8 +55,8 @@ export function coverOverlay(eng) {
     ctx.fillStyle = 'rgba(20,14,8,0.30)';
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 46, 104, 628, 222);
-    text('TIDELOCK', 360, 158, 56, INK.gold, 'center', 800);
-    text('H A R B O U R · N I G H T · P I N B A L L', 360, 200, 13, INK.muted, 'center', 700);
+    text('EMBERTIDE', 360, 158, 56, INK.gold, 'center', 800);
+    text('T H E · T I D E · R U N S · M O L T E N', 360, 200, 13, INK.muted, 'center', 700);
     const lines = wrap(STAKE, 48);
     lines.forEach((ln, i) => text(ln, 360, 232 + i * 23, 15.5, INK.cream, 'center', 700));
     text('TAP OR PRESS SPACE TO START', 360, 306, 16, INK.cyan, 'center', 800);
@@ -71,26 +71,254 @@ export function coverOverlay(eng) {
  * from the live rules/meta state at paint time — the same state the
  * HUD prints — never staged literals. */
 
-function sideBox(ctx, x, y, w, h, title) {
-  ctx.fillStyle = 'rgba(16,11,6,0.94)';
+/** ---- Scene boards (v1.0.6 EMBERTIDE) ----
+ * The side columns are no longer data panels on darkness: they are
+ * the ember quay itself — lantern-lit boards, brass plaques, posted
+ * paper slips and painted vignettes (lighthouse, ferry, ingot stack,
+ * quay figures) with the data woven in as physical signage. Every
+ * board is warm-lit walnut with a brass title plaque, plank seams,
+ * a top light wash and corner bolts, so no region of the frame is
+ * left empty, flat or cold. */
+
+function pennantString(ctx, x0, y0, x1, sag, scale = 1) {
+  const cols = ['#ffb340', '#f5ead2', '#ffb340', '#c0453e', '#1d6a72', '#ffb340', '#f5ead2'];
+  ctx.strokeStyle = 'rgba(24,14,6,0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo((x0 + x1) / 2, y0 + sag * 2, x1, y0);
+  ctx.stroke();
+  const n = Math.max(3, Math.floor((x1 - x0) / (34 * scale)));
+  for (let i = 0; i < n; i += 1) {
+    const t = (i + 0.5) / n;
+    const px = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
+    const py = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + sag * 2) + t * t * y0;
+    const w = 9 * scale, h = 15 * scale;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.beginPath();
+    ctx.moveTo(px - w, py);
+    ctx.lineTo(px + w, py);
+    ctx.lineTo(px, py + h);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** The lit harbour street behind the boards: ember-dusk gradient,
+ * pennant strings overhead, a deep-teal water strip along the quay
+ * foot with molten reflections — teal shadow against amber light. */
+function paintScene(ctx) {
+  const cols = [[0, STAGE.tableX], [STAGE.tableX + STAGE.tableW, 1280 - STAGE.tableX - STAGE.tableW]];
+  for (const [x0, w] of cols) {
+    const g = ctx.createLinearGradient(0, 82, 0, 670);
+    g.addColorStop(0, '#5a3a16');
+    g.addColorStop(0.55, '#3c2510');
+    g.addColorStop(1, '#241505');
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, 82, w, 588);
+    // Teal water at the quay foot, carrying amber reflections.
+    ctx.fillStyle = '#0e3038';
+    ctx.fillRect(x0, 640, w, 30);
+    ctx.fillStyle = 'rgba(255,180,80,0.55)';
+    for (let rx = x0 + 14; rx < x0 + w - 20; rx += 46) ctx.fillRect(rx, 652, 22, 3);
+  }
+}
+
+/** Festoon strings drawn OVER the finished boards (they hang in
+ * front of the signage): one long string across the viewport top
+ * over the city and the arch, clear of the lanes and the labels. */
+function paintPennants(ctx) {
+  pennantString(ctx, STAGE.tableX - 6, 86, STAGE.tableX + STAGE.tableW + 6, 10, 1.2);
+}
+
+function sideBox(ctx, x, y, w, h, title, opts = {}) {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#4a2c12');
+  g.addColorStop(0.5, '#3a2210');
+  g.addColorStop(1, '#2a180a');
+  ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(16,9,3,0.35)';
+  for (let py = y + 36; py < y + h - 6; py += 27) ctx.fillRect(x + 3, py, w - 6, 1.5);
+  const glow = ctx.createLinearGradient(0, y, 0, y + 48);
+  glow.addColorStop(0, 'rgba(255,190,90,0.20)');
+  glow.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x, y, w, 48);
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#d9ab5e';
+  for (const [bx, by] of [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]]) {
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (opts.hang) {
+    ctx.strokeStyle = 'rgba(217,171,94,0.85)';
+    ctx.lineWidth = 2;
+    for (const hx of [x + 28, x + w - 28]) {
+      ctx.beginPath();
+      ctx.moveTo(hx, y - 9);
+      ctx.lineTo(hx, y + 1);
+      ctx.stroke();
+    }
+    // A mini festoon strung between the sign's own chains.
+    pennantString(ctx, x + 28, y - 8, x + w - 28, 3.5, 0.5);
+  }
   if (title) {
-    ctx.fillStyle = INK.gold;
+    const tg = ctx.createLinearGradient(0, y, 0, y + 26);
+    tg.addColorStop(0, '#eec25e');
+    tg.addColorStop(1, '#b98a2e');
+    ctx.fillStyle = tg;
     ctx.fillRect(x, y, w, 26);
+    ctx.fillStyle = 'rgba(60,36,8,0.55)';
+    ctx.fillRect(x, y + 24, w, 2);
   }
 }
 
 function sideTitle(text, x, y, str) {
-  text(str, x + 10, y + 13, 12.5, INK.panel, 'left', 800);
+  text(str, x + 10, y + 13, 12.5, '#2a180a', 'left', 800);
 }
 
-function paintColumns(ctx) {
-  ctx.fillStyle = INK.panel;
-  ctx.fillRect(0, 82, STAGE.tableX, 588);
-  ctx.fillRect(STAGE.tableX + STAGE.tableW, 82, 1280 - STAGE.tableX - STAGE.tableW, 588);
+/** Painted vignettes: bold silhouettes that survive 512px. */
+function vigLighthouse(ctx, x, baseY, s) {
+  ctx.fillStyle = 'rgba(12,10,8,0.78)';
+  ctx.beginPath();
+  ctx.moveTo(x - 13 * s, baseY);
+  ctx.lineTo(x - 8 * s, baseY - 52 * s);
+  ctx.lineTo(x + 8 * s, baseY - 52 * s);
+  ctx.lineTo(x + 13 * s, baseY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(x - 11 * s, baseY - 60 * s, 22 * s, 8 * s);
+  const lamp = ctx.createRadialGradient(x, baseY - 66 * s, 1, x, baseY - 66 * s, 20 * s);
+  lamp.addColorStop(0, 'rgba(255,230,160,0.95)');
+  lamp.addColorStop(0.35, 'rgba(255,190,80,0.55)');
+  lamp.addColorStop(1, 'rgba(255,190,80,0)');
+  ctx.fillStyle = lamp;
+  ctx.fillRect(x - 22 * s, baseY - 88 * s, 44 * s, 44 * s);
+  ctx.fillStyle = 'rgba(255,214,110,0.20)';
+  ctx.beginPath();
+  ctx.moveTo(x + 8 * s, baseY - 66 * s);
+  ctx.lineTo(x + 64 * s, baseY - 54 * s);
+  ctx.lineTo(x + 64 * s, baseY - 40 * s);
+  ctx.lineTo(x + 8 * s, baseY - 58 * s);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function vigFerry(ctx, x, baseY, s) {
+  ctx.fillStyle = 'rgba(12,10,8,0.78)';
+  ctx.beginPath();
+  ctx.moveTo(x - 44 * s, baseY - 10 * s);
+  ctx.lineTo(x + 44 * s, baseY - 10 * s);
+  ctx.lineTo(x + 34 * s, baseY);
+  ctx.lineTo(x - 34 * s, baseY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(x - 24 * s, baseY - 22 * s, 34 * s, 12 * s);
+  ctx.fillRect(x + 16 * s, baseY - 30 * s, 7 * s, 20 * s);
+  ctx.fillStyle = 'rgba(255,190,80,0.85)';
+  for (let i = 0; i < 4; i += 1) ctx.fillRect((x - 19 + i * 9) * s + x * (1 - s) * 0, baseY - 19 * s, 4.5 * s, 5 * s);
+}
+
+function vigIngots(ctx, x, y) {
+  const one = (ix, iy, w) => {
+    const g = ctx.createLinearGradient(0, iy - 9, 0, iy + 5);
+    g.addColorStop(0, '#ffd257');
+    g.addColorStop(1, '#b98a2e');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(ix - w / 2 + 5, iy - 9);
+    ctx.lineTo(ix + w / 2 - 5, iy - 9);
+    ctx.lineTo(ix + w / 2, iy + 5);
+    ctx.lineTo(ix - w / 2, iy + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(60,36,8,0.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+  one(x, y, 56);
+  one(x - 16, y + 15, 56);
+  one(x + 16, y + 15, 56);
+}
+
+function vigFigure(ctx, x, baseY, s, lamp) {
+  ctx.fillStyle = 'rgba(12,10,8,0.65)';
+  ctx.beginPath();
+  ctx.arc(x, baseY - 34 * s, 9.5 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 8 * s, baseY);
+  ctx.lineTo(x - 6 * s, baseY - 26 * s);
+  ctx.lineTo(x + 6 * s, baseY - 26 * s);
+  ctx.lineTo(x + 8 * s, baseY);
+  ctx.closePath();
+  ctx.fill();
+  if (lamp) {
+    ctx.strokeStyle = 'rgba(12,10,8,0.65)';
+    ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + 7 * s, baseY - 24 * s);
+    ctx.lineTo(x + 15 * s, baseY - 30 * s);
+    ctx.stroke();
+    const g = ctx.createRadialGradient(x + 16 * s, baseY - 31 * s, 1, x + 16 * s, baseY - 31 * s, 15 * s);
+    g.addColorStop(0, 'rgba(255,230,160,0.95)');
+    g.addColorStop(1, 'rgba(255,190,80,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, baseY - 48 * s, 34 * s, 34 * s);
+  }
+}
+
+function vigSkyline(ctx, x, baseY, w) {
+  ctx.fillStyle = 'rgba(12,10,8,0.5)';
+  ctx.fillRect(x, baseY - 16, 44, 16);
+  ctx.fillRect(x + 52, baseY - 24, 34, 24);
+  ctx.fillRect(x + 94, baseY - 12, 52, 12);
+  ctx.fillRect(x + 152, baseY - 28, 8, 28);
+  ctx.fillRect(x + 138, baseY - 28, 36, 5);
+  ctx.fillRect(x + w - 58, baseY - 18, 46, 18);
+  ctx.fillStyle = 'rgba(255,200,100,0.8)';
+  for (let i = 0; i < 6; i += 1) ctx.fillRect(x + 8 + i * 38, baseY - 11, 4, 5);
+}
+
+function vigBells(ctx, x, y) {
+  ctx.strokeStyle = 'rgba(217,171,94,0.9)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 34, y);
+  ctx.lineTo(x + 34, y);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(230,180,80,0.9)';
+  for (const dx of [-22, 0, 22]) {
+    ctx.beginPath();
+    ctx.moveTo(dx + x - 6, y + 13);
+    ctx.quadraticCurveTo(dx + x - 6, y + 3, dx + x, y + 2);
+    ctx.quadraticCurveTo(dx + x + 6, y + 3, dx + x + 6, y + 13);
+    ctx.lineTo(dx + x + 7.5, y + 15);
+    ctx.lineTo(dx + x - 7.5, y + 15);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function vigGear(ctx, cx, cy, r) {
+  ctx.strokeStyle = 'rgba(230,180,80,0.35)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(230,180,80,0.35)';
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4));
+    ctx.rotate(a);
+    ctx.fillRect(-4, -5, 9, 10);
+    ctx.restore();
+  }
 }
 
 /** The harbour board (v1.0.4): the score as a big dot-matrix-style
@@ -128,10 +356,10 @@ function litShots(r) {
 
 /** The numbered shot index with a lamp column: a gold lamp burns at
  * the right edge of every row whose shot is lit (see litShots). */
-function shotIndexList(ctx, text, r, x, y) {
+function shotIndexList(ctx, text, r, x, y, start = 48, step = 21) {
   const lit = litShots(r);
   NAMED_SHOTS.forEach((n, i) => {
-    const yy = y + 48 + i * 21;
+    const yy = y + start + i * step;
     const on = lit.has(n);
     text(`${i + 1}  ${n}`, x + 10, yy, 11.5, on ? INK.gold : INK.cream, 'left', on ? 700 : 600);
     if (on) {
@@ -147,56 +375,248 @@ function shotIndexList(ctx, text, r, x, y) {
   });
 }
 
+/** The worked arithmetic line under the LED plate — the same
+ * arithmetic the engine pays by, from live state (cf. formulaLine,
+ * which the table's own chip prints). */
+function boardArith(r) {
+  const mult = tideMult(r);
+  if (r.gateTimer > 0) return `GOLD LANE ${fmt(POINTS.jackpot)} × FULL x${mult} = ${fmt(POINTS.jackpot * mult)} INTO THE HOLD`;
+  if (r.hold > 0) return `RAMP BANKS ${fmt(r.hold)} · DRAIN KEEPS ${fmt(Math.round(r.hold * 0.1))}`;
+  return `SHOTS PAY BASE × TIDE TIER — NOW ${tideTier(r).label} x${mult}`;
+}
+
+/** The live tide decay line: the tide genuinely ebbs 1 point per
+ * 3 s (rules updateRules), and the open gate genuinely counts down
+ * its 20 s window — both rendered from the state that drives them. */
+function decayLine(r) {
+  if (r.gateTimer > 0) return `FURNACE GATE CLOSES IN ${r.gateTimer.toFixed(1)} S`;
+  if (r.tide >= 100) return 'TIDE HOLDS FULL — THE GATE STANDS OPEN';
+  if (r.tide >= 40) return `TIDE EBBS TO SLACK x1 IN ${((r.tide - 40) * 3).toFixed(1)} S`;
+  return `TIDE EBBS TO EMPTY IN ${(r.tide * 3).toFixed(1)} S`;
+}
+
+/** The ranked top-3 shot board: the three richest payable shots
+ * right now (base value × live tide tier), lamps earned from the
+ * same lit state the shot index reads. */
+function topShots(r) {
+  const mult = tideMult(r);
+  const cand = [
+    { name: 'GOLD LANE', base: r.gateTimer > 0 ? POINTS.jackpot : POINTS.goldLane, lit: r.gateTimer > 0 },
+    { name: 'SKILL SHOT', base: POINTS.skillShot, lit: false },
+    { name: 'TIDE WORD', base: POINTS.tideWord, lit: r.letters.T && r.letters.I && r.letters.D && !r.letters.E },
+    { name: 'FERRY RAMP', base: POINTS.ramp, lit: r.hold > 0 },
+    { name: 'BALL LOCK', base: POINTS.lock, lit: r.lockCount === 1 },
+  ];
+  return cand.map((c) => ({ ...c, value: c.base * mult })).sort((a, b) => b.value - a.value).slice(0, 3);
+}
+
+function topShotsBoard(ctx, text, r, x, y) {
+  sideBox(ctx, x, y, 310, 94, true, { hang: true });
+  sideTitle(text, x, y, 'TOP SHOTS — LIVE VALUES');
+  topShots(r).forEach((s, i) => {
+    const yy = y + 42 + i * 18;
+    text(`${i + 1}  ${s.name}`, x + 10, yy, 11.5, s.lit ? INK.gold : INK.cream, 'left', s.lit ? 800 : 600);
+    text(fmt(s.value), x + 300, yy, 11.5, s.lit ? INK.gold : INK.cream, 'right', 700);
+    if (s.lit) {
+      ctx.beginPath();
+      ctx.arc(x + 216, yy, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = INK.gold;
+      ctx.fill();
+    }
+  });
+}
+
+/** The ledger readiness line: marks balance and the next upgrade's
+ * distance, from the same meta state the end-ledger shop reads. */
+function ledgerLine(m) {
+  const prog = manifestProgress(m.career);
+  const balance = prog.marksGot - m.marksSpent;
+  const next = UPGRADES.find((u) => !m.upgrades[u.id]);
+  if (!next) return `LEDGER ${balance} MK — EVERY UPGRADE OWNED`;
+  return balance >= next.cost
+    ? `LEDGER ${balance} MK — READY: ${next.name}`
+    : `LEDGER ${balance} MK — ${next.name} IN ${next.cost - balance} MK`;
+}
+
+/** BALL / NIGHT / TIER trio: three brass mini-plaques. */
+function trioChips(ctx, text, r, m, x, y) {
+  const items = [
+    `BALL ${Math.min(r.ballNumber, 3)} OF 3`,
+    `NIGHT ${m.night} OF 5`,
+    `TIER x${tideMult(r)}`,
+  ];
+  items.forEach((ln, i) => {
+    const cx = x + i * 99;
+    const tg = ctx.createLinearGradient(0, y, 0, y + 17);
+    tg.addColorStop(0, '#eec25e');
+    tg.addColorStop(1, '#b98a2e');
+    ctx.fillStyle = tg;
+    ctx.fillRect(cx, y, 94, 17);
+    text(ln, cx + 47, y + 8.5, 9.5, '#2a180a', 'center', 800);
+  });
+}
+
+/** The status chip row — every chip's state read from the live
+ * engine (ball-save countdown, kickback device, lock count, tilt
+ * flag, unbanked hold). There is NO combo system in this engine,
+ * so no combo chip is painted; see the build report. */
+function statusChips(ctx, text, G, x, y, w) {
+  const r = G.rules;
+  const saveLeft = ballSaveFor(r) - (r.now - r.serveAt);
+  const chips = [
+    { label: saveLeft > 0 && !r.saveUsed ? `SAVE ${saveLeft.toFixed(1)}s` : 'SAVE', lit: saveLeft > 0 && !r.saveUsed },
+    { label: 'KICKBACK', lit: !!G.devices.kickbackArmed },
+    { label: r.lockCount === 1 ? 'LOCK 1' : 'LOCK', lit: r.lockCount === 1 },
+    { label: 'TILT', lit: r.tilted, danger: true },
+    { label: r.hold > 0 ? `HELD ${fmt(r.hold)}` : 'HELD 0', lit: r.hold > 0 },
+  ];
+  const cw = (w - 4 * 5) / 5;
+  chips.forEach((c, i) => {
+    const cx = x + i * (cw + 5);
+    if (c.lit) {
+      const tg = ctx.createLinearGradient(0, y, 0, y + 22);
+      tg.addColorStop(0, c.danger ? '#d95f55' : '#ffd257');
+      tg.addColorStop(1, c.danger ? '#a03428' : '#d9a531');
+      ctx.fillStyle = tg;
+    } else {
+      ctx.fillStyle = 'rgba(18,10,4,0.65)';
+    }
+    ctx.beginPath();
+    ctx.roundRect(cx, y, cw, 22, 6);
+    ctx.fill();
+    ctx.strokeStyle = c.lit ? 'rgba(60,36,8,0.7)' : 'rgba(255,210,87,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    text(c.label, cx + cw / 2, y + 11, 8.5, c.lit ? '#2a180a' : INK.muted, 'center', 800);
+  });
+}
+
 function tidePanel(ctx, text, r, x, y) {
   const tier = tideTier(r);
   sideBox(ctx, x, y, 310, 118, true);
-  sideTitle(text, x, y, 'TIDE GAUGE');
+  sideTitle(text, x, y, 'EMBER TIDE');
   text(`${Math.round(r.tide)}% — ${tier.label}`, x + 10, y + 48, 19, tier.color, 'left', 800);
   text(`TIER x${tideMult(r)}`, x + 300, y + 48, 13, INK.cream, 'right', 700);
-  ctx.fillStyle = 'rgba(255,210,87,0.22)';
+  ctx.fillStyle = 'rgba(30,16,6,0.65)';
   ctx.fillRect(x + 10, y + 64, 290, 13);
-  ctx.fillStyle = tier.color;
-  ctx.fillRect(x + 10, y + 64, 290 * Math.min(Math.max(r.tide, 0), 100) / 100, 13);
-  text(r.tide >= 100 ? 'FERRY GATE OPEN — GOLD LANE LIT' : 'FULL TIDE OPENS THE FERRY GATE', x + 10, y + 97, 11, INK.muted, 'left', 600);
+  const fill = 290 * Math.min(Math.max(r.tide, 0), 100) / 100;
+  const mg = ctx.createLinearGradient(x + 10, 0, x + 300, 0);
+  mg.addColorStop(0, '#ff7a26');
+  mg.addColorStop(1, '#ffd257');
+  ctx.fillStyle = mg;
+  ctx.fillRect(x + 10, y + 64, fill, 13);
+  if (fill > 6) {
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillRect(x + 10 + fill - 3, y + 64, 3, 13);
+  }
+  text(r.tide >= 100 ? 'FURNACE GATE OPEN — GOLD LANE LIT' : 'FULL TIDE OPENS THE FURNACE GATE', x + 10, y + 90, 11, INK.muted, 'left', 600);
+  text(decayLine(r), x + 10, y + 106, 10.5, '#ffb340', 'left', 700);
+}
+
+/** The painted sail banner (cover frame): the title as a physical
+ * canvas sail strung over the harbour, lettering painted on cloth —
+ * not UI text. It hangs over the city and the arch; the lanes, the
+ * balls and the flippers stay in open view below it. */
+function sailPath(ctx, x, y, w, h) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + w / 2, y + 9, x + w, y);
+  ctx.lineTo(x + w, y + h - 8);
+  ctx.quadraticCurveTo(x + w / 2, y + h + 5, x, y + h - 8);
+  ctx.closePath();
+}
+
+function sailBanner(ctx, text) {
+  const bx = STAGE.tableX + 10, bw = 270, by = 96, bh = 48;
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  sailPath(ctx, bx + 5, by + 7, bw, bh);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(30,20,10,0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(bx + 8, by + 5);
+  ctx.lineTo(bx - 24, by - 12);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(bx + bw - 8, by + 5);
+  ctx.lineTo(bx + bw + 24, by - 12);
+  ctx.stroke();
+  const g = ctx.createLinearGradient(0, by, 0, by + bh);
+  g.addColorStop(0, '#f8eed6');
+  g.addColorStop(1, '#e6d0a0');
+  sailPath(ctx, bx, by, bw, bh);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = '#8a5a20';
+  ctx.lineWidth = 2;
+  sailPath(ctx, bx, by, bw, bh);
+  ctx.stroke();
+  text('EMBERTIDE', bx + bw / 2, by + 20, 26, '#7a2d16', 'center', 800);
+  text('— THE TIDE RUNS MOLTEN —', bx + bw / 2, by + 37, 9, '#8a5a20', 'center', 700);
 }
 
 /** Frame 1 & 2's play grammar: stake + tide + the hold economy on
- * the left, the numbered shot index + campaign tally on the right. */
-export function playSidePanels() {
+ * the left, the numbered shot index + campaign tally on the right —
+ * all of it signage on the ember quay (v1.0.6). */
+export function playSidePanels(opts = {}) {
   return (ctx, text, G) => {
     const r = G.rules;
     const m = r.meta;
     const prog = manifestProgress(m.career);
-    paintColumns(ctx);
-    // Left: the stake, the tide, the money at risk.
-    sideBox(ctx, 10, 94, 310, 146, true);
+    paintScene(ctx);
+    // Left: the stake, the tide, the money at risk, the orders.
+    sideBox(ctx, 10, 94, 310, 128, true);
     sideTitle(text, 10, 94, 'THE STAKE');
-    wrap(STAKE, 43).forEach((ln, i) => text(ln, 20, 94 + 50 + i * 20, 12.5, INK.cream, 'left', 600));
-    tidePanel(ctx, text, r, 10, 252);
-    sideBox(ctx, 10, 382, 310, 128, true);
-    sideTitle(text, 10, 382, 'IN THE HOLD');
-    ledPlate(ctx, text, 20, 382 + 34, 290, 32, 'SCORE', fmt(r.score), 20);
-    text(r.score >= r.best ? `YOU HOLD THE HARBOUR BEST — ${fmt(r.best)}` : `TO BEAT CAPT. AURELIA VOSS · ${fmt(r.best)}`, 20, 382 + 80, 10.5, INK.muted, 'left', 600);
-    text(`HOLD ${fmt(r.hold)}`, 20, 382 + 99, 16, r.hold > 0 ? INK.amber : INK.muted, 'left', 800);
-    text('FERRY RAMP BANKS IT · A DRAIN KEEPS 10%', 20, 382 + 117, 10, INK.muted, 'left', 600);
-    sideBox(ctx, 10, 522, 310, 136, true);
-    sideTitle(text, 10, 522, 'HARBOUR ORDERS — BALLS 2 & 3');
-    text('1 · LOAD CARGO — NEXT BANK x1.5', 20, 522 + 48, 11.5, INK.cream, 'left', 600);
-    text('2 · LIGHT THE LAMP — SAVE 14s', 20, 522 + 74, 11.5, INK.cream, 'left', 600);
-    text('3 · RIDE THE STORM — LOCK CARRIES', 20, 522 + 100, 11.5, INK.cream, 'left', 600);
-    text('TIDE EBBS 1 PER 3s · FULL TIDE HOLDS THE GATE 20s', 20, 522 + 122, 10, INK.muted, 'left', 600);
-    // Right: the index the badges key to, and the campaign tally.
-    sideBox(ctx, 960, 94, 310, 338, true);
+    wrap(STAKE, 43).forEach((ln, i) => text(ln, 20, 94 + 44 + i * 18, 12, INK.cream, 'left', 600));
+    vigLighthouse(ctx, 268, 218, 0.55);
+    vigFerry(ctx, 96, 218, 0.75);
+    tidePanel(ctx, text, r, 10, 234);
+    // The great posted board: LED score, chase line, worked
+    // arithmetic, the hold, and the BALL/NIGHT/TIER trio.
+    sideBox(ctx, 10, 364, 310, 142, true);
+    sideTitle(text, 10, 364, 'IN THE HOLD');
+    text(r.score >= r.best ? `YOU HOLD THE HARBOUR BEST — ${fmt(r.best)}` : `TO BEAT CAPT. AURELIA VOSS · ${fmt(r.best)}`, 20, 364 + 40, 10.5, '#ffb340', 'left', 700);
+    ledPlate(ctx, text, 20, 364 + 48, 290, 34, 'SCORE', fmt(r.score), 21);
+    text(boardArith(r), 20, 364 + 94, 10, INK.muted, 'left', 600);
+    text(`HOLD ${fmt(r.hold)}`, 20, 364 + 110, 14, r.hold > 0 ? INK.amber : INK.muted, 'left', 800);
+    vigIngots(ctx, 268, 364 + 100);
+    trioChips(ctx, text, r, m, 15, 364 + 124);
+    sideBox(ctx, 10, 512, 310, 146, true, { hang: true });
+    sideTitle(text, 10, 512, 'FURNACE ORDERS — BALLS 2 & 3');
+    const slips = [
+      '1 · LOAD THE BELLS — NEXT BANK x1.5',
+      '2 · STOKE THE FURNACE — SAVE 14s',
+      '3 · RIDE THE EMBERS — LOCK CARRIES',
+    ];
+    slips.forEach((ln, i) => {
+      const sy = 512 + 44 + i * 26;
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(17, sy - 8, 296, 23);
+      const pg = ctx.createLinearGradient(0, sy - 10, 0, sy + 13);
+      pg.addColorStop(0, '#f3e7c8');
+      pg.addColorStop(1, '#e6d0a0');
+      ctx.fillStyle = pg;
+      ctx.fillRect(15, sy - 10, 296, 23);
+      text(ln, 22, sy + 1, 11.5, '#33240f', 'left', 700);
+    });
+    text('TIDE EBBS 1 PER 3s · FULL TIDE HOLDS THE GATE 20s', 20, 512 + 128, 10, INK.muted, 'left', 600);
+    // Right: the index, the ranked shots, the campaign + ledger,
+    // and the status chips.
+    sideBox(ctx, 960, 94, 310, 278, true, { hang: true });
     sideTitle(text, 960, 94, 'SHOT INDEX — 14 NAMED SHOTS');
-    shotIndexList(ctx, text, r, 960, 94);
-    sideBox(ctx, 960, 444, 310, 104, true);
-    sideTitle(text, 960, 444, 'THE CAMPAIGN');
-    text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 970, 444 + 48, 11.5, INK.cream, 'left', 700);
-    text(`CARGO ${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS`, 970, 444 + 74, 11.5, INK.cream, 'left', 600);
-    sideBox(ctx, 960, 560, 310, 98, true);
-    sideTitle(text, 960, 560, 'ON THE QUAY');
-    text(`FERRY PASSENGERS TONIGHT ${m.passengersTonight}`, 970, 560 + 46, 11.5, INK.cream, 'left', 700);
-    text(`ALL NIGHTS ${fmt(m.passengersTotal)} · THE FERRYMAN KEEPS THE GATE`, 970, 560 + 72, 10.5, INK.muted, 'left', 600);
+    shotIndexList(ctx, text, r, 960, 94, 44, 17.5);
+    vigBells(ctx, 1180, 94 + 252);
+    topShotsBoard(ctx, text, r, 960, 384);
+    sideBox(ctx, 960, 490, 310, 104, true);
+    sideTitle(text, 960, 490, 'THE FIVE NIGHTS · THE LEDGER');
+    text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 970, 490 + 42, 11, INK.cream, 'left', 700);
+    text(`CARGO ${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS`, 970, 490 + 59, 11, INK.cream, 'left', 600);
+    text(`PASSENGERS ${m.passengersTonight} TONIGHT · ${fmt(m.passengersTotal)} ALL NIGHTS`, 970, 490 + 76, 11, INK.cream, 'left', 600);
+    text(ledgerLine(m), 970, 490 + 93, 11, '#ffb340', 'left', 700);
+    sideBox(ctx, 960, 606, 310, 52, false);
+    statusChips(ctx, text, G, 970, 606 + 15, 290);
+    paintPennants(ctx);
+    if (opts.cover) sailBanner(ctx, text);
   };
 }
 
@@ -207,27 +627,32 @@ export function jackpotSidePanels() {
   return (ctx, text, G) => {
     const r = G.rules;
     const m = r.meta;
-    paintColumns(ctx);
+    paintScene(ctx);
     tidePanel(ctx, text, r, 10, 94);
     sideBox(ctx, 10, 224, 310, 118, true);
     sideTitle(text, 10, 224, 'STORM MULTIBALL');
     text('2 BALLS LIVE — x2 UNTIL ONE REMAINS', 20, 224 + 48, 11.5, INK.cream, 'left', 700);
     text('BALL 1 · JUST RAN THE GOLD LANE', 20, 224 + 70, 11, INK.gold, 'left', 700);
     text('BALL 2 · WORKING THE BUOYS', 20, 224 + 90, 11, INK.cream, 'left', 600);
-    text(`PASSENGERS TONIGHT ${m.passengersTonight} · NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 20, 224 + 110, 10, INK.muted, 'left', 600);
+    text(`PASSENGERS TONIGHT ${m.passengersTonight} · NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))}`, 20, 224 + 108, 10, INK.muted, 'left', 600);
     sideBox(ctx, 10, 354, 310, 104, true);
     sideTitle(text, 10, 354, 'THE ENGINE');
     text('FIXED-STEP PHYSICS · SEED REPLAY', 20, 354 + 48, 11.5, INK.cream, 'left', 600);
     text('FLIPPER STROKE MEASURED · SELFTEST 43/43', 20, 354 + 74, 10.5, INK.muted, 'left', 600);
-    sideBox(ctx, 960, 94, 310, 118, true);
+    vigGear(ctx, 282, 354 + 66, 20);
+    sideBox(ctx, 960, 94, 310, 132, true);
     sideTitle(text, 960, 94, 'IN THE HOLD');
     ledPlate(ctx, text, 970, 94 + 32, 290, 28, r.score > r.best ? 'SCORE · BEST BEATEN' : 'SCORE', fmt(r.score), 17);
-    text(`HOLD ${fmt(r.hold)} AT STAKE`, 970, 94 + 74, 14, INK.amber, 'left', 800);
-    text(`GOLD LANE PAYS x${tideMult(r)} — +${fmt(POINTS.jackpot)} INTO THE HOLD`, 970, 94 + 94, 10.5, INK.cream, 'left', 600);
-    text('THE FERRY GATE STANDS OPEN', 970, 94 + 110, 10, INK.muted, 'left', 600);
-    sideBox(ctx, 960, 224, 310, 338, true);
-    sideTitle(text, 960, 224, 'SHOT INDEX — 14 NAMED SHOTS');
-    shotIndexList(ctx, text, r, 960, 224);
+    text(boardArith(r), 970, 94 + 72, 10, INK.muted, 'left', 600);
+    text(`HOLD ${fmt(r.hold)} AT STAKE`, 970, 94 + 90, 14, INK.amber, 'left', 800);
+    text('THE FURNACE GATE STANDS OPEN', 970, 94 + 106, 10, INK.muted, 'left', 600);
+    trioChips(ctx, text, r, m, 965, 94 + 114);
+    sideBox(ctx, 960, 238, 310, 288, true, { hang: true });
+    sideTitle(text, 960, 238, 'SHOT INDEX — 14 NAMED SHOTS');
+    shotIndexList(ctx, text, r, 960, 238, 44, 18);
+    vigBells(ctx, 1180, 238 + 262);
+    topShotsBoard(ctx, text, r, 960, 538);
+    paintPennants(ctx);
   };
 }
 
@@ -247,16 +672,16 @@ export function ordersOverlay(ballNumber) {
       ctx.fillStyle = 'rgba(20,14,8,0.55)';
       ctx.fillRect(0, 56, 1280, 614);
       panelBox(ctx, 350, 104, 580, 512);
-      text(`HARBOUR ORDERS — BALL ${ballNumber}`, 640, 142, 21, INK.gold, 'center', 800);
-      text('ONE ORDER. THE HARBOUR REMEMBERS IT.', 640, 168, 11.5, INK.muted, 'center', 700);
+      text(`FURNACE ORDERS — BALL ${ballNumber}`, 640, 142, 21, INK.gold, 'center', 800);
+      text('ONE ORDER. THE QUAY REMEMBERS IT.', 640, 168, 11.5, INK.muted, 'center', 700);
       const rows = [
-        ['1', 'LOAD CARGO', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT TIDE 25'],
-        ['2', 'LIGHT THE LAMP', 'BALL SAVE 8s → 14s', 'HARBOUR WALL SAVES TWICE'],
-        ['3', 'RIDE THE STORM', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
+        ['1', 'LOAD THE BELLS', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT EMBER TIDE 25'],
+        ['2', 'STOKE THE FURNACE', 'BALL SAVE 8s → 14s', 'QUAY WALL SAVES TWICE'],
+        ['3', 'RIDE THE EMBERS', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
       ];
       rows.forEach((row, i) => {
         const y0 = 196 + i * 116;
-        ctx.fillStyle = '#201912';
+        ctx.fillStyle = '#33200e';
         ctx.fillRect(374, y0, 532, 100);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -272,16 +697,16 @@ export function ordersOverlay(ballNumber) {
     ctx.fillStyle = 'rgba(20,14,8,0.55)';
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 80, 400, 560, 460);
-    text(`HARBOUR ORDERS — BALL ${ballNumber}`, 360, 446, 22, INK.gold, 'center', 800);
-    text('ONE ORDER. THE HARBOUR REMEMBERS IT.', 360, 472, 12, INK.muted, 'center', 700);
+    text(`FURNACE ORDERS — BALL ${ballNumber}`, 360, 446, 22, INK.gold, 'center', 800);
+    text('ONE ORDER. THE QUAY REMEMBERS IT.', 360, 472, 12, INK.muted, 'center', 700);
     const rows = [
-      ['1', 'LOAD CARGO', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT TIDE 25'],
-      ['2', 'LIGHT THE LAMP', 'BALL SAVE 8s → 14s', 'HARBOUR WALL SAVES TWICE'],
-      ['3', 'RIDE THE STORM', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
+      ['1', 'LOAD THE BELLS', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT EMBER TIDE 25'],
+      ['2', 'STOKE THE FURNACE', 'BALL SAVE 8s → 14s', 'QUAY WALL SAVES TWICE'],
+      ['3', 'RIDE THE EMBERS', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
     ];
     rows.forEach((row, i) => {
       const r = ORDERS_ROWS[i];
-      ctx.fillStyle = '#201912';
+      ctx.fillStyle = '#33200e';
       ctx.fillRect(104, r.y0, 512, r.y1 - r.y0);
       ctx.strokeStyle = INK.gold;
       ctx.lineWidth = 1.5;
@@ -317,7 +742,7 @@ export const LEDGER_ROWS = UPGRADES.map((u, i) => ({ id: u.id, y0: 931 + i * 28,
 /** The end ledger's grade: a title earned by the score against the
  * harbour's own marks — the standing best and the night target. */
 function gradeFor(r) {
-  if (r.score >= r.best) return 'HARBOURMASTER';
+  if (r.score >= r.best) return 'EMBERMASTER';
   if (r.score >= r.best * 0.85) return 'LEGEND';
   if (r.score >= r.best * 0.7) return 'CAPTAIN';
   if (r.score >= r.best * 0.5) return 'FIRST MATE';
@@ -367,7 +792,7 @@ export function endOverlay(board) {
         const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
         ctx.font = `700 13.5px ${FONT}`;
         const cw = ctx.measureText(chip).width + 30;
-        ctx.fillStyle = 'rgba(16,11,6,0.88)';
+        ctx.fillStyle = 'rgba(36,21,5,0.88)';
         ctx.fillRect(256 - cw / 2, 534, cw, 36);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -377,6 +802,8 @@ export function endOverlay(board) {
       text('PLAY AGAIN — TAP OR PRESS SPACE', 256, 592, 13, INK.cyan, 'center', 800);
       // The ledger sheet (right 60%).
       panelBox(ctx, 524, 84, 732, 572);
+      // Bunting strung over the ledger board's top edge.
+      pennantString(ctx, 706, 62, 1242, 7, 0.75);
       ctx.strokeStyle = 'rgba(255,210,87,0.35)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -393,7 +820,7 @@ export function endOverlay(board) {
       ctx.strokeRect(LX, 164, MX - LX, 36);
       text(`DRIFTED AWAY — ${fmt(drifted)} LOST TO THE DRAINS`, (LX + MX) / 2, 182, 12.5, INK.cream, 'center', 800);
       const badge = (x, value, caption) => {
-        ctx.fillStyle = '#201912';
+        ctx.fillStyle = '#33200e';
         ctx.fillRect(x, 210, 195, 40);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -402,7 +829,7 @@ export function endOverlay(board) {
         text(caption, x + 97.5, 243, 9, INK.muted, 'center', 700);
       };
       badge(LX, gradeFor(r), 'GRADE');
-      badge(LX + 207, `${prog.marksGot} OF ${prog.marksTotal}`, 'HARBOUR MARKS');
+      badge(LX + 207, `${prog.marksGot} OF ${prog.marksTotal}`, 'EMBER MARKS');
       // Main block: where the points came from.
       text('POINTS BY SHOT', LX, 266, 12.5, INK.gold, 'left', 800);
       const shots = Object.entries(r.shotPoints).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -446,19 +873,19 @@ export function endOverlay(board) {
       const counts = NAMED_SHOTS.map((n) => `${n} x${countFor(r, n)}`);
       wrap(counts.join(' · '), 72).forEach((ln, i) => text(ln, LX, 620 + i * 14, 10, INK.muted, 'left', 600));
       // Right rail: the board, ten deep.
-      text('TOP 10 HARBOURMASTERS', RX, 108, 12.5, INK.gold, 'left', 800);
+      text('TOP 10 EMBERMASTERS', RX, 108, 12.5, INK.gold, 'left', 800);
       board.slice(0, 10).forEach((row, i) => {
         const y = 130 + i * 20;
         text(`${i + 1}. ${row.name}`, RX, y, 11.5, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
         text(fmt(row.score), RE, y, 11.5, row.you ? INK.gold : INK.cream, 'right', 700);
       });
       // Right rail: the shop, three priced boxes.
-      text(`THE HARBOUR LEDGER — BALANCE ${balance}`, RX, 344, 12, INK.gold, 'left', 800);
+      text(`THE EMBER LEDGER — BALANCE ${balance}`, RX, 344, 12, INK.gold, 'left', 800);
       UPGRADES.forEach((u, i) => {
         const y = 358 + i * 52;
         const owned = m.upgrades[u.id];
         const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} TO BUY` : `${u.cost - balance} SHORT`;
-        ctx.fillStyle = '#201912';
+        ctx.fillStyle = '#33200e';
         ctx.fillRect(RX, y, RE - RX, 44);
         ctx.strokeStyle = owned ? 'rgba(143,163,200,0.5)' : INK.gold;
         ctx.lineWidth = 1.5;
@@ -487,8 +914,8 @@ export function endOverlay(board) {
     // count and the ferry's passengers — all read from game/meta.js.
     const target = nightTarget(m.night);
     const nightLine = m.pendingAdvance
-      ? `HARBOUR NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} MET · NIGHT ${m.night + 1} BEGINS NEXT GAME`
-      : `HARBOUR NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} · BANKED ${fmt(r.score)}`;
+      ? `EMBER NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} MET · NIGHT ${m.night + 1} BEGINS NEXT GAME`
+      : `EMBER NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} · BANKED ${fmt(r.score)}`;
     text(nightLine, 360, 246, 12, INK.gold, 'center', 700);
     text(`CARGO ${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS · PASSENGERS TONIGHT ${m.passengersTonight} · ALL NIGHTS ${fmt(m.passengersTotal)}`,
       360, 270, 12, INK.cream, 'center', 700);
@@ -514,7 +941,7 @@ export function endOverlay(board) {
         64, y, 11.5, i === 0 ? INK.cream : INK.muted, 'left', 600);
     });
     // Local top 5 harbourmasters, player placed.
-    text('TOP 5 HARBOURMASTERS', 64, 614, 14, INK.gold, 'left', 800);
+    text('TOP 5 EMBERMASTERS', 64, 614, 14, INK.gold, 'left', 800);
     board.forEach((row, i) => {
       const y = 642 + i * 30;
       text(`${i + 1}. ${row.name}`, 64, y, 15, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
@@ -526,14 +953,14 @@ export function endOverlay(board) {
     const lines = wrap(counts.join(' · '), 58);
     lines.forEach((ln, i) => text(ln, 64, 816 + i * 20, 12, INK.muted, 'left', 600));
     // THE HARBOUR LEDGER: spend marks on upgrades that change the rules.
-    text(`THE HARBOUR LEDGER — MARKS BALANCE ${balance}`, 64, 916, 14, INK.gold, 'left', 800);
+    text(`THE EMBER LEDGER — MARKS BALANCE ${balance}`, 64, 916, 14, INK.gold, 'left', 800);
     UPGRADES.forEach((u, i) => {
       const y = 944 + i * 28;
       const owned = m.upgrades[u.id];
       const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} OR TAP TO BUY` : `${u.cost - balance} MARKS SHORT`;
       text(`${u.name} — ${u.desc} · ${u.cost} MARKS · ${status}`, 64, y, 12, owned ? INK.muted : INK.cream, 'left', 600);
     });
-    text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE HARBOURMASTER', 360, 1040, 12, INK.muted, 'center');
+    text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE EMBERMASTER', 360, 1040, 12, INK.muted, 'center');
     text('PLAY AGAIN — TAP OR PRESS SPACE', 360, 1086, 17, INK.cyan, 'center', 800);
   };
 }

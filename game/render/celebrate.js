@@ -1,4 +1,4 @@
-// Celebration camera (v1.17): while the HARBOUR JACKPOT banner is
+// Celebration camera (v1.17): while the FURNACE JACKPOT banner is
 // up — the exact state rules.js raises for 3.2 s when a gold-lane
 // shot lands with the ferry gate open — the table is repainted from
 // a low camera behind the flippers: a strong projective warp (the
@@ -17,7 +17,7 @@ import { TABLE } from '../table.js';
 import { INK, VIEW } from './palette.js';
 
 // rules.js pays the jackpot with showBanner(state,
-// 'HARBOUR JACKPOT!', ..., 3.2): the banner's lifetime is the
+// 'FURNACE JACKPOT!', ..., 3.2): the banner's lifetime is the
 // celebration's duration.
 const JACKPOT_BANNER_SECONDS = 3.2;
 const EASE_SECONDS = 0.3;
@@ -31,7 +31,7 @@ const SKY_MAX = 150; // extra screen-space sky height at full strength
  * A pure function of the rules state, so a staged paint (fixed
  * `now`) is deterministic. */
 export function celebrationStrength(r) {
-  if (!r || !r.banner || r.banner.text !== 'HARBOUR JACKPOT!') return 0;
+  if (!r || !r.banner || r.banner.text !== 'FURNACE JACKPOT!') return 0;
   const remaining = r.banner.until - r.now;
   const easeIn = Math.min(1, Math.max(0, (JACKPOT_BANNER_SECONDS - remaining) / EASE_SECONDS));
   const easeOut = Math.min(1, Math.max(0, remaining / EASE_SECONDS));

@@ -66,17 +66,17 @@ export function createRenderer(canvas) {
         if (G.__badges) {
           for (const b of G.__badges) {
             ctx.beginPath();
-            ctx.arc(b.x, b.y, 16, 0, Math.PI * 2);
+            ctx.arc(b.x, b.y, 17.5, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(255,210,87,0.22)';
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(b.x, b.y, 12.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#100b06';
+            ctx.arc(b.x, b.y, 14, 0, Math.PI * 2);
+            ctx.fillStyle = '#241505';
             ctx.fill();
             ctx.strokeStyle = INK.gold;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 3.2;
             ctx.stroke();
-            text(`${b.n}`, b.x, b.y + 0.5, 12, INK.gold, 'center', 800);
+            text(`${b.n}`, b.x, b.y + 0.5, 13, INK.gold, 'center', 800);
           }
         }
       }

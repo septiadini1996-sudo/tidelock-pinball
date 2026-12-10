@@ -60,7 +60,7 @@ export function stageShot(name, deps) {
   if (name === 'play') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 86400, hold: 12750, tide: 80, ballNumber: 2, serveAt: -99,
+      score: 86400, hold: 12750, tide: 80, ballNumber: 2, serveAt: -5, // served 5 s ago: the 8 s ball save is genuinely live (2.9 s left at paint)
       letters: { T: true, I: true, D: true, E: false },
     });
     // Campaign state the callout panels print: night 2, a manifest
@@ -84,12 +84,12 @@ export function stageShot(name, deps) {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
       score: 312400, hold: 48300, tide: 100, gateTimer: 14,
-      ballNumber: 3, serveAt: -99, multiball: true,
+      ballNumber: 3, serveAt: -6, multiball: true, // multiball served 6 s ago: ball save still live (1.9 s)
       letters: { T: true, I: true, D: false, E: false },
       // A realistic mid-life banner: the celebration camera reads the
       // banner's remaining life, so the staged frame must carry the
       // same state a real jackpot shows mid-celebration (strength 1).
-      banner: { text: 'HARBOUR JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1.7 },
+      banner: { text: 'FURNACE JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1.7 },
     });
     Object.assign(r.meta, {
       night: 3, passengersTonight: 56, passengersTotal: 213,
@@ -138,20 +138,20 @@ export function stageShot(name, deps) {
       letters: { T: true, I: true, D: true, E: false }, // the word the five TIDE WORDS were built from, still lit
       missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
       shotPoints: {
-        'HARBOUR JACKPOT': 150000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
+        'FURNACE JACKPOT': 150000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
         'TIDE WORD': 12500, 'GOLD LANE': 12300, 'FERRY RAMP': 11000, 'SKILL SHOT': 10000,
         'PROPELLER': 8640, 'T-LANE': 5250, 'E-LANE': 5930, 'D-LANE': 5500, 'I-LANE': 4750,
         'SLINGSHOTS': 9500, 'BALL LOCK': 1000, 'WHARF TARGETS': 4200, 'HARBOUR BEACON': 1680,
       },
       shotCounts: {
-        'HARBOUR JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
+        'FURNACE JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
         'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
         'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
         'BALL LOCK': 2, 'HARBOUR WALL': 1, 'WHARF TARGETS': 21, 'HARBOUR BEACON': 42,
       },
       drainLog: [
-        { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900, kept: 15890, drifted: 143010, wordBonus: 5000, tier: 'FULL', order: 'RIDE THE STORM' },
-        { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832, wordBonus: 10000, tier: 'RISING', order: 'LOAD CARGO' },
+        { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900, kept: 15890, drifted: 143010, wordBonus: 5000, tier: 'FULL', order: 'RIDE THE EMBERS' },
+        { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832, wordBonus: 10000, tier: 'RISING', order: 'LOAD THE BELLS' },
         { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925, wordBonus: 5000, tier: 'RISING', order: '—' },
       ],
     });
@@ -195,7 +195,7 @@ export function stageShot(name, deps) {
       { name: 'BRINEY JO', score: 64210 },
       { name: 'THE FERRYMAN', score: 41905 },
       { name: 'THE LAMPLIGHTER', score: 33480 },
-      { name: 'THE HARBOURMASTER', score: 27150 },
+      { name: 'THE EMBERMASTER', score: 27150 },
       { name: 'THE CAPTAIN', score: 21860 },
       { name: 'THE FIRST MATE', score: 17030 },
       { name: 'THE DECKHAND', score: 12675 },
@@ -212,7 +212,7 @@ export function stageShot(name, deps) {
       night: 3, passengersTonight: 41, passengersTotal: 213,
       marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },
       career: {
-        'HARBOUR JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
+        'FURNACE JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
         'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
         'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
         'BALL LOCK': 2, 'HARBOUR WALL': 1, 'WHARF TARGETS': 21, 'HARBOUR BEACON': 42,
@@ -241,7 +241,7 @@ export function stageShot(name, deps) {
     // untouched; only the dossier staging changed.)
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 24150, hold: 6300, tide: 64, ballNumber: 1, serveAt: -99,
+      score: 24150, hold: 6300, tide: 64, ballNumber: 1, serveAt: -3, // served 3 s ago: ball save live (4.9 s left at paint)
       letters: { T: true, I: true, D: false, E: false },
     });
     Object.assign(r.meta, {
@@ -261,7 +261,7 @@ export function stageShot(name, deps) {
     mid.x = 252; mid.y = 648; mid.vx = 90; mid.vy = -30;
     mid.trail = [{ x: 226, y: 666 }, { x: 239, y: 657 }];
     G.balls = [rampBall, mid];
-    G.sidePanels = playSidePanels();
+    G.sidePanels = playSidePanels({ cover: true });
     settle(8);
   }
 

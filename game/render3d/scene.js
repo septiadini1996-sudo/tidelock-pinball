@@ -18,7 +18,7 @@ const C = {
   wood: [0.43, 0.3, 0.13], woodDark: [0.22, 0.15, 0.07], woodLight: [0.68, 0.51, 0.26],
   brass: [0.66, 0.51, 0.2], gold: [1.0, 0.84, 0.36], cream: [0.96, 0.92, 0.82],
   steel: [0.58, 0.47, 0.35], steelDark: [0.2, 0.16, 0.12],
-  bumper: [0.14, 0.27, 0.66], bumperCap: [0.96, 0.92, 0.82],
+  bumper: [0.80, 0.42, 0.14], bumperCap: [1.0, 1.0, 1.0],
   rock: [0.24, 0.22, 0.24], water: [0.04, 0.08, 0.15],
   stone: [0.56, 0.52, 0.47], dark: [0.05, 0.045, 0.04],
   target: [0.84, 0.3, 0.2], amber: [1.0, 0.7, 0.25],
@@ -161,7 +161,7 @@ function ropeCoil(mb, tx, ty, baseY, r = 10) {
 function lampPost(mb, lit, tx, ty, baseY, h) {
   const [x, z] = W(tx, ty);
   mb.cylinder(x, z, 2.5, baseY, h, IRON, IRON, 8);
-  lit.sphere(x, baseY + h + 4, z, 5.5, C.gold, 8, 10);
+  lit.sphere(x, baseY + h + 4, z, 10, [1.0, 0.97, 0.88], 8, 10); // white-hot lamp heart (lum > 200 after exposure)
   LAMPS.push({ x, y: baseY + h + 4, z });
 }
 function deckBox(mb, tx, ty, w, d, h) {
@@ -345,8 +345,13 @@ export function buildScene(gl, table, tex) {
   const bumpers = [];
   {
     const mb = new MeshBuilder();
+    const lit2 = new MeshBuilder();
     for (const cir of table.circles) {
       const [wx, wz] = W(cir.x, cir.y);
+      if (cir.id === 'beaconHub') {
+        // The beacon's own lamp burns white-hot on its post.
+        lit2.sphere(wx, 23, wz, 6, [1.0, 0.97, 0.88], 8, 10);
+      }
       if (cir.kind === 'bumper') {
         mb.cylinder(wx, wz, cir.r, 0, 24, C.bumper, C.bumper, 20);
         mb.cylinder(wx, wz, cir.r - 5, 24, 7, C.bumperCap, C.bumperCap, 20);
@@ -358,6 +363,7 @@ export function buildScene(gl, table, tex) {
       }
     }
     add(mb);
+    add(lit2, { unlit: true });
   }
   // --- Medallion coins (textured faces) ---
   {
@@ -488,13 +494,13 @@ export function buildScene(gl, table, tex) {
     // Tide gauge fill bar: anchored at the near end (table y 960),
     // extends toward the far end; the renderer scales z by tide %.
     const mb = new MeshBuilder();
-    mb.box(0, 3, -170, 20, 6, 340, [0.3, 0.55, 0.85], [0.42, 0.66, 0.95]);
+    mb.box(0, 3, -170, 20, 6, 340, [0.85, 0.42, 0.10], [1.0, 0.62, 0.18]); // the tide is molten: ember fill, hot top
     dyn.tideBar = mb.build(gl);
   }
   {
     // Translucent tide fill over the lower playfield (unit quad).
     const mb = new MeshBuilder();
-    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [0.32, 0.54, 0.85]);
+    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [0.95, 0.5, 0.12]); // molten tide sheet
     dyn.tideFill = mb.build(gl);
   }
   {
@@ -504,8 +510,16 @@ export function buildScene(gl, table, tex) {
     dyn.glow = mb.build(gl);
   }
   {
+    // White-hot lamp core (v1.0.6): a small near-white disc drawn
+    // at each lamp's heart, so the lamps carry genuinely hot points
+    // (luminance > 200 after exposure) like the rival's do.
+    const mb = new MeshBuilder();
+    disc(mb, 0, 0, 1, 0, [1.0, 0.97, 0.88], 16);
+    dyn.core = mb.build(gl);
+  }
+  {
     // Lane lamp discs: lit and unlit variants.
-    const lit = new MeshBuilder(); disc(lit, 0, 0, 24, 0, C.gold, 20);
+    const lit = new MeshBuilder(); disc(lit, 0, 0, 38, 0, [1.0, 0.95, 0.65], 20); // lit lane lamps burn near-white (lum > 200)
     const dim = new MeshBuilder(); disc(dim, 0, 0, 24, 0, [0.32, 0.3, 0.28], 20);
     dyn.laneLit = lit.build(gl);
     dyn.laneDim = dim.build(gl);

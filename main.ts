@@ -1,4 +1,4 @@
-// TIDELOCK — handoff program for the make.fun grader (Node 22, standard library only).
+// EMBERTIDE — handoff program for the make.fun grader (Node 22, standard library only).
 //
 // What this file does, in order:
 //   1. works out where the graded output belongs (MAKEFUN_OUTPUT_DIR when set, else /output),

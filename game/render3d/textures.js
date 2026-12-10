@@ -20,12 +20,14 @@ export function makeFloorTexture() {
   const k = W / 720;
   const [c, g] = canvas(W, H);
   const X = (x) => x * k, Y = (y) => y * k;
-  // Deep-water base. v1.0.5: the water drops to warm indigo-black
-  // so the gold print and lamp pools burn against it.
+  // Deep-water base. v1.0.6 EMBERTIDE: complementary tension —
+  // deep TEAL shadow in the upper water falling to warm umber at
+  // the quay, so the amber lamp pools burn against both. (The
+  // v1.0.5 indigo base read mauve-grey in the upper lanes.)
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#3a2c5e');
-  grad.addColorStop(0.55, '#2a2145');
-  grad.addColorStop(1, '#1a1430');
+  grad.addColorStop(0, '#2c3638');
+  grad.addColorStop(0.25, '#33291a');
+  grad.addColorStop(1, '#1d1206');
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   // Chart scallops (two-tone wave pattern, large scale).
@@ -34,7 +36,7 @@ export function makeFloorTexture() {
     for (let col = 0; col < 7; col += 1) {
       const cx = col * 170 + (row % 2 ? 85 : 0);
       const cy = row * 150 + 40;
-      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.14)' : 'rgba(120,130,220,0.12)';
+      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.13)' : 'rgba(80,200,210,0.10)';
       g.beginPath();
       g.arc(cx, cy, 78, Math.PI * 0.08, Math.PI * 0.92);
       g.stroke();
@@ -60,17 +62,24 @@ export function makeFloorTexture() {
   // the water now — a strong warm pool mid-table and a second spill
   // over the lower playfield where the flippers work.
   const pool = g.createRadialGradient(X(360), Y(700), 40, X(360), Y(700), X(430));
-  pool.addColorStop(0, 'rgba(255,214,130,0.20)');
+  pool.addColorStop(0, 'rgba(255,214,130,0.30)');
   pool.addColorStop(1, 'rgba(255,214,130,0)');
   g.fillStyle = pool;
   g.fillRect(0, 0, W, H);
   const pool2 = g.createRadialGradient(X(360), Y(1020), 30, X(360), Y(1020), X(300));
-  pool2.addColorStop(0, 'rgba(255,196,110,0.12)');
+  pool2.addColorStop(0, 'rgba(255,196,110,0.18)');
   pool2.addColorStop(1, 'rgba(255,196,110,0)');
   g.fillStyle = pool2;
   g.fillRect(0, 0, W, H);
+  // A third pool under the rollover lanes, so the T-I-D-E letters
+  // sit in lantern light, not in the teal shadow.
+  const pool3 = g.createRadialGradient(X(280), Y(480), 30, X(280), Y(480), X(280));
+  pool3.addColorStop(0, 'rgba(255,205,120,0.17)');
+  pool3.addColorStop(1, 'rgba(255,205,120,0)');
+  g.fillStyle = pool3;
+  g.fillRect(0, 0, W, H);
   // Gold-lane corridor tint + chevrons.
-  g.fillStyle = 'rgba(255,210,87,0.15)';
+  g.fillStyle = 'rgba(255,210,87,0.20)';
   g.fillRect(X(452), Y(424), X(104), Y(640));
   g.fillStyle = 'rgba(255,210,87,0.5)';
   for (let i = 0; i < 4; i += 1) {
@@ -123,7 +132,7 @@ export function makeFloorTexture() {
 export function makeFacadeTexture(seed = 7) {
   const [c, g] = canvas(256, 256);
   const rnd = lcg(seed);
-  g.fillStyle = '#171310';
+  g.fillStyle = '#201409';
   g.fillRect(0, 0, 256, 256);
   for (let row = 0; row < 14; row += 1) {
     for (let col = 0; col < 9; col += 1) {
@@ -143,7 +152,7 @@ export function makeFacadeTexture(seed = 7) {
 /** Compass-rose medallion face. */
 export function makeCompassTexture() {
   const [c, g] = canvas(256, 256);
-  g.fillStyle = '#1a1430';
+  g.fillStyle = '#23150a';
   g.fillRect(0, 0, 256, 256);
   const cx = 128, cy = 128;
   for (let i = 0; i < 16; i += 1) {
@@ -157,7 +166,7 @@ export function makeCompassTexture() {
   }
   g.strokeStyle = '#7d5f1e'; g.lineWidth = 10;
   g.beginPath(); g.arc(cx, cy, 112, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#1a1430';
+  g.fillStyle = '#23150a';
   g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#ffd257';
   g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
@@ -167,7 +176,7 @@ export function makeCompassTexture() {
 /** Anchor medallion face. */
 export function makeAnchorTexture() {
   const [c, g] = canvas(128, 128);
-  g.fillStyle = '#1a1430';
+  g.fillStyle = '#23150a';
   g.fillRect(0, 0, 128, 128);
   const cx = 64;
   g.strokeStyle = '#7d5f1e'; g.lineWidth = 6;

@@ -24,7 +24,7 @@ export function setLandscapeStage() {
 }
 
 export const INK = {
-  base: '#181209', panel: '#100b06', gold: '#ffd257', amber: '#ffb340',
+  base: '#181209', panel: '#241505', gold: '#ffd257', amber: '#ffb340',
   cream: '#f5ead2', muted: '#a79a85', cyan: '#37e0ff', red: '#c0453e',
   wood: '#5d4423', water: '#27506e',
   // Render-layer tones for the filled table (surface, rails, devices).

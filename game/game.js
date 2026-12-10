@@ -1,4 +1,4 @@
-// TIDELOCK boot and the one loop: input is read every frame, the world
+// EMBERTIDE boot and the one loop: input is read every frame, the world
 // advances in fixed 1/60 s steps, the renderer paints what is there.
 // Screens: cover (attract + menu), play, drain settlement, game over ledger.
 // ?shot=cover|play|jackpot|end&seed=N stages a deterministic scene instead.
@@ -119,7 +119,7 @@ function startGame() {
   if (meta.upgrades.kickback) G.devices.kickbackUses = 2; // TWIN KICKBACK
   G.screen = SCREEN.PLAY;
   serve();
-  status.textContent = 'TIDELOCK. Ball 1 of 3.';
+  status.textContent = 'EMBERTIDE. Ball 1 of 3.';
 }
 
 function currentBoard(score) {
@@ -277,14 +277,14 @@ function step(dt, input) {
 /** Apply the chosen HARBOUR ORDER, then serve the next ball. */
 function pickOrder(n) {
   const r = G.rules;
-  if (n === 1) { r.order = 'LOAD CARGO'; r.cargoArmed = true; r.tide = 25; }
+  if (n === 1) { r.order = 'LOAD THE BELLS'; r.cargoArmed = true; r.tide = 25; }
   else if (n === 2) {
-    r.order = 'LIGHT THE LAMP';
+    r.order = 'STOKE THE FURNACE';
     r.ballSaveOverride = 14;
     G.devices.kickbackUses = 2;
     G.devices.kickbackArmed = true;
   } else {
-    r.order = 'RIDE THE STORM';
+    r.order = 'RIDE THE EMBERS';
     r.nudgeLimit = 2;
     r.stormRide = true;
   }
