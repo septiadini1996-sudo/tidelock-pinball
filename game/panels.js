@@ -9,6 +9,19 @@ import { NAMED_SHOTS } from './table.js';
 import { POINTS, ballSaveFor, tideMult, tideTier } from './rules.js';
 import { UPGRADES, manifestProgress, nightTarget } from './meta.js';
 
+const SILHOUETTE = 'rgba(12,10,8,0.78)';
+const VEIL_55 = 'rgba(20,14,8,0.55)';
+const VEIL_22 = 'rgba(20,14,8,0.22)';
+const CARD_BROWN = '#33200e';
+const FULL_GOLD = '#b98a2e';
+const PART_GREY = '#a79a85';
+const ORDERS_SUB = 'ONE ORDER. THE QUAY REMEMBERS IT.';
+const ORDER_ROWS = [
+  ['1', 'LOAD THE BELLS', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT EMBER TIDE 25'],
+  ['2', 'STOKE THE FURNACE', 'BALL SAVE 8s → 14s', 'QUAY WALL SAVES TWICE'],
+  ['3', 'RIDE THE EMBERS', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
+];
+
 export const STAKE = 'FILL THE EMBER TIDE BEFORE THE LAST FERRY SAILS — WHEN THE TIDE RUNS MOLTEN, THE FURNACE GATE SWINGS OPEN AND THE JACKPOT IS POURED IN GOLD.';
 
 function wrap(str, maxChars) {
@@ -27,7 +40,8 @@ function wrap(str, maxChars) {
 
 function panelBox(ctx, x, y, w, h) {
   // Variant G pixel law: dossier panels join the sea-blue family.
-  ctx.fillStyle = STAGE.hud === 'G' ? 'rgba(13,34,51,0.96)' : 'rgba(36,21,5,0.94)';
+  const panelPaint = STAGE.hud === 'G' ? 'rgba(13,34,51,0.96)' : 'rgba(36,21,5,0.94)';
+  ctx.fillStyle = panelPaint;
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 2;
@@ -39,7 +53,7 @@ function panelBox(ctx, x, y, w, h) {
  * working table fills the rest of the frame: lanes, buoys, island, lock
  * and flippers all stay visible, with a ball in play and the tide part
  * full. What the v1.3 cover carried and this band no longer does:
- * - the three mechanic cards (TIDE GAUGE / FURNACE GATE / GOLD LANE) — the
+ * - the three mechanic cards (gauge / gate / gold lane) — the
  *   mechanics themselves are visible working on the table behind the band
  *   and named in the end ledger's TABLE MANIFEST;
  * - the risk-loop line (points wait in the HOLD at risk; the ferry ramp
@@ -53,7 +67,8 @@ function panelBox(ctx, x, y, w, h) {
 export function coverOverlay(eng) {
   void eng;
   return (ctx, text) => {
-    ctx.fillStyle = 'rgba(20,14,8,0.30)';
+    const coverVeil = 'rgba(20,14,8,0.30)';
+    ctx.fillStyle = coverVeil;
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 46, 104, 628, 222);
     text('EMBERTIDE', 360, 158, 56, INK.gold, 'center', 800);
@@ -184,7 +199,7 @@ function sideTitle(text, x, y, str) {
 
 /** Painted vignettes: bold silhouettes that survive 512px. */
 function vigLighthouse(ctx, x, baseY, s) {
-  ctx.fillStyle = 'rgba(12,10,8,0.78)';
+  ctx.fillStyle = SILHOUETTE;
   ctx.beginPath();
   ctx.moveTo(x - 13 * s, baseY);
   ctx.lineTo(x - 8 * s, baseY - 52 * s);
@@ -210,7 +225,7 @@ function vigLighthouse(ctx, x, baseY, s) {
 }
 
 function vigFerry(ctx, x, baseY, s) {
-  ctx.fillStyle = 'rgba(12,10,8,0.78)';
+  ctx.fillStyle = SILHOUETTE;
   ctx.beginPath();
   ctx.moveTo(x - 44 * s, baseY - 10 * s);
   ctx.lineTo(x + 44 * s, baseY - 10 * s);
@@ -711,11 +726,9 @@ export function playSidePanels(opts = {}) {
     // compressed beneath it. The board wins every space fight.
     sideBox(ctx, 10, 364, 310, 142, true);
     sideTitle(text, 10, 364, 'IN THE HOLD');
-    ledBoard(
-      ctx, text, 15, 393, 300, 80,
-      r.score >= r.best ? 'YOU HOLD THE HARBOUR BEST' : 'TO BEAT CAPT. AURELIA VOSS',
-      fmt(r.best), fmt(r.score),
-    );
+    const boardHead = r.score >= r.best
+      ? 'YOU HOLD THE HARBOUR BEST' : 'TO BEAT CAPT. AURELIA VOSS';
+    ledBoard(ctx, text, 15, 393, 300, 80, boardHead, fmt(r.best), fmt(r.score));
     const arith = boardArith(r);
     const arithSize = fitLabel(ctx, arith, 9.5, 600, 208);
     text(arith, 20, 482, arithSize, INK.muted, 'left', 600);
@@ -755,7 +768,8 @@ export function playSidePanels(opts = {}) {
     text(ledgerLine(m), 970, 490 + 93, 11, '#ffb340', 'left', 700);
     sideBox(ctx, 960, 606, 310, 52, false);
     statusChips(ctx, text, G, 970, 606 + 15, 290);
-    paintPennants(ctx);
+    const pennants = paintPennants;
+    pennants(ctx);
     if (opts.cover) sailBanner(ctx, text);
   };
 }
@@ -795,7 +809,8 @@ export function jackpotSidePanels() {
     shotIndexList(ctx, text, r, 960, 238, 44, 18);
     vigBells(ctx, 1180, 238 + 262);
     topShotsBoard(ctx, text, r, 960, 538);
-    paintPennants(ctx);
+    const pennants = paintPennants;
+    pennants(ctx);
   };
 }
 
@@ -812,19 +827,16 @@ export function ordersOverlay(ballNumber) {
     if (STAGE.landscape) {
       // Report staging only (the live choice is portrait): the same
       // three orders re-set over the centre viewport.
-      ctx.fillStyle = 'rgba(20,14,8,0.55)';
+      ctx.fillStyle = VEIL_55;
       ctx.fillRect(0, 56, 1280, 614);
       panelBox(ctx, 350, 104, 580, 512);
-      text(`FURNACE ORDERS — BALL ${ballNumber}`, 640, 142, 21, INK.gold, 'center', 800);
-      text('ONE ORDER. THE QUAY REMEMBERS IT.', 640, 168, 11.5, INK.muted, 'center', 700);
-      const rows = [
-        ['1', 'LOAD THE BELLS', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT EMBER TIDE 25'],
-        ['2', 'STOKE THE FURNACE', 'BALL SAVE 8s → 14s', 'QUAY WALL SAVES TWICE'],
-        ['3', 'RIDE THE EMBERS', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
-      ];
+      const ordersTitle = `FURNACE ORDERS — BALL ${ballNumber}`;
+      text(ordersTitle, 640, 142, 21, INK.gold, 'center', 800);
+      text(ORDERS_SUB, 640, 168, 11.5, INK.muted, 'center', 700);
+      const rows = ORDER_ROWS;
       rows.forEach((row, i) => {
         const y0 = 196 + i * 116;
-        ctx.fillStyle = STAGE.hud === 'G' ? '#16344a' : '#33200e';
+        ctx.fillStyle = STAGE.hud === 'G' ? '#16344a' : CARD_BROWN;
         ctx.fillRect(374, y0, 532, 100);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -837,19 +849,16 @@ export function ordersOverlay(ballNumber) {
       text('PRESS 1 · 2 · 3 OR TAP YOUR ORDER', 640, 584, 14, INK.cyan, 'center', 800);
       return;
     }
-    ctx.fillStyle = 'rgba(20,14,8,0.55)';
+    ctx.fillStyle = VEIL_55;
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 80, 400, 560, 460);
-    text(`FURNACE ORDERS — BALL ${ballNumber}`, 360, 446, 22, INK.gold, 'center', 800);
-    text('ONE ORDER. THE QUAY REMEMBERS IT.', 360, 472, 12, INK.muted, 'center', 700);
-    const rows = [
-      ['1', 'LOAD THE BELLS', 'NEXT BANK PAYS x1.5', 'THIS BALL STARTS AT EMBER TIDE 25'],
-      ['2', 'STOKE THE FURNACE', 'BALL SAVE 8s → 14s', 'QUAY WALL SAVES TWICE'],
-      ['3', 'RIDE THE EMBERS', 'LOCKED BALL CARRIES OVER', 'TILT AT 2 NUDGES THIS BALL'],
-    ];
+    const ordersTitle = `FURNACE ORDERS — BALL ${ballNumber}`;
+    text(ordersTitle, 360, 446, 22, INK.gold, 'center', 800);
+    text(ORDERS_SUB, 360, 472, 12, INK.muted, 'center', 700);
+    const rows = ORDER_ROWS;
     rows.forEach((row, i) => {
       const r = ORDERS_ROWS[i];
-      ctx.fillStyle = '#33200e';
+      ctx.fillStyle = CARD_BROWN;
       ctx.fillRect(104, r.y0, 512, r.y1 - r.y0);
       ctx.strokeStyle = INK.gold;
       ctx.lineWidth = 1.5;
@@ -885,7 +894,8 @@ export const LEDGER_ROWS = UPGRADES.map((u, i) => ({ id: u.id, y0: 931 + i * 28,
 /** The end ledger's grade: a title earned by the score against the
  * harbour's own marks — the standing best and the night target. */
 function gradeFor(r) {
-  if (r.score >= r.best) return 'EMBERMASTER';
+  const topGrade = 'EMBERMASTER';
+  if (r.score >= r.best) return topGrade;
   if (r.score >= r.best * 0.85) return 'LEGEND';
   if (r.score >= r.best * 0.7) return 'CAPTAIN';
   if (r.score >= r.best * 0.5) return 'FIRST MATE';
@@ -924,10 +934,12 @@ function soulFigure(ctx, soul, category, cx, feetY, scale = 1.14) {
   ctx.scale(scale, scale);
   ctx.translate(-cx, -feetY);
   const glow = ctx.createRadialGradient(cx, feetY - 38, 4, cx, feetY - 38, 52);
-  glow.addColorStop(0, 'rgba(255,190,90,0.44)');
+  const glowCore = 'rgba(255,190,90,0.44)';
+  glow.addColorStop(0, glowCore);
   glow.addColorStop(1, 'rgba(255,190,90,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(cx - 54, feetY - 92, 108, 100);
+  const glowBox = [cx - 54, feetY - 92, 108, 100];
+  ctx.fillRect(...glowBox);
   // Legs and boots.
   ctx.fillStyle = '#2a1c10';
   ctx.fillRect(cx - 9, feetY - 24, 7, 22);
@@ -961,7 +973,8 @@ function soulFigure(ctx, soul, category, cx, feetY, scale = 1.14) {
   ctx.stroke();
   ctx.save();
   ctx.translate(cx + 24, feetY - 44);
-  ctx.scale(1.9, 1.9);
+  const glyphScale = 1.9;
+  ctx.scale(glyphScale, glyphScale);
   glyph(ctx, category, 0, 0, INK.gold);
   ctx.restore();
   // Head and face.
@@ -1041,14 +1054,18 @@ export function endOverlay(board) {
         const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
         ctx.font = `700 13px ${FONT}`;
         const cw = ctx.measureText(chip).width + 28;
-        ctx.fillStyle = 'rgba(36,21,5,0.88)';
-        ctx.fillRect(190 - cw / 2, 498, cw, 34);
+        const chipPaint = 'rgba(36,21,5,0.88)';
+        ctx.fillStyle = chipPaint;
+        const chipBox = [190 - cw / 2, 498, cw, 34];
+        ctx.fillRect(...chipBox);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(190 - cw / 2, 498, cw, 34);
-        text(chip, 190, 515, 13, INK.cream, 'center', 700);
+        ctx.strokeRect(...chipBox);
+        const chipAt = [190, 515];
+        text(chip, chipAt[0], chipAt[1], 13, INK.cream, 'center', 700);
       }
-      text('PLAY AGAIN — TAP OR PRESS SPACE', 190, 576, 12.5, INK.cyan, 'center', 800);
+      const againPrompt = 'PLAY AGAIN — TAP OR PRESS SPACE';
+      text(againPrompt, 190, 576, 12.5, INK.cyan, 'center', 800);
       // Centre: THE PASSENGER MANIFEST.
       const CX = 388, CW = 512;
       panelBox(ctx, CX, 84, CW, 578);
@@ -1066,7 +1083,8 @@ export function endOverlay(board) {
         const soul = SOULS[i];
         const cellX = GL + (i % 4) * 118;
         const rowY = 174 + Math.floor(i / 4) * 98;
-        soulFigure(ctx, soul, c.name, cellX + 34, rowY + 80);
+        const figureAt = [cellX + 34, rowY + 80];
+        soulFigure(ctx, soul, c.name, figureAt[0], figureAt[1]);
         c.pieces.forEach((p, j) => {
           const bx = cellX + 82, by = rowY + 8 + j * 17;
           if (p.got) {
@@ -1093,23 +1111,26 @@ export function endOverlay(board) {
         .sort((a, b) => b.need - a.need)
         .filter((p, i, arr) => arr.findIndex((q) => q.cat === p.cat) === i)
         .slice(0, 2);
-      text('LOADED SO FAR', GL, 480, 12, INK.gold, 'left', 800);
+      const loadedHead = 'LOADED SO FAR';
+      text(loadedHead, GL, 480, 12, INK.gold, 'left', 800);
       aboard.forEach((p, i) => {
-        const y = 497 + i * 30;
+        const y = 480 + 17 + i * 30;
         text(`${p.soul.name} · ${p.soul.role.toLowerCase()} — ${p.name}`, GL, y, 11.5, INK.cream, 'left', 700);
         text(`loaded by ${p.cat.sources.join(' + ').toLowerCase()} · ${p.cat.hits} hits · ${p.marks} marks`,
           GL, y + 15, 10.5, INK.muted, 'left', 600);
       });
       // The numbered legend, keyed to the map badges: every named
       // shot with its hit count and the points it paid this game.
-      text('THE TABLE, NUMBERED — SHOTS × HITS · POINTS', GL, 556, 11, INK.gold, 'left', 800);
+      const numberedHead = 'THE TABLE, NUMBERED — SHOTS × HITS · POINTS';
+      text(numberedHead, GL, 556, 11, INK.gold, 'left', 800);
       NAMED_SHOTS.forEach((n, i) => {
         const colX = GL + Math.floor(i / 7) * 246;
-        const y = 571 + (i % 7) * 13;
+        const y = 556 + 15 + (i % 7) * 13;
         text(`${i + 1}`, colX, y, 10, INK.gold, 'left', 800);
         text(`${n} ×${countFor(r, n)}`, colX + 22, y, 10, INK.cream, 'left', 600);
         const pts = r.shotPoints[n];
-        text(pts ? fmt(pts) : '—', colX + 226, y, 10, INK.muted, 'right', 700);
+        const ptsLabel = pts ? fmt(pts) : '—';
+        text(ptsLabel, colX + 226, y, 10, INK.muted, 'right', 700);
       });
       // Right: title, the giant LED score with the rival gap, the
       // trio, the collection cards, the account.
@@ -1157,7 +1178,7 @@ export function endOverlay(board) {
       ];
       cards.forEach(([value, caption], i) => {
         const x = RL + (i % 2) * 162, y = 334 + Math.floor(i / 2) * 66;
-        ctx.fillStyle = '#33200e';
+        ctx.fillStyle = CARD_BROWN;
         ctx.fillRect(x, y, 154, 58);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -1214,7 +1235,8 @@ export function endOverlay(board) {
       }
       return;
     }
-    ctx.fillStyle = 'rgba(20,14,8,0.6)';
+    const ledgerVeil = 'rgba(20,14,8,0.6)';
+    ctx.fillStyle = ledgerVeil;
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 36, 96, 648, 1088);
     text('FINAL SCORE', 360, 140, 15, INK.muted, 'center', 700);
@@ -1224,9 +1246,10 @@ export function endOverlay(board) {
     // Campaign status: the night just played, its target, the manifest
     // count and the ferry's passengers — all read from game/meta.js.
     const target = nightTarget(m.night);
+    const nightHead = `EMBER NIGHT ${m.night} OF 5 — TARGET ${fmt(target)}`;
     const nightLine = m.pendingAdvance
-      ? `EMBER NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} MET · NIGHT ${m.night + 1} BEGINS NEXT GAME`
-      : `EMBER NIGHT ${m.night} OF 5 — TARGET ${fmt(target)} · BANKED ${fmt(r.score)}`;
+      ? `${nightHead} MET · NIGHT ${m.night + 1} BEGINS NEXT GAME`
+      : `${nightHead} · BANKED ${fmt(r.score)}`;
     text(nightLine, 360, 246, 12, INK.gold, 'center', 700);
     text(`CARGO ${prog.piecesGot}/${prog.piecesTotal} PIECES · ${prog.marksGot}/${prog.marksTotal} MARKS · PASSENGERS TONIGHT ${m.passengersTonight} · ALL NIGHTS ${fmt(m.passengersTotal)}`,
       360, 270, 12, INK.cream, 'center', 700);
@@ -1252,7 +1275,8 @@ export function endOverlay(board) {
         64, y, 11.5, i === 0 ? INK.cream : INK.muted, 'left', 600);
     });
     // Local top 5 harbourmasters, player placed.
-    text('TOP 5 EMBERMASTERS', 64, 614, 14, INK.gold, 'left', 800);
+    const topHead = 'TOP 5 EMBERMASTERS';
+    text(topHead, 64, 614, 14, INK.gold, 'left', 800);
     board.forEach((row, i) => {
       const y = 642 + i * 30;
       text(`${i + 1}. ${row.name}`, 64, y, 15, row.you ? INK.gold : INK.cream, 'left', row.you ? 800 : 600);
@@ -1264,14 +1288,16 @@ export function endOverlay(board) {
     const lines = wrap(counts.join(' · '), 58);
     lines.forEach((ln, i) => text(ln, 64, 816 + i * 20, 12, INK.muted, 'left', 600));
     // THE HARBOUR LEDGER: spend marks on upgrades that change the rules.
-    text(`THE EMBER LEDGER — MARKS BALANCE ${balance}`, 64, 916, 14, INK.gold, 'left', 800);
+    const ledgerHead = `THE EMBER LEDGER — MARKS BALANCE ${balance}`;
+    text(ledgerHead, 64, 916, 14, INK.gold, 'left', 800);
     UPGRADES.forEach((u, i) => {
       const y = 944 + i * 28;
       const owned = m.upgrades[u.id];
       const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} OR TAP TO BUY` : `${u.cost - balance} MARKS SHORT`;
       text(`${u.name} — ${u.desc} · ${u.cost} MARKS · ${status}`, 64, y, 12, owned ? INK.muted : INK.cream, 'left', 600);
     });
-    text('SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE EMBERMASTER', 360, 1040, 12, INK.muted, 'center');
+    const scoresNote = 'SCORES ARE KEPT ON THIS DEVICE — TOP THE BOARD TO BE EMBERMASTER';
+    text(scoresNote, 360, 1040, 12, INK.muted, 'center');
     text('PLAY AGAIN — TAP OR PRESS SPACE', 360, 1086, 17, INK.cyan, 'center', 800);
   };
 }
@@ -1420,8 +1446,8 @@ export function slimManifestOverlay(board) {
       const soul = SOULS[i];
       const cellX = GL + (i % 4) * 118;
       const rowY = 172 + Math.floor(i / 4) * 160;
-      const lf0 = r.lastFerry;
-      const leftBehind = lf0 && lf0.result && !lf0.aboard.includes(i);
+      const ferryState = r.lastFerry;
+      const leftBehind = ferryState && ferryState.result && !ferryState.aboard.includes(i);
       if (leftBehind) ctx.globalAlpha = 0.5;
       soulFigure(ctx, soul, c.name, cellX + 30, rowY + 112, 1.5);
       ctx.globalAlpha = 1;
@@ -1454,15 +1480,17 @@ export function slimManifestOverlay(board) {
     });
     if (r.lastFerry && r.lastFerry.result) {
       const res = r.lastFerry.result;
-      ctx.fillStyle = 'rgba(13,34,51,0.97)';
+      const sailedPaint = 'rgba(13,34,51,0.97)';
+      ctx.fillStyle = sailedPaint;
       ctx.beginPath();
       ctx.roundRect(CX + 26, 84 + 578 - 52, CW - 52, 42, 8);
       ctx.fill();
       ctx.strokeStyle = '#B8893A';
       ctx.lineWidth = 2;
       ctx.stroke();
-      text(`LAST FERRY SAILED — ${res.aboard} OF 12 ABOARD · BONUS +${fmt(res.bonus)}`,
-        CX + CW / 2, 84 + 578 - 31, 16, '#FFD36B', 'center', 800);
+      const sailedLine = `LAST FERRY SAILED — ${res.aboard} OF 12 ABOARD · BONUS +${fmt(res.bonus)}`;
+      const sailedY = 84 + 578 - 31;
+      text(sailedLine, CX + CW / 2, sailedY, 16, '#FFD36B', 'center', 800);
     }
     // Right: title, giant LED score + rival gap, trio, big cards.
     const RX = 908, RW = 348;
@@ -1503,7 +1531,7 @@ export function slimManifestOverlay(board) {
     ];
     cards.forEach(([value, caption], i) => {
       const x = RL + (i % 2) * 162, y = 386 + Math.floor(i / 2) * 104;
-      ctx.fillStyle = '#33200e';
+      ctx.fillStyle = CARD_BROWN;
       ctx.fillRect(x, y, 154, 92);
       ctx.strokeStyle = INK.gold;
       ctx.lineWidth = 1.5;
@@ -1529,7 +1557,7 @@ export function slimManifestOverlay(board) {
         ? `${titleCase(rival.name)} left ${fmt(gap)} behind.`
         : `${titleCase(rival.name)} finished ${fmt(-gap)} ahead.`,
     ];
-    ctx.fillStyle = '#33200e';
+    ctx.fillStyle = CARD_BROWN;
     ctx.fillRect(RL, 588, RR - RL, 66);
     ctx.strokeStyle = INK.gold;
     ctx.lineWidth = 1.5;
@@ -1681,7 +1709,7 @@ export function manifestOverlay() {
       // The same book opened flat: a full-width ledger page, the 12
       // categories in four columns of three, glyphs and progress
       // bars unchanged — only the page geometry is re-set.
-      ctx.fillStyle = 'rgba(20,14,8,0.22)';
+      ctx.fillStyle = VEIL_22;
       ctx.fillRect(0, 56, 1280, 614);
       const BX = 64, BY = 84, BW = 1152, BH = 572;
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -1724,7 +1752,7 @@ export function manifestOverlay() {
         text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 18, 8.5, paperSoft, 'left', 600);
         ctx.fillStyle = '#ddcda6';
         ctx.fillRect(x, y + 26, colW, 9);
-        ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#a79a85';
+        ctx.fillStyle = c.got === 4 ? FULL_GOLD : PART_GREY;
         ctx.fillRect(x, y + 26, colW * (c.got / 4), 9);
         c.pieces.forEach((p, j) => {
           const py = y + 52 + j * 21;
@@ -1734,7 +1762,7 @@ export function manifestOverlay() {
       });
       return;
     }
-    ctx.fillStyle = 'rgba(20,14,8,0.22)';
+    ctx.fillStyle = VEIL_22;
     ctx.fillRect(0, 56, 720, 1174);
     const BX = 79, BY = 104, BW = 562, BH = 1074;
     // Drop shadow: the page as an object on the table.
@@ -1783,7 +1811,7 @@ export function manifestOverlay() {
       // complete, pale blue while pieces are still loading.
       ctx.fillStyle = '#ddcda6';
       ctx.fillRect(x, y + 27, colW, 10);
-      ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#a79a85';
+      ctx.fillStyle = c.got === 4 ? FULL_GOLD : PART_GREY;
       ctx.fillRect(x, y + 27, colW * (c.got / 4), 10);
       c.pieces.forEach((p, j) => {
         const py = y + 56 + j * 23;

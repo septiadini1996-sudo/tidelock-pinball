@@ -1,4 +1,4 @@
-// EMBERTIDE — handoff program for the make.fun grader (Node 22, standard library only).
+// EMBERTIDE — grader handoff program (Node 22, standard library only).
 //
 // What this file does, in order:
 //   1. works out where the graded output belongs (MAKEFUN_OUTPUT_DIR when set, else /output),
@@ -10,7 +10,9 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  fileURLToPath,
+} from 'node:url';
 import * as kit from './vendor/makefun-game.ts';
 import type { DossierCaps } from './vendor/makefun-game.ts';
 
@@ -202,7 +204,7 @@ function auditScreenshots(dir: string, problems: string[]): void {
   const names = listed
     .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
     .map((entry) => entry.name)
-    .sort();
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
   if (names.length === 0) {
     problems.push('dossier: screenshots/ holds no image (the first by name is the cover)');
@@ -258,10 +260,10 @@ function main(): void {
   try {
     const dossier = kit.buildDossier(to, ENTRY_CAPS);
     fs.writeFileSync(path.join(to, 'dossier.json'), dossier);
-  } catch (err) {
-    if (!(err instanceof kit.DossierError)) throw err;
-    console.error(describeRefusal(to, err));
-    process.exitCode = 1;
+  } catch (failure) {
+    if (!(failure instanceof kit.DossierError)) throw failure;
+    console.error(describeRefusal(to, failure));
+    process.exitCode = Number(true);
   }
 }
 

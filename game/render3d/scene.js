@@ -19,16 +19,20 @@ const C = {
   wood: [0.43, 0.3, 0.13], woodDark: [0.22, 0.15, 0.07], woodLight: [0.68, 0.51, 0.26],
   brass: [0.66, 0.51, 0.2], gold: [1.0, 0.84, 0.36], cream: [0.96, 0.92, 0.82],
   steel: [0.58, 0.47, 0.35], steelDark: [0.2, 0.16, 0.12],
-  bumper: [0.80, 0.42, 0.14], bumperCap: [1.0, 1.0, 1.0],
+  bumper: [0.80, 0.42, 0.14],
+  bumperCap: [1.0, 1.0, 1.0],
   rock: [0.24, 0.22, 0.24], water: [0.04, 0.08, 0.15],
   stone: [0.56, 0.52, 0.47], dark: [0.05, 0.045, 0.04],
   target: [0.84, 0.3, 0.2], amber: [1.0, 0.7, 0.25],
   // v1.0.8 table colour: complementary enamel set. Ember-orange
   // (molten side) against teal-water (cold side) on violet depth —
   // the hue diversity the monochrome-gold table lacked.
-  ember: [1.32, 0.40, 0.04], emberDeep: [0.85, 0.26, 0.05],
-  teal: [0.02, 0.72, 0.82], tealDeep: [0.02, 0.44, 0.56],
-  violet: [0.34, 0.16, 0.66], red: [1.05, 0.14, 0.10],
+  ember: [1.32, 0.40, 0.04],
+  emberDeep: [0.85, 0.26, 0.05],
+  teal: [0.02, 0.72, 0.82],
+  tealDeep: [0.02, 0.44, 0.56],
+  violet: [0.34, 0.16, 0.66],
+  red: [1.05, 0.14, 0.10],
 };
 
 // Variant F colour discipline (Cio, 10 Dec 2026 22:42 WIB): the
@@ -37,23 +41,25 @@ const C = {
 // glow, gate, jackpot hardware). Violet — TEMPER's field colour
 // — leaves the table entirely; unlit hardware falls to dim
 // dark amber, and only what must be shot burns bright.
-let DISCIPLINED = false;
-let PIXEL = false; // variant G: large quiet areas join the blue law
-let TRIM = C.gold;
-function applyDiscipline() {
-  DISCIPLINED = STAGE.hud === 'F' || STAGE.hud === 'G';
-  PIXEL = STAGE.hud === 'G';
-  if (!DISCIPLINED) return;
-  C.wood = [0.19, 0.115, 0.065];       // hull wood, lit a stop
-  C.woodDark = [0.16, 0.10, 0.06];   // hull shadow
-  C.woodLight = [0.36, 0.255, 0.125];  // worn brass-wood edge
-  C.brass = [0.50, 0.365, 0.155];      // #B8893A trim
-  C.cream = [0.60, 0.53, 0.40];      // dimmed striking faces
+let DISCIPLINED = Boolean(0);
+let PIXEL = false;
+let TRIM = C['gold'];
+const applyDiscipline = () => {
+  DISCIPLINED = ['F', 'G'].includes(STAGE.hud);
+  PIXEL = ['G'].includes(STAGE.hud);
+  if (DISCIPLINED === false) return;
+  const hullWood = [0.19, 0.115, 0.065];
+  C.wood = hullWood;
+  C.woodDark = [0.16, 0.10, 0.06];
+  C.woodLight = [0.36, 0.255, 0.125];
+  C.brass = [0.50, 0.365, 0.155];
+  C.cream = [0.60, 0.53, 0.40];
   C.steel = [0.30, 0.36, 0.40];      // blue-grey iron
   C.steelDark = [0.10, 0.13, 0.16];
-  C.bumper = PIXEL ? [0.08, 0.18, 0.26] : [0.19, 0.115, 0.065];
-  C.bumperCap = [0.55, 0.48, 0.38];     // buoy bodies are hull wood
-  C.violet = PIXEL ? [0.08, 0.18, 0.26] : [0.19, 0.115, 0.065]; // no violet in F/G; G buoys are sea-blue
+  const seaBlue = [0.08, 0.18, 0.26];
+  C.bumper = PIXEL ? seaBlue : hullWood;
+  C.bumperCap = [0.55, 0.48, 0.38];
+  C.violet = PIXEL ? seaBlue : hullWood;
   C.red = [1.0, 0.48, 0.18];         // hot shots burn ember
   C.ember = [1.0, 0.48, 0.18];       // #FF7A2E Ferry Ramp
   C.emberDeep = [0.55, 0.24, 0.08];
@@ -64,7 +70,7 @@ function applyDiscipline() {
   C.water = [0.03, 0.09, 0.13];      // midnight sea around hull
   C.stone = [0.34, 0.32, 0.30];
   C.gold = [1.0, 0.83, 0.42];        // #FFD36B, lit accents only
-  TRIM = C.brass;
+  TRIM = C['brass'];
   if (PIXEL) {
     // G pixel law: dressing, decks and harbour masses go
     // midnight sea-blue; hull wood + brass keep only the true
@@ -75,7 +81,7 @@ function applyDiscipline() {
     C.woodLight = [0.30, 0.22, 0.11];
     C.dark = [0.04, 0.08, 0.12];
   }
-}
+};
 
 /** Flat disc fan lying in the floor plane (for sensor lamps / glows). */
 function disc(mb, cx, cz, r, y, col, segs = 20) {
@@ -132,8 +138,8 @@ function buildRamp(mb) {
     // v1.0.8: the ferry ramp is the EMBER ramp — saturated molten
     // orange deck, the complementary pole to the teal gold-lane.
     strip(-half + 5, half - 5, 0, C.ember);
-    strip(-half, -half + 5, 3, TRIM);
-    strip(half - 5, half, 3, TRIM);
+    const railEdges = [[-half, -half + 5], [half - 5, half]];
+    for (const [off0, off1] of railEdges) strip(off0, off1, 3, TRIM);
     // Skirts down toward the floor on both edges.
     for (const s of [-1, 1]) {
       mb.quad(
@@ -160,14 +166,20 @@ function buildEnvironment(mb, mb2, mbPlain) {
     // right wrap
     [710, -500, 230, 470, 210], [600, -80, 220, 580, 210], [620, 320, 230, 440, 200],
   ];
-  blocks.forEach(([x, z, w, h, d], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, PIXEL ? [0.62, 0.78, 0.95] : [1.02, 0.96, 0.86]));
+  const blockTint = PIXEL ? [0.62, 0.78, 0.95] : [1.02, 0.96, 0.86];
+  blocks.forEach(([x, z, w, h, d], i) => {
+    (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, blockTint);
+  });
   // Waterfront row: low blocks just behind the cabinet — the only city
   // a steep main camera can see, standing over the arch.
   const front = [
     [-640, -740, 190, 170], [-430, -720, 170, 220], [-225, -745, 180, 150],
     [0, -725, 170, 200], [225, -740, 185, 165], [435, -720, 175, 215], [645, -745, 195, 180],
   ];
-  front.forEach(([x, z, w, h], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, PIXEL ? [0.66, 0.82, 0.98] : [1.12, 1.02, 0.86]));
+  const frontTint = PIXEL ? [0.66, 0.82, 0.98] : [1.12, 1.02, 0.86];
+  front.forEach(([x, z, w, h], i) => {
+    (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, frontTint);
+  });
   // Ferry at the horizon.
   mbPlain.box(0, 16, -870, 430, 38, 74, C.dark);
   mbPlain.box(-40, 50, -870, 240, 32, 54, C.cream);
@@ -216,15 +228,17 @@ function ropeCoil(mb, tx, ty, baseY, r = 10) {
 function lampPost(mb, lit, tx, ty, baseY, h) {
   const [x, z] = W(tx, ty);
   mb.cylinder(x, z, 2.5, baseY, h, IRON, IRON, 8);
-  lit.sphere(x, baseY + h + 4, z, 10, [1.0, 0.97, 0.88], 8, 10); // white-hot lamp heart (lum > 200 after exposure)
+  const lampHeart = [1.0, 0.97, 0.88];
+  lit.sphere(x, baseY + h + 4, z, 10, lampHeart, 8, 10);
   LAMPS.push({ x, y: baseY + h + 4, z });
 }
 function deckBox(mb, tx, ty, w, d, h) {
   // v1.0.8: dressing decks painted by side — emberDeep on the
   // molten left, tealDeep on the cold right, wood tops retained.
   const [x, z] = W(tx, ty);
-  if (PIXEL) mb.box(x, h / 2, z, w, h, d, [0.07, 0.16, 0.22], [0.10, 0.22, 0.30]);
-  else mb.box(x, h / 2, z, w, h, d, tx < 360 ? C.emberDeep : C.tealDeep, DISCIPLINED ? C.wood : C.woodLight);
+  const sideTone = PIXEL ? [0.07, 0.16, 0.22] : tx < 360 ? C.emberDeep : C.tealDeep;
+  const topTone = PIXEL ? [0.10, 0.22, 0.30] : DISCIPLINED ? C.wood : C.woodLight;
+  mb.box(x, h / 2, z, w, h, d, sideTone, topTone);
 }
 
 /** The 2D build's playfield dressing raised into props: the jetty
@@ -285,7 +299,8 @@ function buildDressing(mb, lit) {
   {
     const [x, z] = W(603, 689);
     mb.box(x, 11, z, 38, 22, 20, C.dark, C.dark);
-    mb.prism(x - 19, z, x + 19, z, 22, 7, 24, PIXEL ? [0.06, 0.14, 0.20] : C.woodDark, PIXEL ? [0.06, 0.14, 0.20] : C.woodDark);
+    const roofTone = PIXEL ? [0.06, 0.14, 0.20] : C.woodDark;
+    mb.prism(x - 19, z, x + 19, z, 22, 7, 24, roofTone, roofTone);
   }
   crate(mb, 588, 732, 26, 0);
   barrel(mb, 620, 718, 0);
@@ -316,7 +331,9 @@ function buildCrew(mb) {
   // The HARBOURMASTER keeps the rear quay strip behind the cabinet —
   // the stretch of harbour the portrait main camera sees past the
   // table (side docks fall outside its frustum entirely).
-  mb.box(0, 0, -640, 920, 12, 54, PIXEL ? [0.06, 0.14, 0.20] : C.woodDark, PIXEL ? [0.09, 0.20, 0.28] : C.wood); // quay strip, top at y=6
+  const quaySide = PIXEL ? [0.06, 0.14, 0.20] : C.woodDark;
+  const quayTop = PIXEL ? [0.09, 0.20, 0.28] : C.wood;
+  mb.box(0, 0, -640, 920, 12, 54, quaySide, quayTop);
   crewFigure(mb, 0, -640, 6, [0.2, 0.27, 0.44], C.dark);
   CREW.push({ name: 'THE HARBOURMASTER', x: 0, y: 6 + 88, z: -640 });
   // THE FERRYMAN and THE LAMPLIGHTER stand on stacked-crate platforms
@@ -336,7 +353,8 @@ function buildCrew(mb) {
   // Ferryman/Lamplighter/Harbourmaster at the table edge (spec
   // point 7) carry the crew presence in these frames.
   if (STAGE.crewClear) return;
-  const K = 2.3, BASE = 71;
+  const K = 2.3;
+  const BASE = 71;
   for (const tx of [180, 540]) {
     crate(mb, tx, 1147, 38, 5); // platform step 1: top at y=43
     crate(mb, tx, 1147, 28, 43); // platform step 2: top at y=71
@@ -380,7 +398,9 @@ export const SHOT_BADGES = [
 ].map(([x, y], i) => ({ n: i + 1, name: NAMED_SHOTS[i], x, y }));
 
 export function buildScene(gl, table, tex) {
-  applyDiscipline();
+  const discipline = applyDiscipline;
+  discipline();
+  const trimTone = TRIM;
   const items = [];
   const add = (mb, opts = {}) => { if (mb.data.length) items.push({ mesh: mb.build(gl), ...opts }); };
 
@@ -389,7 +409,8 @@ export function buildScene(gl, table, tex) {
     const mb = new MeshBuilder();
     mb.quad([-360, 0, -587], [-360, 0, 587], [360, 0, 587], [360, 0, -587], [1, 1, 1],
       [[0, 0], [0, 1], [1, 1], [1, 0]]);
-    add(mb, { texture: tex.floor, floor: true });
+    const floorOpts = { texture: tex.floor, floor: true };
+    add(mb, floorOpts);
   }
   // --- Cabinet + rails from the frozen segment data ---
   {
@@ -397,7 +418,7 @@ export function buildScene(gl, table, tex) {
     for (const s of table.segments) {
       const [ax, az] = W(s.x1, s.y1), [bx, bz] = W(s.x2, s.y2);
       const isArch = s.y1 < 340 && s.y2 < 340 && Math.abs(s.x1 - s.x2) < 90;
-      if (isArch) mb.prism(ax, az, bx, bz, 0, 20, 12, C.woodDark, TRIM);
+      if (isArch) mb.prism(ax, az, bx, bz, 0, 20, 12, C.woodDark, trimTone);
       // v1.0.8: slingshots wear the complementary pair — ember on
       // the molten left, teal on the cold right, cream striking faces.
       else if (s.kind === 'slingL') mb.prism(ax, az, bx, bz, 0, 16, 10, C.emberDeep, C.ember);
@@ -409,9 +430,12 @@ export function buildScene(gl, table, tex) {
     mb.box(-360 - 16, 4, 0, 26, 30, 1230, C.woodDark, C.wood);
     mb.box(360 + 16, 4, 0, 26, 30, 1230, C.woodDark, C.wood);
     mb.box(0, 4, 587 + 16, 770, 30, 26, C.woodDark, C.wood);
-    mb.box(-360 - 16, 20.5, 0, 28, 3, 1232, TRIM, TRIM);
-    mb.box(360 + 16, 20.5, 0, 28, 3, 1232, TRIM, TRIM);
-    mb.box(0, 20.5, 587 + 16, 772, 3, 28, TRIM, TRIM);
+    const skirtTrims = [
+      [-360 - 16, 20.5, 0, 28, 3, 1232],
+      [360 + 16, 20.5, 0, 28, 3, 1232],
+      [0, 20.5, 587 + 16, 772, 3, 28],
+    ];
+    for (const t of skirtTrims) mb.box(t[0], t[1], t[2], t[3], t[4], t[5], trimTone, trimTone);
     add(mb);
   }
   // --- Circles: bumpers, posts, targets ---
@@ -429,7 +453,9 @@ export function buildScene(gl, table, tex) {
         // v1.0.8: buoy bumpers in the enamel set — violet bodies,
         // caps cycling ember / teal / gold so the cluster reads
         // multicoloured at judge size.
-        const capCols = DISCIPLINED ? [C.ember, C.teal, C.ember, C.teal] : [C.ember, C.teal, C.gold, C.red];
+        const capCols = DISCIPLINED
+          ? [C.ember, C.teal, C.ember, C.teal]
+          : [C.ember, C.teal, C.gold, C.red];
         const cap = capCols[bumpers.length % capCols.length];
         mb.cylinder(wx, wz, cir.r, 0, 24, C.violet, C.violet, 20);
         mb.cylinder(wx, wz, cir.r - 5, 24, 7, cap, C.bumperCap, 20);
@@ -439,7 +465,7 @@ export function buildScene(gl, table, tex) {
         const tcol = (wx < 0) ? C.red : C.teal;
         mb.box(wx, 13, wz, 15, 26, 15, tcol, C.cream);
       } else {
-        mb.cylinder(wx, wz, cir.r, 0, 17, C.brass, TRIM, 10);
+        mb.cylinder(wx, wz, cir.r, 0, 17, C.brass, trimTone, 10);
       }
     }
     add(mb);
@@ -447,15 +473,17 @@ export function buildScene(gl, table, tex) {
   }
   // --- Medallion coins (textured faces) ---
   {
+    const [compassX, compassZ] = W(330, 890);
+    const [anchorX, anchorZ] = W(465, 895);
     const side = new MeshBuilder();
-    side.cylinder(...(() => { const [x, z] = W(330, 890); return [x, z]; })(), 84, 0, 10, C.brass, C.brass, 36);
-    side.cylinder(...(() => { const [x, z] = W(465, 895); return [x, z]; })(), 30, 0, 9, C.brass, C.brass, 24);
+    side.cylinder(compassX, compassZ, 84, 0, 10, C.brass, C.brass, 36);
+    side.cylinder(anchorX, anchorZ, 30, 0, 9, C.brass, C.brass, 24);
     add(side);
     const face = new MeshBuilder();
-    disc(face, ...(() => { const [x, z] = W(330, 890); return [x, z]; })(), 84, 10.6, [1, 1, 1], 36);
+    disc(face, compassX, compassZ, 84, 10.6, [1, 1, 1], 36);
     add(face, { texture: tex.compass });
     const face2 = new MeshBuilder();
-    disc(face2, ...(() => { const [x, z] = W(465, 895); return [x, z]; })(), 30, 9.6, [1, 1, 1], 24);
+    disc(face2, anchorX, anchorZ, 30, 9.6, [1, 1, 1], 24);
     add(face2, { texture: tex.anchor });
   }
   // --- Diamond gem inserts (v1.0.8): unlit gem discs on the
@@ -470,7 +498,8 @@ export function buildScene(gl, table, tex) {
       // Variant F: dim dark-amber sockets only — the floor's
       // triangle inserts carry the lit sequence, so an unlit
       // rainbow column never shouts over the shots that matter.
-      disc(mb, x, z, 13, 2.2, DISCIPLINED ? [0.29, 0.18, 0.07] : col, 4);
+      const socketTone = DISCIPLINED ? [0.29, 0.18, 0.07] : col;
+      disc(mb, x, z, 13, 2.2, socketTone, 4);
     });
     add(mb, { unlit: true });
   }
@@ -517,7 +546,7 @@ export function buildScene(gl, table, tex) {
     // the saturated accent the eye lands on at the drain.
     const mb = new MeshBuilder();
     mb.box(33, 8, 0, 66, 16, 21, C.red, C.cream);
-    mb.cylinder(0, 0, 13, 0, 19, C.brass, TRIM, 14);
+    mb.cylinder(0, 0, 13, 0, 19, C.brass, trimTone, 14);
     dyn.flipper = mb.build(gl);
   }
   {
@@ -538,8 +567,9 @@ export function buildScene(gl, table, tex) {
       mb.quad([x1, yb1, -hw1], [x0, yb0, -hw0], [x0, yt0, -hw0], [x1, yt1, -hw1], col); // -z side
       mb.quad([x1, yb1, hw1], [x1, yb1, -hw1], [x1, yt1, -hw1], [x1, yt1, hw1], col); // tip cap
     };
-    seg(8, 13, 3, 19, 68, 8.5, 4, 17, C.cream); // bat body, tapering
-    seg(68, 9.2, 3.3, 17.7, 92, 6.7, 4.3, 16.3, [0.45, 0.12, 0.1]); // rubber band, proud of the body
+    seg(8, 13, 3, 19, 68, 8.5, 4, 17, C.cream);
+    const rubberTone = [0.45, 0.12, 0.1];
+    seg(68, 9.2, 3.3, 17.7, 92, 6.7, 4.3, 16.3, rubberTone);
     dyn.flipperFG = mb.build(gl);
   }
   {
@@ -570,12 +600,12 @@ export function buildScene(gl, table, tex) {
   }
   {
     const mb = new MeshBuilder();
-    mb.box(0, 22, 0, 70, 6, 9, C.amber, TRIM);
+    mb.box(0, 22, 0, 70, 6, 9, C.amber, trimTone);
     dyn.beacon = mb.build(gl);
   }
   {
     const mb = new MeshBuilder();
-    mb.box(0, 17, 0, 46, 34, 7, C.brass, TRIM);
+    mb.box(0, 17, 0, 46, 34, 7, C.brass, trimTone);
     dyn.spinner = mb.build(gl);
   }
   {
@@ -592,13 +622,16 @@ export function buildScene(gl, table, tex) {
     // Tide gauge fill bar: anchored at the near end (table y 960),
     // extends toward the far end; the renderer scales z by tide %.
     const mb = new MeshBuilder();
-    mb.box(0, 3, -170, 20, 6, 340, [0.85, 0.42, 0.10], [1.0, 0.62, 0.18]); // the tide is molten: ember fill, hot top
+    const tideSide = [0.85, 0.42, 0.10];
+    const tideTop = [1.0, 0.62, 0.18];
+    mb.box(0, 3, -170, 20, 6, 340, tideSide, tideTop);
     dyn.tideBar = mb.build(gl);
   }
   {
     // Translucent tide fill over the lower playfield (unit quad).
     const mb = new MeshBuilder();
-    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [1.15, 0.34, 0.05]); // molten tide sheet
+    const sheetTone = [1.15, 0.34, 0.05];
+    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], sheetTone);
     dyn.tideFill = mb.build(gl);
   }
   {
@@ -619,12 +652,22 @@ export function buildScene(gl, table, tex) {
     // Lane lamp discs: lit and unlit variants. v1.0.8 adds the
     // multicoloured lamp set (ember/amber/gold/teal) so the
     // T-I-D-E columns burn in four colours, not one.
-    const lit = new MeshBuilder(); disc(lit, 0, 0, 38, 0, [1.0, 0.95, 0.65], 20); // lit lane lamps burn near-white (lum > 200)
-    const dim = new MeshBuilder(); disc(dim, 0, 0, 24, 0, DISCIPLINED ? [0.29, 0.18, 0.07] : [0.32, 0.3, 0.28], 20);
+    const litTone = [1.0, 0.95, 0.65];
+    const lit = new MeshBuilder();
+    disc(lit, 0, 0, 38, 0, litTone, 20);
+    const dimTone = DISCIPLINED ? [0.29, 0.18, 0.07] : [0.32, 0.3, 0.28];
+    const dim = new MeshBuilder();
+    disc(dim, 0, 0, 24, 0, dimTone, 20);
     dyn.laneLit = lit.build(gl);
     dyn.laneDim = dim.build(gl);
-    dyn.laneCols = (DISCIPLINED ? [[1.0, 0.48, 0.18], [1.0, 0.83, 0.42], [1.0, 0.83, 0.42], [0.25, 0.88, 0.77]] : [[1.0, 0.45, 0.12], [1.0, 0.66, 0.2], [1.0, 0.85, 0.35], [0.15, 0.9, 0.85]])
-      .map((col) => { const m = new MeshBuilder(); disc(m, 0, 0, 38, 0, col, 20); return m.build(gl); });
+    const laneTones = DISCIPLINED
+      ? [[1.0, 0.48, 0.18], [1.0, 0.83, 0.42], [1.0, 0.83, 0.42], [0.25, 0.88, 0.77]]
+      : [[1.0, 0.45, 0.12], [1.0, 0.66, 0.2], [1.0, 0.85, 0.35], [0.15, 0.9, 0.85]];
+    dyn.laneCols = laneTones.map((col) => {
+      const m = new MeshBuilder();
+      disc(m, 0, 0, 38, 0, col, 20);
+      return m.build(gl);
+    });
   }
   {
     // Lighthouse beam: a long translucent quad pair.

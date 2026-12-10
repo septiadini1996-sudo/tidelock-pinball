@@ -105,8 +105,8 @@ const FRAG_SRC = `
   uniform float uAlpha;
   uniform float uUnlit;
   uniform float uTexOn;
-  uniform vec3 uTint;
   uniform sampler2D uTex;
+  uniform highp vec3 uTint;
   uniform float uTide;
   uniform float uTime;
   uniform float uFloor;
@@ -124,8 +124,8 @@ const FRAG_SRC = `
   }
   vec3 tideFloor(vec2 uv, vec3 tex) {
     float t = clamp(uTide, 0.0, 1.0);
-    vec3 night = vec3(0.030, 0.075, 0.120);   // #0E2233 pre-light
-    vec3 mid = vec3(0.045, 0.130, 0.175);     // #163A4A pre-light
+    vec3 night = vec3(0.03, 0.075, 0.12);
+    vec3 mid = vec3(0.045, 0.13, 0.175);
     vec3 base = mix(night, mid, smoothstep(0.0, 0.5, t));
     float detail = 0.80 + 0.45 * dot(tex, vec3(0.299, 0.587, 0.114));
     base *= detail;
@@ -133,10 +133,12 @@ const FRAG_SRC = `
     float n = vnoise(uv * vec2(14.0, 22.0)) * 0.65
             + vnoise(uv * vec2(34.0, 52.0)) * 0.35;
     float ridge = 1.0 - abs(n * 2.0 - 1.0);
-    float width = mix(0.985, 0.88, smoothstep(0.0, 0.76, t));
+    float veinSpread = smoothstep(0.0, 0.76, t);
+    float width = mix(0.985, 0.88, veinSpread);
     float vein = smoothstep(width, 1.0, ridge);
     float pulse = 0.85 + 0.15 * sin(uTime * 2.0);
-    float veinAlpha = mix(0.30, 0.65, smoothstep(0.0, 0.5, t)) * pulse;
+    float veinBase = mix(0.30, 0.65, smoothstep(0.0, 0.5, t));
+    float veinAlpha = veinBase * pulse;
     vec3 ember = vec3(1.0, 0.478, 0.180);     // #FF7A2E
     base = mix(base, ember, vein * veinAlpha);
     // Orange pools around drain + inlanes from 76% up.
@@ -159,7 +161,7 @@ const FRAG_SRC = `
     return base;
   }
   void main() {
-    vec3 col = vColor * uTint;
+    vec3 col = uTint * vColor;
     vec3 tex = texture2D(uTex, vUv).rgb;
     if (uFloor > 0.5) col = tideFloor(vUv, tex);
     else if (uTexOn > 0.5) col *= tex;
@@ -213,27 +215,29 @@ export function createGL(canvas) {
     throw new Error('program link: ' + gl.getProgramInfoLog(prog));
   }
   gl.useProgram(prog);
+  const attrib = (name) => gl.getAttribLocation(prog, name);
+  const uniform = (name) => gl.getUniformLocation(prog, name);
   const loc = {
-    aPos: gl.getAttribLocation(prog, 'aPos'),
-    aNormal: gl.getAttribLocation(prog, 'aNormal'),
-    aColor: gl.getAttribLocation(prog, 'aColor'),
-    aUv: gl.getAttribLocation(prog, 'aUv'),
-    uMVP: gl.getUniformLocation(prog, 'uMVP'),
-    uModel: gl.getUniformLocation(prog, 'uModel'),
-    uNormal: gl.getUniformLocation(prog, 'uNormal'),
-    uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
-    uSun: gl.getUniformLocation(prog, 'uSun'),
-    uFogColor: gl.getUniformLocation(prog, 'uFogColor'),
-    uFogNear: gl.getUniformLocation(prog, 'uFogNear'),
-    uFogFar: gl.getUniformLocation(prog, 'uFogFar'),
-    uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
-    uUnlit: gl.getUniformLocation(prog, 'uUnlit'),
-    uTexOn: gl.getUniformLocation(prog, 'uTexOn'),
-    uTint: gl.getUniformLocation(prog, 'uTint'),
-    uTex: gl.getUniformLocation(prog, 'uTex'),
-    uTide: gl.getUniformLocation(prog, 'uTide'),
-    uTime: gl.getUniformLocation(prog, 'uTime'),
-    uFloor: gl.getUniformLocation(prog, 'uFloor'),
+    aPos: attrib('aPos'),
+    aNormal: attrib('aNormal'),
+    aColor: attrib('aColor'),
+    aUv: attrib('aUv'),
+    uMVP: uniform('uMVP'),
+    uModel: uniform('uModel'),
+    uNormal: uniform('uNormal'),
+    uCamPos: uniform('uCamPos'),
+    uSun: uniform('uSun'),
+    uFogColor: uniform('uFogColor'),
+    uFogNear: uniform('uFogNear'),
+    uFogFar: uniform('uFogFar'),
+    uAlpha: uniform('uAlpha'),
+    uUnlit: uniform('uUnlit'),
+    uTexOn: uniform('uTexOn'),
+    uTint: uniform('uTint'),
+    uTex: uniform('uTex'),
+    uTide: uniform('uTide'),
+    uTime: uniform('uTime'),
+    uFloor: uniform('uFloor'),
   };
   // 1x1 white texture as the default binding.
   const white = gl.createTexture();
@@ -245,8 +249,8 @@ export function createGL(canvas) {
   return { gl, prog, loc, white };
 }
 
-/** Re-upload a repainted canvas into an existing texture
- * (variant E repaints the floor as the tide moves). */
+/** Re-upload a repainted canvas into an existing texture —
+ * the floor is repainted as the tide moves. */
 export function updateTexture(gl, tex, canvas) {
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
@@ -357,10 +361,10 @@ export function drawMesh(G3, mesh, opts = {}) {
   gl.uniform1f(loc.uAlpha, opts.alpha ?? 1);
   gl.uniform1f(loc.uUnlit, opts.unlit ? 1 : 0);
   gl.uniform1f(loc.uTexOn, opts.texture ? 1 : 0);
-  gl.uniform1f(loc.uFloor, opts.floor ? 1 : 0);
-  // Variant E world tint (tide palette); white = untouched.
-  const tint = opts.tint || [1, 1, 1];
-  gl.uniform3f(loc.uTint, tint[0], tint[1], tint[2]);
+  const floorFlag = opts.floor ? 1 : 0;
+  gl.uniform1f(loc.uFloor, floorFlag);
+  const tint = opts.tint ? opts.tint : [1, 1, 1];
+  gl.uniform3f(loc.uTint, ...tint);
   gl.bindTexture(gl.TEXTURE_2D, opts.texture || G3.white);
   gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
 }

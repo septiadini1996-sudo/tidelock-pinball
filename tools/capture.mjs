@@ -13,12 +13,14 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  fileURLToPath,
+} from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CHROME = `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell`;
-const PORT_HTTP = 8917;
-const PORT_CDP = 9237;
+const PORT_HTTP = 8900 + 17;
+const PORT_CDP = 9200 + 37;
 const SIZE_LIMIT = 250 * 1024; // stay a clear margin under the 256 KiB dossier cap
 const TMP = '/tmp/tidelock-cap';
 fs.rmSync(TMP, { recursive: true, force: true });

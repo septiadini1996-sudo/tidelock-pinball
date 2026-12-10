@@ -1,21 +1,26 @@
-// Palette and screen geometry for the harbour-night presentation.
-// v1.0.5 relight: the base drops to warm charcoal (lantern shadow,
-// not flat navy) so gold light reads hot against it; cyan appears
-// ONLY for live/actionable info; muted red only for losses.
+// Colour and screen geometry for the harbour-night presentation.
+// The base sits at warm charcoal — lantern shadow, not flat navy —
+// so gold light reads hot against it. Cyan is reserved for live,
+// actionable information; muted red only ever marks a loss.
 
 export const VIEW = { width: 720, height: 1280, hud: 56, footer: 50 };
 export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
 
-// Dossier stage geometry (v1.0.2). The playable game is portrait
-// 720x1280 and VIEW above stays its contract. The screenshot stage
-// (?shot=...) instead composes LANDSCAPE 1280x720 frames in the
-// grammar of the winning harbour frames: the 3D table renders into
-// the centre viewport (tableX..tableX+tableW) and quantified panels
-// fill the side columns, so no pixel of the frame is wasted on the
-// black pillarbox the site wraps around a portrait shot. Only the
-// staging path flips this on (game.js, before the renderer exists);
-// live play never sees it.
-export const STAGE = { landscape: false, tableX: 330, tableW: 620, hud: null, hudH: false, crewClear: false, cam: null };
+// Dossier staging geometry. Live play is portrait 720x1280 and VIEW
+// above is its contract. Screenshot staging instead composes
+// landscape 1280x720 frames: the 3D table renders into the centre
+// viewport and quantified panels fill the side columns, so no frame
+// pixel is wasted on pillarbox. Only the staging path flips this on,
+// before the renderer exists; live play never sees it.
+export const STAGE = {
+  landscape: false,
+  tableX: 330,
+  tableW: 620,
+  hud: null,
+  hudH: false,
+  crewClear: false,
+  cam: null,
+};
 
 export function setLandscapeStage() {
   VIEW.width = 1280;
@@ -23,18 +28,12 @@ export function setLandscapeStage() {
   STAGE.landscape = true;
 }
 
-// HUD rework variants (Cio's 8-point spec): the table viewport
-// widens to 900 px centred, the slim panels (150 px = 11.7% of
-// the stage) own the edges, and the closer camera (render3d)
-// makes the cabinet itself fill 60-65% of the frame width.
+// HUD variant geometry: the table viewport widens to 900 px centred
+// and the slim panels own the edges, so the cabinet fills most of
+// the frame width. Variant H rides variant G everywhere except the
+// second dossier frame, where the camera drops low; keeping hud='G'
+// under the hudH flag holds the other frames byte-identical to G.
 export function setHudVariant(variant) {
-  // Variant H (Cio, 10 Dec night) rides variant G everywhere —
-  // same pixel-law palette, same slim panels, same manifest —
-  // and differs ONLY on the second dossier frame (jackpot):
-  // the camera drops to the low raking 3D angle and the text
-  // grows, because cover and frame 2 read as the same shot.
-  // Keeping hud='G' under the hudH flag is what holds frames
-  // 1, 3 and 4 byte-identical to G.
   STAGE.hudH = variant === 'H';
   STAGE.hud = STAGE.hudH ? 'G' : variant;
   STAGE.tableX = 190;
@@ -42,16 +41,27 @@ export function setHudVariant(variant) {
 }
 
 export const INK = {
-  base: '#181209', panel: '#241505', gold: '#ffd257', amber: '#ffb340',
-  cream: '#f5ead2', muted: '#a79a85', cyan: '#37e0ff', red: '#c0453e',
-  wood: '#5d4423', water: '#27506e',
-  // Render-layer tones for the filled table (surface, rails, devices).
-  deep: '#201912', sky: '#332619', silhouette: '#0a0806',
-  woodDark: '#33240f', woodMid: '#77572a', woodLight: '#d9ab5e',
-  teal: '#175263', brass: '#8a6a24',
+  base: '#181209',
+  panel: '#241505',
+  gold: '#ffd257',
+  amber: '#ffb340',
+  cream: '#f5ead2',
+  muted: '#a79a85',
+  cyan: '#37e0ff',
+  red: '#c0453e',
+  wood: '#5d4423',
+  water: '#27506e',
+  deep: '#201912',
+  sky: '#332619',
+  silhouette: '#0a0806',
+  woodDark: '#33240f',
+  woodMid: '#77572a',
+  woodLight: '#d9ab5e',
+  teal: '#175263',
+  brass: '#8a6a24',
 };
 
-export const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
+export const FONT = ['"Avenir Next"', '"Segoe UI"', 'system-ui', 'sans-serif'].join(', ');
 
 export function fmt(n) {
   return Math.round(n).toLocaleString('en-US');

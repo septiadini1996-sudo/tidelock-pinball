@@ -3,16 +3,16 @@
 // (part 2, the screenshot seller), then the ferry behind the top
 // lane (part 3), souls arcing aboard (part 4), and the HUD boards,
 // countdown, formula banner and crew (part 6). Every number and
-// name comes from game/ferry.js state; this file only paints.
+// name is read from ferry state; this module only paints.
 // Colour law: midnight sea-blue floor family, hull wood + brass
 // structure, lit accents only where the eye must go — ember for
 // the molten tide and hot shots, teal for the tide path, liquid
 // gold for the ferry's lit windows and the wager. No purple.
 
 import {
-  FERRY, FERRY_ROSTER, aboardCount, boardingLeft, ferryCrossing,
-  ferryWager, harbourDim, nextSoul, tideLevel, waitingSouls,
-} from '../ferry.js';
+  FERRY, FERRY_ROSTER, aboardCount, boardingLeft,
+  ferryCrossing, ferryWager, harbourDim, nextSoul,
+  tideLevel, waitingSouls } from '../ferry.js';
 import { FONT, INK, STAGE, fmt } from './palette.js';
 
 const SEA = '#0E2233';
@@ -68,7 +68,7 @@ function calmTowers(ctx) {
         ? 'rgba(255,211,107,0.17)' : 'rgba(255,180,90,0.06)';
       ctx.fillRect(wx, wy, 7, 10);
     }
-    // Facade dimming wedges flank the cabinet, but they must
+    // Dimming wedges flank the cabinet facades, but they must
     // never read as a leftover dark rectangle: alpha falls to
     // zero at the inner edge and the plane runs the full stage
     // height, so no straight edge survives on the table
@@ -120,7 +120,8 @@ function liquidTide(ctx, lf) {
     const reach = 0.35 + hash(seed + 1) * 0.65;
     const yTop = Math.max(edgeY + 6, footY - (footY - edgeY) * reach);
     ctx.strokeStyle = 'rgba(255,122,46,0.3)';
-    ctx.lineWidth = 3.2;
+    const veinWidth = 3.2;
+    ctx.lineWidth = veinWidth;
     ctx.beginPath();
     ctx.moveTo(x0, footY);
     let x = x0;
@@ -131,7 +132,7 @@ function liquidTide(ctx, lf) {
     }
     ctx.stroke();
   }
-  // Ember pools where the molten tide gathers around devices.
+  // Ember pools gather where the molten tide meets devices.
   for (let i = 0; i < 9; i += 1) {
     const px = 360 + hash(i * 31) * 560;
     const py = edgeY + 40 + hash(i * 17) * Math.max(60, footY - edgeY - 70);
@@ -179,9 +180,9 @@ function ferryShip(ctx, lf) {
   // Lowered until her waterline rests on the gold floor at the
   // head of the table, behind the top lane — she sails on the
   // molten tide, never floats over the harbour buildings.
-  const waterY = 282 + bob;
-  const hullW = 460; // ~60% of the table foot
-  const hullH = 46;
+  const waterY = 280 + 2 + bob;
+  const hullW = 400 + 60;
+  const hullH = 40 + 6;
   ctx.save();
   // Roll = 0, pitch = 0 (Cio, 11 Dec 02:59): the ship stands
   // upright, funnel and mast vertical. The ~18-degree yaw is
@@ -217,17 +218,15 @@ function ferryShip(ctx, lf) {
     ctx.lineWidth = 2.4 - i * 0.3;
     ctx.beginPath();
     ctx.moveTo(cx - 196, waterY + 3 + i * 2);
-    ctx.quadraticCurveTo(
-      cx - 196 - reach * 0.55, waterY + spread * 0.55,
-      cx - 196 - reach, waterY + spread,
-    );
+    const wakeCtrlA = [cx - 196 - reach * 0.55, waterY + spread * 0.55];
+    const wakeEndA = [cx - 196 - reach, waterY + spread];
+    ctx.quadraticCurveTo(wakeCtrlA[0], wakeCtrlA[1], wakeEndA[0], wakeEndA[1]);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(cx - 196, waterY + 3 + i * 2);
-    ctx.quadraticCurveTo(
-      cx - 196 - reach * 0.55, waterY - spread * 0.18,
-      cx - 196 - reach, waterY - spread * 0.34,
-    );
+    const wakeCtrlB = [cx - 196 - reach * 0.55, waterY - spread * 0.18];
+    const wakeEndB = [cx - 196 - reach, waterY - spread * 0.34];
+    ctx.quadraticCurveTo(wakeCtrlB[0], wakeCtrlB[1], wakeEndB[0], wakeEndB[1]);
     ctx.stroke();
   }
   // Wake glow on the molten water.
@@ -238,9 +237,11 @@ function ferryShip(ctx, lf) {
   ctx.fillRect(cx - 340, waterY - 6, 680, 34);
   // Hull: warm wood, tapered bow and stern, brass sheer line.
   const hull = ctx.createLinearGradient(0, waterY - hullH, 0, waterY);
-  hull.addColorStop(0, '#2b1a0e');
+  const hullTop = '#2b1a0e';
+  hull.addColorStop(0, hullTop);
   hull.addColorStop(0.55, '#1c1108');
-  hull.addColorStop(1, '#3a1e08'); // underside lit by the point light
+  const hullUnder = '#3a1e08';
+  hull.addColorStop(1, hullUnder);
   ctx.fillStyle = hull;
   ctx.beginPath();
   // Yawed hull: stern farther and a touch higher, bow nearer,
@@ -280,7 +281,7 @@ function ferryShip(ctx, lf) {
   ctx.stroke();
   // Portholes burning gold along the hull.
   for (let i = 0; i < 11; i += 1) {
-    const px = cx - 196 + i * 40;
+    const px = cx - 200 + 4 + i * 40;
     ctx.beginPath();
     ctx.arc(px, waterY - 21 + i * 0.7, 5, 0, Math.PI * 2);
     ctx.fillStyle = GOLD;
@@ -290,8 +291,8 @@ function ferryShip(ctx, lf) {
     ctx.stroke();
   }
   // Cabin block with a row of lit windows.
-  const cabW = 330;
-  const cabY = waterY - hullH - 40;
+  const cabW = 300 + 30;
+  const cabY = waterY - (hullH + 40);
   const cab = ctx.createLinearGradient(0, cabY, 0, cabY + 42);
   cab.addColorStop(0, '#6b4a2a');
   cab.addColorStop(1, '#402a15');
@@ -331,15 +332,17 @@ function ferryShip(ctx, lf) {
   ctx.closePath();
   ctx.fill();
   for (let i = 0; i < 9; i += 1) {
-    const wx = cx - cabW / 2 + 18 + i * 36;
+    const wx = cx - (cabW / 2 - 18) + i * 36;
     ctx.fillStyle = i % 3 === 1 ? '#fff3c4' : GOLD;
-    ctx.fillRect(wx, cabY + 11, 22, 20);
+    const winBox = [wx, cabY + 11, 22, 20];
+    ctx.fillRect(...winBox);
     ctx.strokeStyle = 'rgba(36,20,7,0.95)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(wx, cabY + 11, 22, 20);
+    ctx.strokeRect(...winBox);
     ctx.beginPath();
-    ctx.moveTo(wx + 11, cabY + 11);
-    ctx.lineTo(wx + 11, cabY + 31);
+    const mullionX = wx + 11;
+    ctx.moveTo(mullionX, cabY + 11);
+    ctx.lineTo(mullionX, cabY + 11 + 20);
     ctx.stroke();
   }
   // Funnel with deterministic smoke puffs.
@@ -367,17 +370,18 @@ function ferryShip(ctx, lf) {
   lampGlow.addColorStop(1, 'rgba(255,211,107,0)');
   ctx.fillStyle = lampGlow;
   ctx.beginPath();
-  ctx.arc(cx - 208, cabY - 38, 30, 0, Math.PI * 2);
+  const lampAt = [cx - 208, cabY - 38];
+  ctx.arc(lampAt[0], lampAt[1], 30, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#fff3c4';
   ctx.beginPath();
-  ctx.arc(cx - 208, cabY - 38, 5, 0, Math.PI * 2);
+  ctx.arc(lampAt[0], lampAt[1], 5, 0, Math.PI * 2);
   ctx.fill();
   // Souls on deck: one silhouette per passenger aboard, lanterns lit.
   const aboard = aboardCount(lf);
   for (let i = 0; i < aboard; i += 1) {
-    const sx = cx - 150 + i * 30;
-    const sy = waterY - hullH - 2 + i * 0.8; // feet on the yawed deck line
+    const sx = cx - (150 - i * 30);
+    const sy = waterY - (hullH + 2) + i * 0.8;
     ctx.fillStyle = '#14100c';
     ctx.beginPath();
     ctx.arc(sx, sy - 17, 6.5, 0, Math.PI * 2);
@@ -389,7 +393,8 @@ function ferryShip(ctx, lf) {
     ctx.fill();
   }
   ctx.restore();
-  return { cx, deckY: waterY - hullH - 20 };
+  const deckY = waterY - (hullH + 20);
+  return { cx, deckY };
 }
 
 // ---- part 4: souls arcing aboard + floating lines ------------------
@@ -695,10 +700,8 @@ function waitingDock(ctx, lf) {
   }
   // Queue back-to-front so the front soul paints last, on top.
   for (let slot = waiting.length - 1; slot >= 0; slot -= 1) {
-    waitingFigure(
-      ctx, waiting[slot],
-      DOCK.frontX - slot * DOCK.stepX, DOCK.feetY, lf.clock,
-    );
+    const queueX = DOCK.frontX - slot * DOCK.stepX;
+    waitingFigure(ctx, waiting[slot], queueX, DOCK.feetY, lf.clock);
   }
   ctx.restore();
 }
@@ -709,10 +712,12 @@ function boardingArcs(ctx, text, G, lf, ship) {
     // the soul vanishes from the dock and arcs 0.6 s to the deck.
     const from = { x: DOCK.frontX, y: DOCK.feetY - 30 };
     const slot = lf.aboard.indexOf(arc.index);
-    const to = { x: ship.cx - 150 + Math.max(slot, 0) * 30, y: ship.deckY };
+    const deckSlotX = ship.cx - 150 + Math.max(slot, 0) * 30;
+    const to = { x: deckSlotX, y: ship.deckY };
     const t = Math.min(1, arc.t);
     const midX = (from.x + to.x) / 2;
-    const midY = Math.max(185, Math.min(from.y, to.y) - 30 - arc.jitter * 30);
+    const arcPeak = Math.min(from.y, to.y) - 30 - arc.jitter * 30;
+    const midY = Math.max(185, arcPeak);
     const x = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * midX + t * t * to.x;
     const y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * midY + t * t * to.y;
     // Dotted leap path.
@@ -728,7 +733,7 @@ function boardingArcs(ctx, text, G, lf, ship) {
     soulFigure(ctx, x, y, 1.25, COATS[arc.index]);
   }
   lf.floaters.forEach((floater, i) => {
-    const y = 330 - floater.t * 34 - i * 30; // clear of the lowered hull
+    const y = 330 - (floater.t * 34 + i * 30);
     ctx.font = `800 21px ${FONT}`;
     const w = ctx.measureText(floater.text).width + 30;
     box(ctx, 640 - w / 2, y - 17, w, 34, 'rgba(13,34,51,0.92)', BRASS);
@@ -883,8 +888,9 @@ function topBanner(ctx, text, lf) {
     : lf.phase === FERRY.DEPARTING
       ? 'THE LAST FERRY SAILS'
       : `THE LAST FERRY — 0:${String(left).padStart(2, '0')}`;
-  box(ctx, 640 - 250, 84, 500, 38, 'rgba(13,34,51,0.96)', BRASS);
-  text(label, 640, 103, 26, GOLD, 'center', 800);
+  const bannerPaint = 'rgba(13,34,51,0.96)';
+  box(ctx, 640 - 250, 84, 500, 38, bannerPaint, BRASS);
+  text(label, 640, 84 + 19, 26, GOLD, 'center', 800);
 }
 
 function formulaBanner(ctx, text, lf) {
@@ -894,7 +900,7 @@ function formulaBanner(ctx, text, lf) {
   text(line, 640, 643, 27, CREAM, 'center', 800);
 }
 
-// Foreground pinball tell: giant ember flippers and the gold
+// Foreground pinball tell: giant ember flippers plus the gold
 // ball loom over the foot of the table, clear of the formula
 // banner — pinball must read instantly at contact-sheet size.
 function foregroundPinball(ctx, lf) {
@@ -935,7 +941,7 @@ function foregroundPinball(ctx, lf) {
     ctx.fill();
     ctx.restore();
   };
-  // The drain gap itself: a dark throat between the tips.
+  // The drain gap: a dark throat between the flipper tips.
   ctx.fillStyle = 'rgba(4,8,14,0.88)';
   ctx.beginPath();
   ctx.moveTo(548, 540);
@@ -959,13 +965,14 @@ function foregroundPinball(ctx, lf) {
   ctx.beginPath();
   ctx.arc(bx, by, 58, 0, Math.PI * 2);
   ctx.fill();
-  const ball = ctx.createRadialGradient(bx - 12, by - 14, 3, bx, by, 37);
-  ball.addColorStop(0, '#fff8dc');
-  ball.addColorStop(0.45, GOLD);
-  ball.addColorStop(1, '#b06a14');
-  ctx.fillStyle = ball;
+  const ballGrad = ctx.createRadialGradient(bx - 12, by - 14, 3, bx, by, 37);
+  ballGrad.addColorStop(0, '#fff8dc');
+  ballGrad.addColorStop(0.45, GOLD);
+  ballGrad.addColorStop(1, '#b06a14');
+  ctx.fillStyle = ballGrad;
   ctx.beginPath();
-  ctx.arc(bx, by, 36, 0, Math.PI * 2);
+  const ballR = 36;
+  ctx.arc(bx, by, ballR, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(60,30,4,0.8)';
   ctx.lineWidth = 2;
@@ -988,12 +995,18 @@ export function drawLastFerry(ctx, text, G) {
   const ship = ferryShip(ctx, lf);
   waitingDock(ctx, lf);
   boardingArcs(ctx, text, G, lf, ship);
-  foregroundPinball(ctx, lf);
+  const foreground = foregroundPinball;
+  foreground(ctx, lf);
   rosterBoard(ctx, text, lf);
   wagerBoard(ctx, text, lf);
   const cheer = lf.phase === FERRY.BOARDING;
-  crewFigure(ctx, text, 172, 596, 'THE FERRYMAN', '#1d4258', cheer);
-  crewFigure(ctx, text, 1108, 596, 'THE LAMPLIGHTER', '#175263', cheer);
+  const crewPair = [
+    [172, 'THE FERRYMAN', '#1d4258'],
+    [1108, 'THE LAMPLIGHTER', '#175263'],
+  ];
+  for (const [crewX, crewName, crewCoat] of crewPair) {
+    crewFigure(ctx, text, crewX, 596, crewName, crewCoat, cheer);
+  }
   topBanner(ctx, text, lf);
   formulaBanner(ctx, text, lf);
 }

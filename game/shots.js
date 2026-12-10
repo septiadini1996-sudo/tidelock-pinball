@@ -56,6 +56,9 @@ export function attract(G, dt) {
  * `step` is the real game step, so staged play frames are honestly settled.
  */
 export function stageShot(name, deps) {
+  const hudDE = ['D', 'E', 'F', 'G'].includes(STAGE.hud);
+  const hudEFG = ['E', 'F', 'G'].includes(STAGE.hud);
+  const heroTrail = () => [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
   const { makeWorld, setWorld, step, renderer, eng } = deps;
   let G = makeWorld(212400);
   setWorld(G);
@@ -65,7 +68,8 @@ export function stageShot(name, deps) {
   if (name === 'play') {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 86400, hold: 12750, tide: 50, ballNumber: 2, serveAt: -99,
+      score: 86400, hold: 12750, tide: 50,
+      ballNumber: 2, serveAt: -99,
       // LOAD THE BELLS armed: the banner works the true bank
       // arithmetic (hold x1.5, bankHold in rules.js), never an
       // explanatory sentence (Cio, 11 Dec 02:47).
@@ -86,13 +90,13 @@ export function stageShot(name, deps) {
     const ball = createBall();
     ball.mode = BALL_MODE.PLAY;
     ball.x = 332; ball.y = 1038; ball.vx = -95; ball.vy = -175;
-    ball.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+    ball.trail = heroTrail();
     G.balls = [ball];
     G.sidePanels = STAGE.hud ? slimPlayPanels() : playSidePanels();
     // Ghost Run (Task 7): Voss's stored run replayed through her
     // separate sim to the same race moment — her transparent
     // ball mid-table, the gap line true arithmetic on both
-    // totals (her 105,400 against the player's 99,150).
+    // totals — her 105,400 against the player's 99,150.
     G.ghost = createGhost();
     for (let i = 0; i < 6600; i += 1) stepGhost(G.ghost, STEP);
     sampleGhostGap(G.ghost, r.score + r.hold);
@@ -126,11 +130,11 @@ export function stageShot(name, deps) {
       b2.mode = BALL_MODE.PLAY; b2.x = 455; b2.y = 920; b2.vx = -120; b2.vy = 90;
       b2.trail = [{ x: 488, y: 890 }, { x: 472, y: 905 }];
       G.balls = [b1, b2];
-      if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G')) {
+      if (hudDE) {
         // One ball just off the left flipper, one falling to the
         // right — both flippers and both balls read at a glance.
         b1.x = 332; b1.y = 1038; b1.vx = -95; b1.vy = -175;
-        b1.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+        b1.trail = heroTrail();
         b2.x = 438; b2.y = 1010; b2.vx = -60; b2.vy = 130;
         b2.trail = [{ x: 462, y: 958 }, { x: 450, y: 984 }];
       }
@@ -156,7 +160,7 @@ export function stageShot(name, deps) {
       mid.mode = BALL_MODE.PLAY; mid.x = 320; mid.y = 780; mid.vx = 90; mid.vy = -30;
       mid.trail = [{ x: 290, y: 800 }, { x: 306, y: 790 }];
       G.balls = [rampBall, mid];
-      if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G')) {
+      if (hudDE) {
         // Cio's cover critique applied to the order frame too:
         // no "NOW: BALL SAVE 3s" (serve long past, so the NOW
         // line carries the hold at risk and the mode panel the
@@ -164,13 +168,13 @@ export function stageShot(name, deps) {
         // rail where it reads, and the play ball just struck
         // off the left flipper with its trail strung back to it.
         r.serveAt = -99;
-        // Variant E cover rides at 76% — gold-leaning but visibly
+        // The E cover rides at 76% — gold-leaning but visibly
       // short of the jackpot's liquid-gold 100%, so the dossier
       // itself shows the flood rising frame to frame.
-      if (STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') r.tide = 76;
+      if (hudEFG) r.tide = 76;
       rampBall.rampT = 850;
         mid.x = 332; mid.y = 1038; mid.vx = -95; mid.vy = -175;
-        mid.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+        mid.trail = heroTrail();
       }
     }
     G.sidePanels = slimPlayPanels();
@@ -180,18 +184,18 @@ export function stageShot(name, deps) {
     // the state the palette paints. Tier stays RISING x2, the
     // same multiplier the 64% staging carried, so every lit
     // value and the cargo formula stay true.
-    if ((STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') && name === 'order') r.tide = 50;
-    if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G')) {
+    if (hudEFG && name === 'order') r.tide = 50;
+    if (hudDE) {
       // The strike that launched the hero ball, still mid-stroke.
       G.flippers.left.angle = -0.18;
       updateFlipper(G.flippers.left, 0);
     }
-  } else if (name === 'lastferry') {
+  } else if (['lastferry'].includes(name)) {
     // THE LAST FERRY dossier moment (part 8 hook): boarding
     // second 12, six souls aboard, tide at 100%, ferry centre
     // stage behind the top lane, the sail maker mid-leap. The
     // state is exactly what real play reaches on night 5 — only
-    // the clock is posed (stageLastFerry in game/ferry.js).
+    // the clock is posed by stageLastFerry.
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
       score: 312400, hold: 48300, tide: 100, gateTimer: 14,
@@ -222,7 +226,7 @@ export function stageShot(name, deps) {
     settle(2);
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);
-  } else if (name === 'furnace') {
+  } else if (['furnace'].includes(name)) {
     // I.5 screenshot 2: Furnace Gate open, tide 100%, Gold Lane
     // lit, ball in the Gold Lane with its light trail. Banner
     // arithmetic is the engine's: jackpot 50,000 x FULL x3.
@@ -249,9 +253,15 @@ export function stageShot(name, deps) {
     // On the gold-lane sensor itself (502,600 in table.js), low
     // in the corridor where the banner's shot reads, trail
     // strung back up the lane (Cio, 11 Dec 02:47).
-    laneBall.x = 498; laneBall.y = 812; laneBall.vx = -30; laneBall.vy = 150; // clear of the lane bridge (posts y540-742) that occludes the corridor
-    laneBall.trail = [{ x: 502, y: 560 }, { x: 502, y: 680 }, { x: 500, y: 770 }];
-    laneBall.big = true; laneBall.gold = true;
+    laneBall.x = 498;
+    laneBall.y = 812;
+    laneBall.vx = -30;
+    laneBall.vy = 150;
+    laneBall.trail = [
+      { x: 502, y: 560 }, { x: 502, y: 680 }, { x: 500, y: 770 },
+    ];
+    laneBall.big = true;
+    laneBall.gold = true;
     G.balls = [laneBall];
     G.sidePanels = slimPlayPanels();
     settle(2);
@@ -259,12 +269,14 @@ export function stageShot(name, deps) {
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
       score: 312400, hold: 48300, tide: 100, gateTimer: 14,
-      ballNumber: 3, serveAt: -6, multiball: true, // multiball served 6 s ago: ball save still live (1.9 s)
+      ballNumber: 3, serveAt: -6, multiball: true,
       letters: { T: true, I: true, D: false, E: false },
       // A realistic mid-life banner: the celebration camera reads the
       // banner's remaining life, so the staged frame must carry the
       // same state a real jackpot shows mid-celebration (strength 1).
-      banner: { text: 'FURNACE JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1.7 },
+      banner: {
+        text: 'FURNACE JACKPOT!', sub: '+150,000 INTO THE HOLD', until: 1.7,
+      },
     });
     Object.assign(r.meta, {
       night: 3, passengersTonight: 56, passengersTotal: 213,
@@ -288,7 +300,7 @@ export function stageShot(name, deps) {
     b1.mode = BALL_MODE.PLAY;
     b1.x = 470; b1.y = 950; b1.vx = -55; b1.vy = 60;
     b1.trail = [{ x: 502, y: 700 }, { x: 500, y: 790 }, { x: 492, y: 870 }];
-    if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G')) {
+    if (hudDE) {
       // Down at the right flipper, still falling out of the gold
       // lane — ball, both flippers and the drain all in frame
       // under the translucent jackpot overlay.
@@ -306,7 +318,7 @@ export function stageShot(name, deps) {
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);
     G.sidePanels = STAGE.hud ? slimPlayPanels() : jackpotSidePanels();
-  } else if (name === 'end' || name === 'result' || name === 'lastferry-result') {
+  } else if (['end', 'result', 'lastferry-result'].includes(name)) {
     G.screen = SCREEN.OVER;
     // v1.0.9: the end frame is the ORDER BOOK anatomy — the
     // numbered shot map on the living table at the left (~30%),
@@ -325,20 +337,30 @@ export function stageShot(name, deps) {
       letters: { T: true, I: true, D: true, E: false }, // the word the five TIDE WORDS were built from, still lit
       missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
       shotPoints: {
-        'FURNACE JACKPOT': 150000, 'BUOY BUMPERS': 31400, 'WHARF INLANES': 13500,
+        'FURNACE JACKPOT': 150000, 'BUOY BUMPERS': 31400,
+        'WHARF INLANES': 13500,
         'TIDE WORD': 12500, 'GOLD LANE': 12300, 'FERRY RAMP': 11000, 'SKILL SHOT': 10000,
         'PROPELLER': 8640, 'T-LANE': 5250, 'E-LANE': 5930, 'D-LANE': 5500, 'I-LANE': 4750,
         'SLINGSHOTS': 9500, 'BALL LOCK': 1000, 'WHARF TARGETS': 4200, 'HARBOUR BEACON': 1680,
       },
       shotCounts: {
-        'FURNACE JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
+        'FURNACE JACKPOT': 1, 'BUOY BUMPERS': 314,
+        'WHARF INLANES': 90, 'TIDE WORD': 5,
         'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
         'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
         'BALL LOCK': 2, 'HARBOUR WALL': 1, 'WHARF TARGETS': 21, 'HARBOUR BEACON': 42,
       },
       drainLog: [
-        { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900, kept: 15890, drifted: 143010, wordBonus: 5000, tier: 'FULL', order: 'RIDE THE EMBERS' },
-        { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832, wordBonus: 10000, tier: 'RISING', order: 'LOAD THE BELLS' },
+        {
+          ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900,
+          kept: 15890, drifted: 143010, wordBonus: 5000,
+          tier: 'FULL', order: 'RIDE THE EMBERS',
+        },
+        {
+          ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480,
+          kept: 648, drifted: 5832, wordBonus: 10000,
+          tier: 'RISING', order: 'LOAD THE BELLS',
+        },
         { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925, wordBonus: 5000, tier: 'RISING', order: '—' },
       ],
     });
@@ -382,12 +404,12 @@ export function stageShot(name, deps) {
       { name: 'BRINEY JO', score: 64210 },
       { name: 'THE FERRYMAN', score: 41905 },
       { name: 'THE LAMPLIGHTER', score: 33480 },
-      { name: 'THE EMBERMASTER', score: 27150 },
+      { name: 'THE EMBERMASTER', score: 27000 + 150 },
       { name: 'THE CAPTAIN', score: 21860 },
       { name: 'THE FIRST MATE', score: 17030 },
       { name: 'THE DECKHAND', score: 12675 },
     ];
-    if (name === 'lastferry-result' || name === 'result') {
+    if (['lastferry-result', 'result'].includes(name)) {
       // She sailed with 9 of 12: the bonus (9 x the 48,300 hold
       // she wagered) is already in the score the LED plate
       // prints, and the manifest carries her SAILED stamps.
@@ -403,7 +425,7 @@ export function stageShot(name, deps) {
     // B's manifest slimmed (grid + LED score + big cards only).
     // Variant B (and the default dossier): the full v1.0.9 overlay.
     if (STAGE.hud === 'A') G.sidePanels = slimResultPanels(boardRows);
-    else if (STAGE.hud === 'C' || STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') G.overlay = slimManifestOverlay(boardRows);
+    else if (['C', 'D', 'E', 'F', 'G'].includes(STAGE.hud)) G.overlay = slimManifestOverlay(boardRows);
     else G.overlay = endOverlay(boardRows);
   } else if (name === 'manifest') {
     // Extra staging (the report's meta frame): the CARGO MANIFEST book
@@ -417,7 +439,8 @@ export function stageShot(name, deps) {
       night: 3, passengersTonight: 41, passengersTotal: 213,
       marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },
       career: {
-        'FURNACE JACKPOT': 1, 'BUOY BUMPERS': 314, 'WHARF INLANES': 90, 'TIDE WORD': 5,
+        'FURNACE JACKPOT': 1, 'BUOY BUMPERS': 314,
+        'WHARF INLANES': 90, 'TIDE WORD': 5,
         'GOLD LANE': 41, 'FERRY RAMP': 11, 'SKILL SHOT': 2, 'PROPELLER': 144,
         'T-LANE': 21, 'I-LANE': 19, 'D-LANE': 22, 'E-LANE': 23, 'SLINGSHOTS': 190,
         'BALL LOCK': 2, 'HARBOUR WALL': 1, 'WHARF TARGETS': 21, 'HARBOUR BEACON': 42,
@@ -446,7 +469,8 @@ export function stageShot(name, deps) {
     // untouched; only the dossier staging changed.)
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
-      score: 24150, hold: 6300, tide: 64, ballNumber: 1, serveAt: -3, // served 3 s ago: ball save live (4.9 s left at paint)
+      score: 24150, hold: 6300, tide: 64,
+      ballNumber: 1, serveAt: -3,
       letters: { T: true, I: true, D: false, E: false },
     });
     Object.assign(r.meta, {
@@ -468,7 +492,7 @@ export function stageShot(name, deps) {
     G.balls = [rampBall, mid];
     if (STAGE.hud === 'B' || STAGE.hud === 'C') { STAGE.tableX = 330; STAGE.tableW = 620; }
     G.sidePanels = STAGE.hud === 'A' ? slimPlayPanels() : playSidePanels({ cover: true });
-    if ((STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G')) {
+    if (hudDE) {
       // Variant D cover (Cio's critique, point by point): a live
       // STORM MULTIBALL with LOAD THE BELLS armed — an active
       // mode and multiplier, never "NOW: BALL SAVE". The hero
@@ -491,13 +515,13 @@ export function stageShot(name, deps) {
           'BALL LOCK': 3, 'SKILL SHOT': 2, 'WHARF INLANES': 61, 'GOLD LANE': 24,
         },
       });
-      // Variant E cover rides at 76% — gold-leaning but visibly
+      // The E cover rides at 76% — gold-leaning but visibly
       // short of the jackpot's liquid-gold 100%, so the dossier
       // itself shows the flood rising frame to frame.
-      if (STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') r.tide = 76;
+      if (hudEFG) r.tide = 76;
       rampBall.rampT = 850;
       mid.x = 332; mid.y = 1038; mid.vx = -95; mid.vy = -175;
-      mid.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
+      mid.trail = heroTrail();
       G.sidePanels = slimPlayPanels();
       settle(3);
       // Left flipper caught mid-stroke, as in the jackpot frame:

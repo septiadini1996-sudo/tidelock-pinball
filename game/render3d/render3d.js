@@ -4,17 +4,24 @@
 // moving part from the live game state each frame. Render-only: it
 // reads rules/table state, it never writes it.
 
-import { BEACON, GATE, NAMED_SHOTS, buildTable } from '../table.js';
 import { FERRY } from '../ferry.js';
 import { gateIsOpen } from '../rules.js';
 import { FLIPPER } from '../flippers.js';
-import { celebrationStrength } from '../render/celebrate.js';
-import { STAGE } from '../render/palette.js';
-import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply, m4Perspective, makeTexture, updateTexture } from './gl.js';
-import { disciplineRamp, pixelRamp, tideRamp } from '../render/tidepalette.js';
-import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
-import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
+import { BEACON, GATE, NAMED_SHOTS, buildTable } from '../table.js';
 import { ghostBall } from '../ghost.js';
+import { STAGE } from '../render/palette.js';
+import { celebrationStrength } from '../render/celebrate.js';
+import {
+  createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model,
+  m4Multiply, m4Perspective, makeTexture, updateTexture,
+} from './gl.js';
+import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
+import {
+  makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture,
+} from './textures.js';
+import {
+  disciplineRamp, pixelRamp, tideRamp,
+} from '../render/tidepalette.js';
 
 // The main camera sits lower than the first gen3d framing (eye 1550
 // → 980, fov 44 → 50): the far corners still land inside the frame
@@ -61,11 +68,11 @@ const CAM_HUD_D = { eye: [0, 720, 1000], tgt: [0, 0, 230], fov: 46 };
 // the full celebration eye buried the foot under it (gauntlet
 // round 1: drain hidden, foreground bat a red block).
 const CAM_HUD_H = { eye: [0, 470, 980], tgt: [0, 0, 175], fov: 48 };
-// I.5 scene cameras — no two dossier frames share a camera:
-// play = steep D; furnace = lower, leaning toward the Gold Lane
-// (right), flippers still in frame; lastferry = low raking celeb.
-const CAM_FURNACE = { eye: [150, 640, 1020], tgt: [70, 0, 190], fov: 47 };
-const CAM_PLAY = { eye: [0, 760, 1020], tgt: [0, 0, 200], fov: 46 };
+// Scene cameras: no two dossier frames share one. Play sits steep,
+// furnace leans toward the Gold Lane with flippers still in frame,
+// lastferry drops to the low raking celebration angle.
+const CAM_FURNACE = { fov: 47, eye: [150, 640, 1020], tgt: [70, 0, 190] };
+const CAM_PLAY = { fov: 46, eye: [0, 760, 1020], tgt: [0, 0, 200] };
 const SUN = [-0.45, 0.8, 0.55];
 // v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
 // harbour), not cold blue — distance warms instead of greying out.
@@ -84,20 +91,20 @@ export function createScene3D(canvas) {
   G3.identity = m4Identity(new Float32Array(16));
   G3.identity3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
-  // Variant E: the floor is repainted from Cio's tide palette
-  // whenever the live tide crosses a 2% step, so the playfield
-  // colour IS the Ember Tide state (night blue → pulsing ember
-  // → liquid gold). Other variants keep the static v1.0.8 field.
-  const tideHud = STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G';
-  const disciplined = STAGE.hud === 'F' || STAGE.hud === 'G';
-  const pixel = STAGE.hud === 'G'; // variant G: the pixel law
+  // Tide-palette variants repaint the floor whenever the live tide
+  // crosses a 2% step, so playfield colour is the Ember Tide state
+  // itself. Other variants keep the static field.
+  const tideHud = ['E', 'F', 'G'].includes(STAGE.hud);
+  const disciplined = ['F', 'G'].includes(STAGE.hud);
+  const pixel = STAGE.hud === 'G';
   let floorTideStep = 0;
+  const upload = (canvas) => makeTexture(gl, canvas);
   const tex = {
-    floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null, disciplined, pixel)),
-    facade: makeTexture(gl, makeFacadeTexture(7, pixel)),
-    facade2: makeTexture(gl, makeFacadeTexture(21, pixel)),
-    compass: makeTexture(gl, makeCompassTexture(pixel)),
-    anchor: makeTexture(gl, makeAnchorTexture(pixel)),
+    floor: upload(makeFloorTexture(tideHud ? 0 : null, disciplined, pixel)),
+    facade: upload(makeFacadeTexture(7, pixel)),
+    facade2: upload(makeFacadeTexture(21, pixel)),
+    compass: upload(makeCompassTexture(pixel)),
+    anchor: upload(makeAnchorTexture(pixel)),
   };
   const table = buildTable();
   const scene = buildScene(gl, table, tex);
@@ -123,18 +130,19 @@ export function createScene3D(canvas) {
     // away — while every other HUD frame keeps s=0 and the
     // D/G camera. The strength still reads the live banner
     // state, so this is the same celebration the player gets.
-    // THE LAST FERRY boarding drops toward the same low raking
+    // Last Ferry boarding drops toward the same low raking
     // camera (0.85 of the way; boarding arcs fall back to a
-    // staged anchor when badges stop projecting): foreground flippers and ball loom
+    // staged anchor when badges stop projecting): flippers and ball loom
     // while the ferry crosses behind the top lane.
-    const ferryS = r.lastFerry && r.lastFerry.phase === FERRY.BOARDING ? 0.85 : 0;
+    const boarding = r.lastFerry && r.lastFerry.phase === FERRY.BOARDING;
+    const ferryS = boarding ? 0.85 : 0;
     const s = Math.max(ferryS, STAGE.hudH ? celebrationStrength(r)
       : STAGE.hud ? 0 : celebrationStrength(r));
-    const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play'; // F rides D's camera
-    const camMain = STAGE.cam === 'furnace' ? CAM_FURNACE
-      : STAGE.cam === 'play' ? CAM_PLAY
-      : dCam ? CAM_HUD_D
-      : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
+    const dCam = G.screen === 'play' && (STAGE.hud === 'D' || tideHud);
+    const camByName = { furnace: CAM_FURNACE, play: CAM_PLAY };
+    const camMain = camByName[STAGE.cam]
+      || (dCam ? CAM_HUD_D
+        : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN);
     const camCeleb = STAGE.hudH ? CAM_HUD_H
       : STAGE.landscape ? CAM_CELEB_LAND : CAM_CELEB;
     const eye = lerp3(camMain.eye, camCeleb.eye, s);
@@ -142,18 +150,21 @@ export function createScene3D(canvas) {
     const fov = lerp(camMain.fov, camCeleb.fov, s) * Math.PI / 180;
     // Celebration light: as the low camera takes over, the fog lifts
     // and warms so the city brightens instead of sinking into haze.
-    // Variant E: fog and world tint ride the tide ramp; the
+    // Fog and world tint ride the tide ramp; the
     // floor repaints on 2% tide steps. The ramp is computed
     // from the live rules state every frame — nothing staged.
-    const ramp = pixel ? pixelRamp(r.tide) : disciplined ? disciplineRamp(r.tide) : tideHud ? tideRamp(r.tide) : null;
+    const rampFn = pixel ? pixelRamp : disciplined ? disciplineRamp : tideHud ? tideRamp : null;
+    const ramp = rampFn ? rampFn(r.tide) : null;
     if (ramp) {
       const step = Math.round(r.tide / 2) * 2;
       if (step !== floorTideStep) {
         floorTideStep = step;
-        updateTexture(gl, tex.floor, makeFloorTexture(step, disciplined, pixel));
+        const repainted = makeFloorTexture(step, disciplined, pixel);
+        updateTexture(gl, tex.floor, repainted);
       }
     }
-    const fog = ramp ? ramp.fog : lerp3(FOG, [0.16, 0.11, 0.058], s);
+    const fogWarm = [0.16, 0.11, 0.058];
+    const fog = ramp ? ramp.fog : lerp3(FOG, fogWarm, s);
     // On the landscape stage the scene renders into the centre
     // viewport only; the overlay's side panels own the columns.
     const vpX = STAGE.landscape ? STAGE.tableX : 0;
@@ -174,7 +185,7 @@ export function createScene3D(canvas) {
     const uTide = (ferryPhase === FERRY.RISING || ferryPhase === FERRY.BOARDING || ferryPhase === FERRY.DEPARTING)
       ? 1 : Math.min(Math.max(r.tide, 0), 100) / 100;
     gl.uniform1f(loc.uTide, uTide);
-    gl.uniform1f(loc.uTime, r.now);
+    gl.uniform1f(loc.uTime, Number(r.now));
 
     // World → screen projection (overlay space), used for the crew
     // name labels and the numbered shot badges. On the landscape
@@ -196,16 +207,21 @@ export function createScene3D(canvas) {
       // The floor texture already carries the ramp; tinting it
       // again would double the flood. Everything else — cabinet,
       // buildings, devices — takes the world tint.
-      let tint = ramp && item.texture !== tex.floor ? ramp.worldTint : undefined;
-      if (disciplined && item.texture && item.texture !== tex.floor) {
-        const dim = item.texture === tex.compass || item.texture === tex.anchor ? 0.42 : 0.46;
+      const isFloor = item.texture === tex.floor;
+      let tint = ramp && !isFloor ? ramp.worldTint : undefined;
+      if (disciplined && item.texture && !isFloor) {
+        const medallion = item.texture === tex.compass || item.texture === tex.anchor;
+        const dim = medallion ? 0.42 : 0.46;
         tint = tint.map((v) => v * dim);
       }
       // Last Ferry: building windows at 30% emissive, sides dark.
       if (ferryPhase === FERRY.BOARDING && (item.texture === tex.facade || item.texture === tex.facade2)) {
         tint = (tint || [1, 1, 1]).map((v) => v * 0.30);
       }
-      drawMesh(G3, item.mesh, { texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint, floor: item.floor });
+      const itemOpts = {
+        texture: item.texture, unlit: item.unlit, alpha: item.alpha, tint, floor: item.floor,
+      };
+      drawMesh(G3, item.mesh, itemOpts);
       setMVP(G3.identity);
     }
 
@@ -228,7 +244,8 @@ export function createScene3D(canvas) {
       const sn = sensors[id];
       const [x, z] = W(sn.x, sn.y);
       // v1.0.8: lit lane lamps burn in their lane colour.
-      pose(r.letters[ch] ? scene.dyn.laneCols[li] : scene.dyn.laneDim, x, 1.5, z, 0, { unlit: !!r.letters[ch] });
+      const lampMesh = r.letters[ch] ? scene.dyn.laneCols[li] : scene.dyn.laneDim;
+      pose(lampMesh, x, 1.5, z, 0, { unlit: !!r.letters[ch] });
       if (r.letters[ch]) {
         m4Model(model, x, 2.5, z, 0, 0, 0, 13);
         setMVP(model);
@@ -249,8 +266,7 @@ export function createScene3D(canvas) {
       // Variant D: flippers burn unlit so the red-orange rubber
       // and cream top read at contact-sheet size — they are the
       // pinball tell Cio found missing.
-      pose(scene.dyn.flipper, fx, 0, fz, -f.angle,
-        dCam ? { unlit: true } : {});
+      pose(scene.dyn.flipper, fx, 0, fz, -f.angle, dCam ? { unlit: true } : {});
     }
     const [px, pz] = W(672, 1146 + G.devices.plunger.charge * 16);
     pose(scene.dyn.plunger, px, 0, pz, 0);
@@ -266,13 +282,12 @@ export function createScene3D(canvas) {
       if (ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
       const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-      if (ball.gold || dCam) {
+      if (dCam || ball.gold) {
         // Variant D: every live ball draws as the lit gold mesh,
         // scaled 1.35x — the cream ball vanished against the lit
         // playfield at judge size (Cio: "bolanya kecil dan hampir
         // tak terlihat"). Physics radius is untouched.
-        const dBall = dCam;
-        if (dBall) {
+        if (dCam === true) {
           // Furnace ball (Cio, 11 Dec 03:11): NO enclosing shell —
           // the old dark sphere (2.92) swallowed the gold ball
           // (2.6) whole and read as a black drain hole ringed
@@ -281,7 +296,8 @@ export function createScene3D(canvas) {
           // ball itself burns bright gold with a white-hot
           // shoulder highlight, so it cannot drown in the
           // liquid-gold floor.
-          m4Model(model, wx, h, wz, 0, 0, 0, ball.big ? 2.6 : 1.35);
+          const ballScale = ball.big ? 2.6 : 1.35;
+          m4Model(model, wx, h, wz, 0, 0, 0, ballScale);
           setMVP(model);
           drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: ball.big ? [1.45, 1.02, 0.38] : tideHud ? [1.55, 1.48, 1.34] : undefined });
           setMVP(G3.identity);
@@ -323,14 +339,15 @@ export function createScene3D(canvas) {
     // bottom centre, falling toward the foreground flippers as the
     // celebration takes over (its table copy keeps its place, the
     // same double-draw language as the flippers). At the anchor
-    // (0, 130, 630) and scale 1.15 its screen radius measures ~48 px
+    // (0, 130, 630) at scale 1.15 its screen radius is ~48 px
     // under the celebration camera. The second multiball ball is
     // never redrawn: it stays on the table.
     if (s > 0.02 && G.balls.length && G.balls[0].mode !== 'gone') {
       const b = G.balls[0];
       const [wx, wz] = W(b.x, b.y);
       const h = b.mode === 'ramp' ? rampHeightAt(b.x, b.y) + 11 : 11;
-      m4Model(model, lerp(wx, 0, s), lerp(h, 130, s), lerp(wz, 630, s), 0, 0, 0, lerp(1, 1.15, s));
+      const fgScale = lerp(1, 1.15, s);
+      m4Model(model, lerp(wx, 0, s), lerp(h, 130, s), lerp(wz, 630, s), 0, 0, 0, fgScale);
       setMVP(model);
       m3Normal(nrm, model);
       drawMesh(G3, scene.dyn.ballGold, { model, normal: nrm, unlit: true });
@@ -344,7 +361,9 @@ export function createScene3D(canvas) {
       m4Identity(scaleM); scaleM[0] = 616; scaleM[10] = (r.tide / 100) * 760;
       m4Multiply(model, model, scaleM);
       setMVP(model); m3Normal(nrm, model);
-      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: disciplined ? 0.03 + 0.05 * ramp.t : ramp ? 0.05 + 0.13 * ramp.t : 0.20, tint: disciplined ? [0.15, 0.75, 0.68] : ramp ? ramp.worldTint : undefined });
+      const fillAlpha = disciplined ? 0.03 + 0.05 * ramp.t : ramp ? 0.05 + 0.13 * ramp.t : 0.20;
+      const fillTint = disciplined ? [0.15, 0.75, 0.68] : ramp ? ramp.worldTint : undefined;
+      drawMesh(G3, scene.dyn.tideFill, { model, normal: nrm, alpha: fillAlpha, tint: fillTint });
     }
     // Lighthouse beam, sweeping slowly with the rules clock.
     const sweep = -0.45 + Math.sin(r.now * 0.3) * 0.3;
@@ -366,11 +385,11 @@ export function createScene3D(canvas) {
         // Variant D: the light trail Cio asked for — wider discs,
         // roughly double alpha, so the ball's path streaks gold
         // behind it instead of whispering.
-        const dTrail = dCam;
-        m4Model(model, wx, h, wz, 0, 0, 0, dTrail ? 5 + 10 * f : 5 + 11 * f);
+        const trailScale = dCam ? 5 + 10 * f : 5 + 11 * f;
+        m4Model(model, wx, h, wz, 0, 0, 0, trailScale);
         setMVP(model);
         drawMesh(G3, scene.dyn.glow, {
-          model, alpha: f * (ball.big ? 0.55 : dTrail ? 0.30 : 0.14 + 0.32 * s), unlit: true,
+          model, alpha: f * (ball.big ? 0.55 : dCam ? 0.30 : 0.14 + 0.32 * s), unlit: true,
           // Furnace trail burns teal: a gold streak on the gold
           // floor is invisible (Cio, 11 Dec 03:11).
           tint: ball.big ? [0.10, 0.85, 0.72] : undefined,
@@ -393,32 +412,33 @@ export function createScene3D(canvas) {
       drawMesh(G3, scene.dyn.glow, { model, alpha: 0.98, unlit: true, tint: [0.10, 0.07, 0.05] });
     }
     setMVP(G3.identity);
-    // I.5 multiball rings: two live balls get teal/orange rings
-    // so they read as two balls at judge size.
+    // Multiball rings: two live balls wear teal and orange rings so
+    // they read as two balls at judge size.
     if (G.balls.filter((b) => b.mode !== 'gone').length > 1) {
       G.balls.forEach((ball, bi) => {
         if (ball.mode === 'gone') return;
         const [wx, wz] = W(ball.x, ball.y);
         const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-        m4Model(model, wx, h, wz, 0, 0, 0, 30);
+        const ringScale = 30;
+        m4Model(model, wx, h, wz, 0, 0, 0, ringScale);
         setMVP(model);
-        drawMesh(G3, scene.dyn.glow, {
-          model, alpha: 0.55, unlit: true,
-          tint: bi % 2 ? [1.0, 0.48, 0.18] : [0.25, 0.88, 0.77],
-        });
+        const ringTint = bi % 2 ? [1.0, 0.48, 0.18] : [0.25, 0.88, 0.77];
+        drawMesh(G3, scene.dyn.glow, { model, alpha: 0.55, unlit: true, tint: ringTint });
       });
       setMVP(G3.identity);
     }
     // Variant D ball halo: a soft gold shell on every live ball so
     // it pops off the playfield at 512 px without growing the mesh.
-    if (dCam) {
+    if (dCam === true) {
+      const haloAlpha = tideHud ? 0.24 : 0.16;
+      const haloTint = tideHud ? [1.45, 0.52, 0.16] : undefined;
       for (const ball of G.balls) {
         if (ball.mode === 'gone') continue;
         const [wx, wz] = W(ball.x, ball.y);
         const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
         m4Model(model, wx, h, wz, 0, 0, 0, 1.55);
         setMVP(model);
-        drawMesh(G3, scene.dyn.ballGold, { model, alpha: tideHud ? 0.24 : 0.16, unlit: true, tint: tideHud ? [1.45, 0.52, 0.16] : undefined });
+        drawMesh(G3, scene.dyn.ballGold, { model, alpha: haloAlpha, unlit: true, tint: haloTint });
       }
       setMVP(G3.identity);
     }
@@ -430,7 +450,8 @@ export function createScene3D(canvas) {
     // decoration count.
     if (s > 0.02 && G.balls.length && G.balls[0].mode !== 'gone') {
       const b = G.balls[0];
-      m4Model(model, 0, 130, 630, 0, 0, 0, 1.7);
+      const haloScale = 1.7;
+      m4Model(model, 0, 130, 630, 0, 0, 0, haloScale);
       setMVP(model);
       // Variant H: the halo/bead discs read as pale coins over
       // the blue floor at judge size — halve them so the ball
@@ -439,7 +460,8 @@ export function createScene3D(canvas) {
       const n = Math.max(b.trail ? b.trail.length : 0, 1);
       for (let i = 0; i < n; i += 1) {
         const f = (i + 1) / n;
-        m4Model(model, (1 - f) * 125, 130 + (1 - f) * 170, 630 - (1 - f) * 55, 0, 0, 0, 0.3 + 0.55 * f);
+        const beadScale = 0.3 + 0.55 * f;
+        m4Model(model, (1 - f) * 125, 130 + (1 - f) * 170, 630 - (1 - f) * 55, 0, 0, 0, beadScale);
         setMVP(model);
         drawMesh(G3, scene.dyn.ballGold, { model, alpha: f * (STAGE.hudH ? 0.2 : 0.4) * s, unlit: true });
       }
@@ -454,14 +476,15 @@ export function createScene3D(canvas) {
       for (let i = 0; i < 3; i += 1) {
         const [lx2, lz2] = W(502, 500 + i * 140);
         const ph = 0.5 + 0.5 * Math.sin(r.now * 5 - i * 1.1);
-        pose(scene.dyn.laneStrip, lx2, 3, lz2, 0,
-          { unlit: true, alpha: (0.25 + 0.55 * ph) * (STAGE.cam === 'furnace' ? 1 : 0.35 + 0.65 * s) });
+        const stripAlpha = (0.25 + 0.55 * ph) * (STAGE.cam === 'furnace' ? 1 : 0.35 + 0.65 * s);
+        pose(scene.dyn.laneStrip, lx2, 3, lz2, 0, { unlit: true, alpha: stripAlpha });
       }
       const boost = 1 + 0.6 * s;
       const [lx, lz] = W(502, 600);
       m4Model(model, lx, 3, lz, 0, 0, 0, 34);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: (STAGE.cam === 'furnace' ? 0.85 : 0.38 * boost), unlit: true });
+      const gateGlowAlpha = STAGE.cam === 'furnace' ? 0.85 : 0.38 * boost;
+      drawMesh(G3, scene.dyn.glow, { model, alpha: gateGlowAlpha, unlit: true });
       const [mx, mz] = W(472, 452);
       if (STAGE.cam === 'furnace') {
         // The furnace mouth itself (Cio, 11 Dec 03:11): a
@@ -511,20 +534,25 @@ export function createScene3D(canvas) {
     // and burn brighter while the harbour celebrates). v1.0.5: the
     // halos grow and thicken — the lamps are the scene's light
     // sources now, not decorations on it.
+    const lampHaloAlpha = (disciplined ? 0.16 : 0.40) + 0.22 * s;
+    const lampCoreAlpha = disciplined ? 0.55 : 0.95;
     for (const l of LAMPS) {
       m4Model(model, l.x, l.y, l.z, 0, 0, 0, 22);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: (disciplined ? 0.16 : 0.40) + 0.22 * s, unlit: true });
-      m4Model(model, l.x, l.y, l.z, 0, 0, 0, 19);
+      drawMesh(G3, scene.dyn.glow, { model, alpha: lampHaloAlpha, unlit: true });
+      const coreScale = 19;
+      m4Model(model, l.x, l.y, l.z, 0, 0, 0, coreScale);
       setMVP(model);
-      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: disciplined ? 0.55 : 0.95 });
+      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: lampCoreAlpha });
       setMVP(G3.identity);
     }
     // Bumper-cap cores: the buoy caps burn hot at their crowns.
+    const capCoreAlpha = disciplined ? 0.45 : 0.85;
     for (const b of scene.bumpers) {
-      m4Model(model, b.x, 36, b.z, 0, 0, 0, 11);
+      const capScale = 11;
+      m4Model(model, b.x, 36, b.z, 0, 0, 0, capScale);
       setMVP(model);
-      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: disciplined ? 0.45 : 0.85 });
+      drawMesh(G3, scene.dyn.core, { model, unlit: true, alpha: capCoreAlpha });
       setMVP(G3.identity);
     }
     // Lighthouse halo: the lamp that was a flat gold cylinder now

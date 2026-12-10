@@ -1,54 +1,76 @@
-// Harbour backdrop: skyline rows, lanterns, clouds, crane, lighthouse, ferry, side wrap.
-// Split from render.js in v1.16 (mechanical move, no logic change):
-// functions receive the shared renderer scope S and call siblings
-// in other modules through it.
+// The harbour behind the arch: night sky with stars, moon and cloud
+// wisps; two skyline rows with lit windows; a crane, a lighthouse
+// throwing its beam, a ferry riding clear of the city on open water,
+// hanging lanterns in the upper corners, and waterfront towers that
+// wrap down the table's shoulders below the horizon.
 
-import { TABLE } from '../table.js';
-import { BUILDINGS, FAR_BUILDINGS, WATERFRONT } from './cityscape.js';
-import { INK } from './palette.js';
+import {
+  TABLE,
+} from '../table.js';
+import {
+  BUILDINGS, FAR_BUILDINGS, WATERFRONT,
+} from './cityscape.js';
+import {
+  INK,
+} from './palette.js';
 
-export function createBackdrop(S) {
-  /** Harbour backdrop across the top arch: a filled night sky (dense stars,
-   * moonlit cloud wisps, horizon haze), the tall city silhouette with lit
-   * windows, a harbour crane, a lighthouse with a lit beam, and a ferry
-   * riding clear of the city on open water. */
+export const createBackdrop = (S) => {
+  const c = S.ctx;
+  const HORIZON = 336;
+
+  function rect(x, y, w, h, paint) {
+    c.fillStyle = paint;
+    c.fillRect(x, y, w, h);
+  }
+  function disc(x, y, r, paint) {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = paint;
+    c.fill();
+  }
+  function poly(points, paint) {
+    c.beginPath();
+    c.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i += 1) c.lineTo(points[i][0], points[i][1]);
+    c.closePath();
+    c.fillStyle = paint;
+    c.fill();
+  }
+  function verticalWash(y0, y1, stops) {
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    for (const [at, colour] of stops) g.addColorStop(at, colour);
+    return g;
+  }
+  function softGlow(x, y, inner, outer, peak, rgb) {
+    const g = c.createRadialGradient(x, y, inner, x, y, outer);
+    g.addColorStop(0, `rgba(${rgb},${peak})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    return g;
+  }
+
   function drawBackdrop() {
-    const sky = S.ctx.createLinearGradient(0, 0, 0, 336);
-    sky.addColorStop(0, '#241a10');
-    sky.addColorStop(0.6, '#2e2013');
-    sky.addColorStop(1, INK.sky);
-    S.ctx.fillStyle = sky;
-    S.ctx.fillRect(0, 0, TABLE.width, 336);
+    rect(0, 0, TABLE.width, HORIZON,
+      verticalWash(0, HORIZON, [[0, '#241a10'], [0.6, '#2e2013'], [1, INK.sky]]));
     drawClouds();
-    // Stars (fixed arithmetic scatter, deterministic) — dense enough that
-    // the upper sky still reads as a night sky once shrunk to 512 px.
-    S.ctx.fillStyle = INK.cream;
+    // Star scatter by fixed arithmetic: dense enough to still read as
+    // a night sky at contact-sheet size, kept clear of lighthouse and moon.
+    c.fillStyle = INK.cream;
     for (let i = 0; i < 130; i += 1) {
       const sx = ((i * 167) % 690) + 12;
       const sy = ((i * 89) % 205) + 8;
-      if (sx > 58 && sx < 168 && sy > 96) continue; // keep the lighthouse clear
-      if (Math.hypot(sx - 632, sy - 50) < 40) continue; // keep the moon clear
-      S.ctx.globalAlpha = 0.14 + (i % 4) * 0.11;
-      const s = i % 9 === 0 ? 2.6 : 1.8;
-      S.ctx.fillRect(sx, sy, s, s);
+      const nearTower = sx > 58 && sx < 168 && sy > 96;
+      const nearMoon = Math.hypot(sx - 632, sy - 50) < 40;
+      if (nearTower || nearMoon) continue;
+      c.globalAlpha = 0.14 + (i % 4) * 0.11;
+      const size = i % 9 === 0 ? 2.6 : 1.8;
+      c.fillRect(sx, sy, size, size);
     }
-    S.ctx.globalAlpha = 1;
-    // Moon with a soft halo.
-    const halo = S.ctx.createRadialGradient(632, 50, 6, 632, 50, 52);
-    halo.addColorStop(0, 'rgba(245,234,210,0.32)');
-    halo.addColorStop(1, 'rgba(245,234,210,0)');
-    S.ctx.fillStyle = halo;
-    S.ctx.fillRect(580, 0, 104, 102);
-    S.ctx.beginPath();
-    S.ctx.arc(632, 50, 15, 0, Math.PI * 2);
-    S.ctx.fillStyle = INK.cream;
-    S.ctx.fill();
-    // Horizon haze: a pale band where sky meets water.
-    const haze = S.ctx.createLinearGradient(0, 236, 0, 336);
-    haze.addColorStop(0, 'rgba(190,160,120,0)');
-    haze.addColorStop(1, 'rgba(190,160,120,0.10)');
-    S.ctx.fillStyle = haze;
-    S.ctx.fillRect(0, 236, TABLE.width, 100);
+    c.globalAlpha = 1;
+    // Moon inside its halo, then the pale haze where sky meets water.
+    rect(580, 0, 104, 102, softGlow(632, 50, 6, 52, 0.32, '245,234,210'));
+    disc(632, 50, 15, INK.cream);
+    rect(0, 236, TABLE.width, 100,
+      verticalWash(236, HORIZON, [[0, 'rgba(190,160,120,0)'], [1, 'rgba(190,160,120,0.10)']]));
     drawFarCity();
     drawCity();
     drawCrane();
@@ -57,263 +79,169 @@ export function createBackdrop(S) {
     drawLanterns();
   }
 
-  /** Far skyline (v1.10): a taller, hazier row behind the main city,
-   * dim blue-grey with only a few faint windows — distance, not detail. */
+  /** Distant skyline: taller and hazier than the main row, only a few
+   * faint windows — distance, not detail. */
   function drawFarCity() {
-    S.ctx.fillStyle = 'rgba(22,38,64,0.9)';
-    for (const [bx, bw, bh] of FAR_BUILDINGS) S.ctx.fillRect(bx, 336 - bh, bw, bh);
+    for (const [bx, bw, bh] of FAR_BUILDINGS) {
+      rect(bx, HORIZON - bh, bw, bh, 'rgba(22,38,64,0.9)');
+    }
     for (const [bx, bw, bh] of FAR_BUILDINGS) {
       for (let wx = bx + 8; wx < bx + bw - 6; wx += 15) {
-        for (let wy = 336 - bh + 12; wy < 322; wy += 19) {
-          if ((wx * 11 + wy * 7) % 6 !== 0) continue;
-          S.ctx.fillStyle = 'rgba(245,234,210,0.28)';
-          S.ctx.fillRect(wx, wy, 4, 5);
+        for (let wy = HORIZON - bh + 12; wy < 322; wy += 19) {
+          if ((wx * 11 + wy * 7) % 6 === 0) rect(wx, wy, 4, 5, 'rgba(245,234,210,0.28)');
         }
       }
     }
   }
 
-  /** Hanging lanterns (v1.10): warm foreground accents in the backdrop
-   * band's upper corners, hung just below the HUD strip — a near layer
-   * in front of the skyline. Cord, brass cap, glowing amber body. */
+  /** Lanterns hung below the HUD strip in both upper corners: a near
+   * foreground layer in front of the skyline. */
   function drawLanterns() {
     for (const x of [46, 674]) {
-      const top = 88;
       const bodyY = 104;
-      const glow = S.ctx.createRadialGradient(x, bodyY + 9, 2, x, bodyY + 9, 30);
-      glow.addColorStop(0, 'rgba(255,190,90,0.38)');
-      glow.addColorStop(1, 'rgba(255,190,90,0)');
-      S.ctx.fillStyle = glow;
-      S.ctx.fillRect(x - 30, bodyY - 21, 60, 60);
-      S.ctx.strokeStyle = 'rgba(200,152,84,0.8)';
-      S.ctx.lineWidth = 2;
-      S.ctx.beginPath();
-      S.ctx.moveTo(x, top);
-      S.ctx.lineTo(x, bodyY);
-      S.ctx.stroke();
-      S.ctx.beginPath();
-      S.ctx.moveTo(x - 6, bodyY + 18);
-      S.ctx.lineTo(x, bodyY - 3);
-      S.ctx.lineTo(x + 6, bodyY + 18);
-      S.ctx.closePath();
-      S.ctx.fillStyle = '#2a1c08';
-      S.ctx.fill();
-      S.ctx.fillStyle = '#ffca7a';
-      S.ctx.fillRect(x - 4.5, bodyY + 3, 9, 12);
-      S.ctx.strokeStyle = INK.brass;
-      S.ctx.lineWidth = 1.5;
-      S.ctx.strokeRect(x - 4.5, bodyY + 3, 9, 12);
+      rect(x - 30, bodyY - 21, 60, 60, softGlow(x, bodyY + 9, 2, 30, 0.38, '255,190,90'));
+      c.strokeStyle = 'rgba(200,152,84,0.8)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x, 88);
+      c.lineTo(x, bodyY);
+      c.stroke();
+      poly([[x - 6, bodyY + 18], [x, bodyY - 3], [x + 6, bodyY + 18]], '#2a1c08');
+      rect(x - 4.5, bodyY + 3, 9, 12, '#ffca7a');
+      c.strokeStyle = INK.brass;
+      c.lineWidth = 1.5;
+      c.strokeRect(x - 4.5, bodyY + 3, 9, 12);
     }
   }
 
-  /** Thin moonlit cloud wisps across the upper sky (deterministic). */
+  /** Moonlit cloud wisps: flattened radial gradients, fixed positions. */
   function drawClouds() {
     const wisps = [
       [180, 58, 150, 0.07], [438, 108, 195, 0.06], [92, 152, 112, 0.05],
       [566, 168, 132, 0.055], [306, 34, 122, 0.06], [668, 84, 92, 0.05],
     ];
     for (const [cx, cy, rx, a] of wisps) {
-      S.ctx.save();
-      S.ctx.translate(cx, cy);
-      S.ctx.scale(1, 0.085);
-      const g = S.ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
-      g.addColorStop(0, `rgba(238,220,180,${a})`);
-      g.addColorStop(1, 'rgba(238,220,180,0)');
-      S.ctx.fillStyle = g;
-      S.ctx.beginPath();
-      S.ctx.arc(0, 0, rx, 0, Math.PI * 2);
-      S.ctx.fill();
-      S.ctx.restore();
+      c.save();
+      c.translate(cx, cy);
+      c.scale(1, 0.085);
+      disc(0, 0, rx, softGlow(0, 0, 2, rx, a, '238,220,180'));
+      c.restore();
     }
   }
 
   function drawCity() {
-    S.ctx.fillStyle = INK.silhouette;
-    for (const [bx, bw, bh] of BUILDINGS) S.ctx.fillRect(bx, 336 - bh, bw, bh);
-    // Lit windows, deterministic per block.
+    for (const [bx, bw, bh] of BUILDINGS) rect(bx, HORIZON - bh, bw, bh, INK.silhouette);
+    // Window panes lit by a deterministic hash of their position.
     for (const [bx, bw, bh] of BUILDINGS) {
       for (let wx = bx + 6; wx < bx + bw - 5; wx += 11) {
-        for (let wy = 336 - bh + 8; wy < 326; wy += 14) {
-          S.ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
-            ? 'rgba(245,234,210,0.8)' : 'rgba(245,234,210,0.12)';
-          S.ctx.fillRect(wx, wy, 4, 5);
+        for (let wy = HORIZON - bh + 8; wy < 326; wy += 14) {
+          const lit = ((wx * 7 + wy * 13) % 5) < 3;
+          rect(wx, wy, 4, 5, lit ? 'rgba(245,234,210,0.8)' : 'rgba(245,234,210,0.12)');
         }
       }
     }
-    // Nearer waterfront warehouses: a darker, lower second row.
-    S.ctx.fillStyle = '#0a0806';
-    for (const [bx, bw, bh] of WATERFRONT) S.ctx.fillRect(bx, 336 - bh, bw, bh);
+    // Warehouse row in front: darker and lower.
+    for (const [bx, bw, bh] of WATERFRONT) rect(bx, HORIZON - bh, bw, bh, '#0a0806');
   }
 
-  /** A harbour crane silhouette rising between the rooftops. */
+  /** Crane silhouette between the rooftops: mast, jib, counter-jib,
+   * brace, and a hook block hanging from its cable. */
   function drawCrane() {
-    S.ctx.strokeStyle = INK.silhouette;
-    S.ctx.lineCap = 'round';
-    S.ctx.lineWidth = 7;
-    S.ctx.beginPath();
-    S.ctx.moveTo(302, 336);
-    S.ctx.lineTo(302, 192); // mast
-    S.ctx.moveTo(302, 192);
-    S.ctx.lineTo(398, 218); // jib
-    S.ctx.moveTo(302, 192);
-    S.ctx.lineTo(258, 202); // counter-jib
-    S.ctx.stroke();
-    S.ctx.lineWidth = 5;
-    S.ctx.beginPath();
-    S.ctx.moveTo(302, 268);
-    S.ctx.lineTo(356, 208); // brace
-    S.ctx.stroke();
-    S.ctx.lineWidth = 2.5;
-    S.ctx.beginPath();
-    S.ctx.moveTo(382, 214);
-    S.ctx.lineTo(382, 260); // cable
-    S.ctx.stroke();
-    S.ctx.fillStyle = INK.silhouette;
-    S.ctx.fillRect(374, 260, 16, 10); // hook block
+    c.strokeStyle = INK.silhouette;
+    c.lineCap = 'round';
+    const beam = (x0, y0, x1, y1, width) => {
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x1, y1);
+      c.stroke();
+    };
+    // Mast and jibs share one path, as drawn originally.
+    c.lineWidth = 7;
+    c.beginPath();
+    c.moveTo(302, HORIZON);
+    c.lineTo(302, 192);
+    c.moveTo(302, 192);
+    c.lineTo(398, 218);
+    c.moveTo(302, 192);
+    c.lineTo(258, 202);
+    c.stroke();
+    beam(302, 268, 356, 208, 5);
+    beam(382, 214, 382, 260, 2.5);
+    rect(374, 260, 16, 10, INK.silhouette);
   }
 
   function drawLighthouse() {
-    // Beam first (behind the tower): a lit wedge with a brighter core,
-    // gradient-faded so it still reads as light at 512 px.
-    const beamGrad = S.ctx.createLinearGradient(118, 0, 612, 0);
-    beamGrad.addColorStop(0, 'rgba(255,240,190,0.20)');
-    beamGrad.addColorStop(1, 'rgba(255,240,190,0)');
-    S.ctx.beginPath();
-    S.ctx.moveTo(118, 138);
-    S.ctx.lineTo(612, 66);
-    S.ctx.lineTo(612, 200);
-    S.ctx.lineTo(118, 154);
-    S.ctx.closePath();
-    S.ctx.fillStyle = beamGrad;
-    S.ctx.fill();
-    const coreGrad = S.ctx.createLinearGradient(118, 0, 612, 0);
-    coreGrad.addColorStop(0, 'rgba(255,246,205,0.13)');
-    coreGrad.addColorStop(1, 'rgba(255,246,205,0)');
-    S.ctx.beginPath();
-    S.ctx.moveTo(118, 142);
-    S.ctx.lineTo(612, 100);
-    S.ctx.lineTo(612, 172);
-    S.ctx.lineTo(118, 150);
-    S.ctx.closePath();
-    S.ctx.fillStyle = coreGrad;
-    S.ctx.fill();
-    // Tower: a tapered silhouette with two pale bands.
-    S.ctx.beginPath();
-    S.ctx.moveTo(74, 336);
-    S.ctx.lineTo(150, 336);
-    S.ctx.lineTo(132, 158);
-    S.ctx.lineTo(92, 158);
-    S.ctx.closePath();
-    S.ctx.fillStyle = '#171208';
-    S.ctx.fill();
-    S.ctx.fillStyle = 'rgba(245,234,210,0.22)';
-    S.ctx.fillRect(88, 214, 48, 9);
-    S.ctx.fillRect(83, 272, 58, 9);
-    // Lamp room and its glow.
-    const glow = S.ctx.createRadialGradient(112, 146, 2, 112, 146, 32);
-    glow.addColorStop(0, 'rgba(255,243,196,0.55)');
-    glow.addColorStop(1, 'rgba(255,243,196,0)');
-    S.ctx.fillStyle = glow;
-    S.ctx.fillRect(80, 114, 64, 64);
-    S.ctx.fillStyle = '#171208';
-    S.ctx.fillRect(98, 132, 28, 28);
-    S.ctx.beginPath();
-    S.ctx.moveTo(94, 132);
-    S.ctx.lineTo(130, 132);
-    S.ctx.lineTo(112, 114);
-    S.ctx.closePath();
-    S.ctx.fill();
-    S.ctx.beginPath();
-    S.ctx.arc(112, 146, 6, 0, Math.PI * 2);
-    S.ctx.fillStyle = '#fff3c4';
-    S.ctx.fill();
+    // Beam first, behind the tower: wide wedge plus brighter core,
+    // both fading with distance so they read as light, not paint.
+    const beamWash = (peak, rgb) => {
+      const g = c.createLinearGradient(118, 0, 612, 0);
+      g.addColorStop(0, `rgba(${rgb},${peak})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      return g;
+    };
+    poly([[118, 138], [612, 66], [612, 200], [118, 154]], beamWash(0.20, '255,240,190'));
+    poly([[118, 142], [612, 100], [612, 172], [118, 150]], beamWash(0.13, '255,246,205'));
+    // Tapered tower with two pale bands.
+    poly([[74, HORIZON], [150, HORIZON], [132, 158], [92, 158]], '#171208');
+    rect(88, 214, 48, 9, 'rgba(245,234,210,0.22)');
+    rect(83, 272, 58, 9, 'rgba(245,234,210,0.22)');
+    // Lamp room inside its glow.
+    rect(80, 114, 64, 64, softGlow(112, 146, 2, 32, 0.55, '255,243,196'));
+    rect(98, 132, 28, 28, '#171208');
+    poly([[94, 132], [130, 132], [112, 114]], '#171208');
+    disc(112, 146, 6, '#fff3c4');
   }
 
   function drawFerry() {
-    // Reflections first: broken light on the water under the hull, so the
-    // ship sits ON the harbour, clear of the city mass behind it.
-    S.ctx.fillStyle = 'rgba(245,234,210,0.20)';
+    // Broken reflections seat the hull on the water.
     for (const [rx, rw] of [[470, 46], [540, 64], [618, 38], [498, 30], [580, 26]]) {
-      S.ctx.fillRect(rx, 342, rw, 3);
+      rect(rx, 342, rw, 3, 'rgba(245,234,210,0.20)');
     }
-    S.ctx.fillStyle = 'rgba(245,234,210,0.10)';
     for (const [rx, rw] of [[486, 58], [566, 44], [636, 24]]) {
-      S.ctx.fillRect(rx, 350, rw, 3);
+      rect(rx, 350, rw, 3, 'rgba(245,234,210,0.10)');
     }
-    // Stern wake foam.
-    S.ctx.fillStyle = 'rgba(220,235,248,0.25)';
-    S.ctx.fillRect(424, 338, 30, 3);
-    S.ctx.fillRect(434, 345, 24, 3);
-    // Smoke wisps above the funnel.
-    S.ctx.fillStyle = 'rgba(198,208,222,0.10)';
+    rect(424, 338, 30, 3, 'rgba(220,235,248,0.25)');
+    rect(434, 345, 24, 3, 'rgba(220,235,248,0.25)');
+    // Smoke drifting from the funnel.
     for (const [sx, sy, sr] of [[578, 208, 11], [596, 194, 15], [620, 182, 19]]) {
-      S.ctx.beginPath();
-      S.ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      S.ctx.fill();
+      disc(sx, sy, sr, 'rgba(198,208,222,0.10)');
     }
-    S.ctx.fillStyle = INK.silhouette;
-    // Hull with a raked bow (right).
-    S.ctx.beginPath();
-    S.ctx.moveTo(452, 334);
-    S.ctx.lineTo(664, 334);
-    S.ctx.lineTo(646, 306);
-    S.ctx.lineTo(474, 306);
-    S.ctx.closePath();
-    S.ctx.fill();
-    S.ctx.fillRect(486, 282, 144, 24); // main deck
-    S.ctx.fillRect(512, 258, 94, 24); // upper cabin
-    S.ctx.fillRect(548, 224, 18, 34); // funnel
-    S.ctx.fillRect(644, 262, 4, 44); // bow mast
-    S.ctx.fillRect(468, 272, 4, 34); // stern mast
-    // Funnel cap.
-    S.ctx.fillStyle = '#241611';
-    S.ctx.fillRect(546, 224, 22, 9);
-    // Hull stripe and a row of portholes.
-    S.ctx.fillStyle = 'rgba(245,234,210,0.5)';
-    S.ctx.fillRect(472, 316, 168, 2.5);
-    S.ctx.fillStyle = INK.gold;
-    for (let px = 492; px <= 628; px += 17) {
-      S.ctx.beginPath();
-      S.ctx.arc(px, 326, 2.4, 0, Math.PI * 2);
-      S.ctx.fill();
-    }
-    // Lit windows on both decks.
-    S.ctx.fillStyle = 'rgba(245,234,210,0.85)';
-    for (let wx = 496; wx <= 618; wx += 13) S.ctx.fillRect(wx, 290, 7, 8);
-    for (let wx = 522; wx <= 594; wx += 12) S.ctx.fillRect(wx, 265, 6, 7);
-    // Masthead lamps.
-    S.ctx.fillStyle = INK.gold;
-    for (const [lx, ly] of [[646, 258], [470, 268]]) {
-      S.ctx.beginPath();
-      S.ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
-      S.ctx.fill();
-    }
+    // Hull with raked bow, decks, funnel and masts in silhouette.
+    poly([[452, 334], [664, 334], [646, 306], [474, 306]], INK.silhouette);
+    const silhouetteBoxes = [
+      [486, 282, 144, 24], [512, 258, 94, 24], [548, 224, 18, 34],
+      [644, 262, 4, 44], [468, 272, 4, 34],
+    ];
+    for (const [x, y, w, h] of silhouetteBoxes) rect(x, y, w, h, INK.silhouette);
+    rect(546, 224, 22, 9, '#241611');
+    rect(472, 316, 168, 2.5, 'rgba(245,234,210,0.5)');
+    for (let px = 492; px <= 628; px += 17) disc(px, 326, 2.4, INK.gold);
+    for (let wx = 496; wx <= 618; wx += 13) rect(wx, 290, 7, 8, 'rgba(245,234,210,0.85)');
+    for (let wx = 522; wx <= 594; wx += 12) rect(wx, 265, 6, 7, 'rgba(245,234,210,0.85)');
+    for (const [lx, ly] of [[646, 258], [470, 268]]) disc(lx, ly, 2.6, INK.gold);
   }
 
-  /** Backdrop wrap (v1.7, lengthened v1.8): two waterfront towers step
-   * down the far edges below the horizon, so the city wraps the table's
-   * shoulders instead of ending at a straight skyline cut. v1.8 lets
-   * them fall roughly 100 px further, deepening the wrap. Same window
-   * treatment as the main skyline (dense lit panes — texture, not
-   * void). They hug the outer walls (x < 34, x > 690): outside every
-   * ball path. */
+  /** Waterfront towers step down both far edges below the horizon so
+   * the city wraps the table's shoulders. They hug the outer walls,
+   * outside every ball path, with the skyline's window treatment. */
   function drawBackdropWrap() {
-    S.ctx.fillStyle = INK.silhouette;
-    S.ctx.fillRect(0, 336, 30, 190);
-    S.ctx.fillRect(0, 336, 18, 300);
-    S.ctx.fillRect(690, 336, 30, 180);
-    S.ctx.fillRect(702, 336, 18, 290);
-    for (const [bx, bw, yEnd] of [[0, 30, 526], [0, 18, 636], [690, 30, 516], [702, 18, 626]]) {
+    const towers = [[0, 30, 526], [0, 18, 636], [690, 30, 516], [702, 18, 626]];
+    for (const [bx, bw, yEnd] of towers) rect(bx, HORIZON, bw, yEnd - HORIZON, INK.silhouette);
+    for (const [bx, bw, yEnd] of towers) {
       for (let wx = bx + 5; wx < bx + bw - 4; wx += 10) {
         for (let wy = 348; wy < yEnd - 8; wy += 15) {
-          S.ctx.fillStyle = ((wx * 7 + wy * 13) % 5) < 3
-            ? 'rgba(245,234,210,0.72)' : 'rgba(245,234,210,0.12)';
-          S.ctx.fillRect(wx, wy, 3.5, 4.5);
+          const lit = ((wx * 7 + wy * 13) % 5) < 3;
+          rect(wx, wy, 3.5, 4.5, lit ? 'rgba(245,234,210,0.72)' : 'rgba(245,234,210,0.12)');
         }
       }
     }
-    S.ctx.fillStyle = INK.silhouette;
+    c.fillStyle = INK.silhouette;
   }
 
-  return { drawBackdrop, drawFarCity, drawLanterns, drawClouds, drawCity, drawCrane, drawLighthouse, drawFerry, drawBackdropWrap };
-}
+  const api = {
+    drawBackdrop, drawFarCity, drawLanterns, drawClouds, drawCity,
+    drawCrane, drawLighthouse, drawFerry, drawBackdropWrap,
+  };
+  return api;
+};

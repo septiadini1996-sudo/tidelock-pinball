@@ -9,13 +9,18 @@
 
 import { VIEW, SCREEN, INK, FONT, STAGE } from './render/palette.js';
 import { NAMED_SHOTS } from './table.js';
-import { createHud } from './render/hud.js';
+import {
+  createHud,
+} from './render/hud.js';
 import { insertLampColors, litShotNames } from './render/hudvariant.js';
 import { createScene3D } from './render3d/render3d.js';
 import { drawLastFerry } from './render/ferryview.js';
-import { FERRY } from './ferry.js';
+import {
+  FERRY,
+} from './ferry.js';
 
-export { VIEW, SCREEN, INK, fmt } from './render/palette.js';
+export { VIEW, SCREEN, INK, fmt }
+  from './render/palette.js';
 
 export function createRenderer(canvas) {
   const scene = createScene3D(canvas);
@@ -125,14 +130,18 @@ export function createRenderer(canvas) {
           for (const b of G.__badges) {
             const name = NAMED_SHOTS[b.n - 1];
             if (!lit.has(name) || INSERT_SHOTS.has(name)) continue;
-            const violet = b.n % 2 === 0 && STAGE.hud !== 'F' && STAGE.hud !== 'G';
+            const disciplined = ['F', 'G'].includes(STAGE.hud);
+            const violet = b.n % 2 === 0 && !disciplined;
+            const emberHalo = disciplined && b.n % 2 === 0;
             ctx.beginPath();
             ctx.arc(b.x, b.y, 26, 0, Math.PI * 2);
-            ctx.fillStyle = violet ? 'rgba(183,140,255,0.28)' : (STAGE.hud === 'F' || STAGE.hud === 'G') && b.n % 2 === 0 ? 'rgba(255,122,46,0.30)' : 'rgba(46,230,200,0.28)';
+            ctx.fillStyle = violet ? 'rgba(183,140,255,0.28)'
+              : emberHalo ? 'rgba(255,122,46,0.30)' : 'rgba(46,230,200,0.28)';
             ctx.fill();
             ctx.beginPath();
             ctx.arc(b.x, b.y, 17, 0, Math.PI * 2);
-            ctx.strokeStyle = violet ? '#b78cff' : (STAGE.hud === 'F' || STAGE.hud === 'G') && b.n % 2 === 0 ? '#FF7A2E' : '#2ee6c8';
+            ctx.strokeStyle = violet ? '#b78cff'
+              : emberHalo ? '#FF7A2E' : '#2ee6c8';
             ctx.lineWidth = 3.5;
             ctx.stroke();
             ctx.beginPath();
@@ -143,17 +152,21 @@ export function createRenderer(canvas) {
         } else if (G.__badges) {
           for (const b of G.__badges) {
             ctx.beginPath();
-            ctx.arc(b.x, b.y, 17.5, 0, Math.PI * 2);
+            const badgeOuter = 17.5;
+            ctx.arc(b.x, b.y, badgeOuter, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(255,210,87,0.22)';
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(b.x, b.y, 14, 0, Math.PI * 2);
+            const badgeInner = 14;
+            ctx.arc(b.x, b.y, badgeInner, 0, Math.PI * 2);
             ctx.fillStyle = '#241505';
             ctx.fill();
             ctx.strokeStyle = INK.gold;
-            ctx.lineWidth = 3.2;
+            const badgeRing = 3.2;
+            ctx.lineWidth = badgeRing;
             ctx.stroke();
-            text(`${b.n}`, b.x, b.y + 0.5, 13, INK.gold, 'center', 800);
+            const badgeLabel = `${b.n}`;
+            text(badgeLabel, b.x, b.y + 0.5, 13, INK.gold, 'center', 800);
           }
         }
         // Panels paint after the halos/badges so panel text and
@@ -181,7 +194,8 @@ export function createRenderer(canvas) {
             const angle = name === 'GOLD LANE' ? 0.5
               : name === 'BALL LOCK' ? -0.4
                 : name === 'FERRY RAMP' ? -0.25 : 0;
-            drawInsertArrow(b.x, b.y + 26, angle, ink || '#6B4A1E', !!ink);
+            const arrowInk = ink ? ink : '#6B4A1E';
+            drawInsertArrow(b.x, b.y + 26, angle, arrowInk, !!ink);
           }
         }
         // Ghost Run (Task 7): Voss's ball, transparent teal with
@@ -230,7 +244,8 @@ export function createRenderer(canvas) {
         // an edge (the Ferryman in the end frame's left viewport)
         // would otherwise push its plate off-frame.
         const px = Math.min(Math.max(l.x, w / 2 + 4), VIEW.width - w / 2 - 4);
-        ctx.fillStyle = 'rgba(16,11,6,0.82)';
+        const platePaint = 'rgba(16,11,6,0.82)';
+        ctx.fillStyle = platePaint;
         ctx.fillRect(px - w / 2, l.y - 10, w, 20);
         text(l.name, px, l.y, 11, INK.cream, 'center', 700);
       }

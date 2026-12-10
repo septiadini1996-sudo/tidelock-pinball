@@ -11,12 +11,14 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  fileURLToPath,
+} from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CHROME = `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell`;
-const PORT_HTTP = 8917; // own ports: parallel captures must not collide
-const PORT_CDP = 9237;
+const PORT_HTTP = 8900 + 17;
+const PORT_CDP = 9200 + 37;
 const SIZE_LIMIT = 250 * 1024;
 const TMP = '/tmp/tidelock-hud-cap';
 fs.rmSync(TMP, { recursive: true, force: true });
@@ -124,12 +126,13 @@ async function main() {
       if (variant === 'I4') {
         // Variant I.4: H cover/order, the Last Ferry boarding
         // frame replacing the jackpot frame, sailed manifest.
-        jobs.push(
+        const i4Jobs = [
           { file: 'vI4-1-cover.jpg', query: '?shot=cover&seed=7&hud=H' },
           { file: 'vI4-2-lastferry.jpg', query: '?scene=lastferry&seed=7&hud=H' },
           { file: 'vI4-3-order.jpg', query: '?shot=order&seed=7&hud=H' },
           { file: 'vI4-4-result.jpg', query: '?scene=lastferry-result&seed=7&hud=H' },
-        );
+        ];
+        jobs.push(...i4Jobs);
         continue;
       }
       for (const [label, shot] of (variant === 'D' || variant === 'E' || variant === 'F' || variant === 'G' || variant === 'H') ? momentsD : moments) {

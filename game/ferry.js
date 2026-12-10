@@ -221,9 +221,8 @@ function boardOne(lf, index) {
 export function ferryShot(lf, shotName, lit = false) {
   if (lf.phase !== FERRY.BOARDING) return [];
   const boarded = [];
-  const booked = FERRY_ROSTER.findIndex(
-    (soul, i) => soul.shot === shotName && !lf.aboard.includes(i),
-  );
+  const isBooked = (soul, i) => soul.shot === shotName && !lf.aboard.includes(i);
+  const booked = FERRY_ROSTER.findIndex(isBooked);
   const first = booked >= 0 ? booked : nextSoul(lf)?.index;
   if (first == null) return boarded;
   boarded.push(boardOne(lf, first));

@@ -23,7 +23,7 @@
 // mode · manifest.js cargo meta · shots.js scene staging ·
 // render/hud.js HUD · physics.js ball physics · replay.js seeded RNG.
 //
-// EMBERTIDE boot and the one loop: input is read every frame, the world
+// Boot and the one loop: input is read every frame, the world
 // advances in fixed 1/60 s steps, the renderer paints what is there.
 // Screens: cover (attract + menu), play, drain settlement, game over ledger.
 // ?shot=cover|play|jackpot|end&seed=N stages a deterministic scene instead.
@@ -46,7 +46,9 @@ import { createRenderer, SCREEN } from './render.js';
 import { STAGE, setHudVariant, setLandscapeStage } from './render/palette.js';
 import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay, LEDGER_ROWS, ORDERS_ROWS } from './panels.js';
 import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
-import { attract, stageShot } from './shots.js';
+import {
+  attract, stageShot,
+} from './shots.js';
 import { ferryDrain } from './ferry.js';
 import { createGhost, sampleGhostGap, stepGhost } from './ghost.js';
 import { createSfx } from './sfx.js';
@@ -162,7 +164,8 @@ function startGame() {
   G.screen = SCREEN.PLAY;
   G.ghost = createGhost(); // Voss races from the same gun (Task 7)
   serve();
-  status.textContent = 'EMBERTIDE. Ball 1 of 3.';
+  const startStatus = 'EMBERTIDE. Ball 1 of 3.';
+  status.textContent = startStatus;
 }
 
 function currentBoard(score) {
@@ -338,14 +341,15 @@ function step(dt, input) {
 /** Apply the chosen HARBOUR ORDER, then serve the next ball. */
 function pickOrder(n) {
   const r = G.rules;
-  if (n === 1) { r.order = 'LOAD THE BELLS'; r.cargoArmed = true; r.tide = 25; }
+  const orderNames = ['LOAD THE BELLS', 'STOKE THE FURNACE', 'RIDE THE EMBERS'];
+  if (n === 1) { r.order = orderNames[0]; r.cargoArmed = true; r.tide = 25; }
   else if (n === 2) {
-    r.order = 'STOKE THE FURNACE';
+    r.order = orderNames[1];
     r.ballSaveOverride = 14;
     G.devices.kickbackUses = 2;
     G.devices.kickbackArmed = true;
   } else {
-    r.order = 'RIDE THE EMBERS';
+    r.order = orderNames[2];
     r.nudgeLimit = 2;
     r.stormRide = true;
   }
@@ -440,5 +444,8 @@ function runGame() {
   requestAnimationFrame(frame);
 }
 
-if (shot) stageShot(shot, { makeWorld, setWorld: (w) => { G = w; }, step, renderer, eng: ENG });
+const shotDeps = {
+  makeWorld, setWorld: (w) => { G = w; }, step, renderer, eng: ENG,
+};
+if (shot) stageShot(shot, shotDeps);
 else runGame();

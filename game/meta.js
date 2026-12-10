@@ -10,7 +10,8 @@
 
 import { marksBalance } from './manifest.js';
 
-export { manifestProgress, marksBalance } from './manifest.js';
+export { manifestProgress, marksBalance }
+  from './manifest.js';
 
 /** One category: the shot source whose hits load it, and its four
  * pieces. `need` is the cumulative career hit count that loads the

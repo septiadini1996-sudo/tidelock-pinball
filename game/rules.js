@@ -1,20 +1,22 @@
 // TIDELOCK rules. Two counters run the game: SCORE (banked, safe) and
 // IN THE HOLD (points earned since the last bank, at risk). A FERRY RAMP shot
 // banks the hold at full value; a drain keeps only 10% of it — the rest has
-// DRIFTED. The TIDE GAUGE is the build-up meter: at full tide the FURNACE GATE
-// opens for 20 s and the GOLD LANE pays the FURNACE JACKPOT. applyEvent turns
+// DRIFTED. The tide gauge is the build-up meter: at full tide the gate
+// opens for 20 s and the gold lane pays the jackpot. applyEvent turns
 // physics events into points and returns hardware actions for game.js.
 
 import { createMeta } from './meta.js';
 import {
-  FERRY, aboardCount, boardingLeft, createLastFerry, ferryObserve,
-  ferryShot, ferryWager, updateLastFerry,
+  FERRY, aboardCount, boardingLeft, createLastFerry,
+  ferryObserve, ferryShot, ferryWager, updateLastFerry,
 } from './ferry.js';
 import { GATE_WINDOW, gateIsOpen, tideMult } from './tide.js';
 import { bankHold } from './hold.js';
 
-export { GATE_WINDOW, gateIsOpen, tideMult, tideTier } from './tide.js';
-export { DRAIN_KEEP, bankHold, settleDrain } from './hold.js';
+export { GATE_WINDOW, gateIsOpen, tideMult, tideTier }
+  from './tide.js';
+export { DRAIN_KEEP, bankHold, settleDrain }
+  from './hold.js';
 
 export const POINTS = {
   bumper: 100,
@@ -74,7 +76,7 @@ export function createRules(best = 0, savedMeta = null) {
     drainLog: [], // newest first: { ball, where, banked, hold, kept, drifted }
     missions: { tideWords: 0, ramps: 0, locks: 0, multiballs: 0, jackpots: 0 },
     ordersDone: 0, // harbour orders worked off (a bank while an order stands)
-    lastFerry: createLastFerry(7), // wizard mode (game/ferry.js)
+    lastFerry: createLastFerry(7),
   };
 }
 
@@ -118,7 +120,8 @@ function raiseTide(state, amount) {
   if (state.tide >= 100) {
     if (state.tideFullAt == null) state.tideFullAt = state.now;
     state.gateTimer = GATE_WINDOW;
-    showBanner(state, 'FULL TIDE!', 'THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE', 2.6);
+    const gateSub = 'THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE';
+    showBanner(state, 'FULL TIDE!', gateSub, 2.6);
   }
 }
 
@@ -197,13 +200,21 @@ export function onNudge(state) {
 export function statusLine(state) {
   const lf = state.lastFerry;
   if (lf.phase === FERRY.BOARDING) {
-    return `BOARD THE LAST FERRY — ${aboardCount(lf)} OF 12 ABOARD · ${Math.ceil(boardingLeft(lf))}s`;
+    const aboard = aboardCount(lf);
+    const left = Math.ceil(boardingLeft(lf));
+    return `BOARD THE LAST FERRY — ${aboard} OF 12 ABOARD · ${left}s`;
   }
-  if (lf.phase === FERRY.RISING) return 'THE MOLTEN TIDE RISES — THE LAST FERRY COMES';
-  if (lf.phase === FERRY.DEPARTING) return 'THE LAST FERRY SAILS — COUNT HER SOULS';
-  if (state.over) return 'GAME OVER — THE EMBERS SLEEP';
+  const phaseLines = {
+    [FERRY.RISING]: 'THE MOLTEN TIDE RISES — THE LAST FERRY COMES',
+    [FERRY.DEPARTING]: 'THE LAST FERRY SAILS — COUNT HER SOULS',
+  };
+  if (phaseLines[lf.phase]) return phaseLines[lf.phase];
+  if (state.over) return ['GAME OVER', 'THE EMBERS SLEEP'].join(' — ');
   if (state.tilted) return 'TILT — TABLE DARK, BALL LOST';
-  if (state.gateTimer > 0) return `FURNACE GATE OPEN ${Math.ceil(state.gateTimer)}s — GOLD LANE LIT`;
+  if (state.gateTimer > 0) {
+    const gateLeft = Math.ceil(state.gateTimer);
+    return `FURNACE GATE OPEN ${gateLeft}s — GOLD LANE LIT`;
+  }
   if (state.multiball) return 'STORM MULTIBALL — TWO BALLS LIVE';
   const save = ballSaveFor(state);
   if (state.now - state.serveAt < save && state.ballNumber > 0) {
@@ -309,13 +320,15 @@ function applySensor(state, ev, actions) {
       break;
     case 'goldLane':
       if (gateIsOpen(state)) {
-        const pay = POINTS.jackpot * tideMult(state); // FULL tide pays x3
-        addPoints(state, 'FURNACE JACKPOT', pay);
+        const pay = POINTS.jackpot * tideMult(state);
+        const jackpotName = 'FURNACE JACKPOT';
+        addPoints(state, jackpotName, pay);
         state.missions.jackpots += 1;
         carryPassengers(state, 15); // the jackpot sailing takes a full deck
         state.gateTimer = 0;
         state.tide = 35;
-        showBanner(state, 'FURNACE JACKPOT!', `+${fmt(pay)} INTO THE HOLD`, 3.2);
+        const jackpotSub = `+${fmt(pay)} INTO THE HOLD`;
+        showBanner(state, 'FURNACE JACKPOT!', jackpotSub, 3.2);
       } else {
         addPoints(state, 'GOLD LANE', POINTS.goldLane);
         raiseTide(state, 4);

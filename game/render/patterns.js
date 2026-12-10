@@ -1,11 +1,26 @@
-// Tileable canvas patterns for the water surface, built once per renderer.
+// Tileable water patterns, painted once per renderer: a fine scallop
+// grain for close viewing and a bold chart motif that survives the
+// shrink to contact-sheet size as filled shapes, not shimmer.
 
-/** A tileable deep-water pattern: soft dots plus scalloped wave rows. */
-export function makeWaterPattern(ctx) {
+function tileCanvas(w, h) {
   const tile = document.createElement('canvas');
-  tile.width = 72;
-  tile.height = 72;
-  const t = tile.getContext('2d');
+  tile.width = w;
+  tile.height = h;
+  return [tile, tile.getContext('2d')];
+}
+
+function dotField(t, points, radius, paint) {
+  t.fillStyle = paint;
+  for (const [dx, dy] of points) {
+    t.beginPath();
+    t.arc(dx, dy, radius, 0, Math.PI * 2);
+    t.fill();
+  }
+}
+
+/** Fine deep-water grain: soft scallop rows plus pale dots. */
+export const makeWaterPattern = (ctx) => {
+  const [tile, t] = tileCanvas(72, 72);
   t.strokeStyle = 'rgba(96,166,198,0.12)';
   t.lineWidth = 2.25;
   for (const [rowY, off] of [[22, 0], [58, 36]]) {
@@ -15,28 +30,15 @@ export function makeWaterPattern(ctx) {
       t.stroke();
     }
   }
-  t.fillStyle = 'rgba(140,195,230,0.09)';
-  for (const [dx, dy] of [[10, 8], [46, 30], [24, 52], [62, 66]]) {
-    t.beginPath();
-    t.arc(dx, dy, 1.6, 0, Math.PI * 2);
-    t.fill();
-  }
+  dotField(t, [[10, 8], [46, 30], [24, 52], [62, 66]], 1.6, 'rgba(140,195,230,0.09)');
   return ctx.createPattern(tile, 'repeat');
-}
+};
 
-/** The BOLD chart layer (v1.6): large two-tone scallop bands plus chart
- * dots, drawn at a scale and luminance step that still read as MOTIF
- * once the frame is shrunk to 512 px. Two blind critics in a row found
- * the old hairline wave shimmer (alpha 0.10–0.15, step ~17) invisible at
- * contact-sheet size — the surface read as emptiness however many
- * objects sat on it. Each scallop here is a wide mid-blue body band
- * (step ~+40 over the deep base) carrying a pale crest line (step ~+74),
- * and the dots step ~+35: filled shapes, not shimmer. Navy family only. */
-export function makeChartPattern(ctx) {
-  const tile = document.createElement('canvas');
-  tile.width = 136;
-  tile.height = 128;
-  const t = tile.getContext('2d');
+/** Bold chart layer: wide two-tone scallop bands — a mid-blue body
+ * carrying a pale crest line — plus chart dots, all at a luminance
+ * step that still reads as motif once the frame shrinks. Navy only. */
+export const makeChartPattern = (ctx) => {
+  const [tile, t] = tileCanvas(136, 128);
   for (const [rowY, off] of [[30, 0], [94, 34]]) {
     for (let cx = off - 68; cx < off + 204; cx += 68) {
       t.strokeStyle = 'rgba(96,158,205,0.34)';
@@ -51,11 +53,6 @@ export function makeChartPattern(ctx) {
       t.stroke();
     }
   }
-  t.fillStyle = 'rgba(170,215,245,0.20)';
-  for (const [dx, dy] of [[34, 62], [102, 62], [0, 126], [68, 126], [136, 126]]) {
-    t.beginPath();
-    t.arc(dx, dy, 5, 0, Math.PI * 2);
-    t.fill();
-  }
+  dotField(t, [[34, 62], [102, 62], [0, 126], [68, 126], [136, 126]], 5, 'rgba(170,215,245,0.20)');
   return ctx.createPattern(tile, 'repeat');
-}
+};

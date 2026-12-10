@@ -17,15 +17,21 @@
 import { POINTS, formulaLine, tideMult, tideTier } from '../rules.js';
 import { manifestProgress, nightTarget } from '../meta.js';
 import { INK, STAGE, fmt } from './palette.js';
-import { disciplineRamp, tideRamp } from './tidepalette.js';
+import {
+  disciplineRamp, tideRamp,
+} from './tidepalette.js';
 
 const TEAL = '#2ee6c8';
 const VIOLET = '#b78cff';
-// Variant F colour discipline: structural trim is brass, never
-// bright gold; the lit-shot dot that was violet burns ember.
-const trimInk = () => (STAGE.hud === 'F' || STAGE.hud === 'G' ? '#B8893A' : INK.gold);
-const PIXEL = () => STAGE.hud === 'G'; // variant G pixel law: quiet areas go sea-blue
-const dotInk = (i) => (STAGE.hud === 'F' || STAGE.hud === 'G' ? (i % 2 ? '#FF7A2E' : '#3FE0C5') : (i % 2 ? VIOLET : TEAL));
+const disciplinedHud = () => ['F', 'G'].includes(STAGE.hud);
+const trimInk = () => (disciplinedHud() ? '#B8893A' : INK.gold);
+const PIXEL = () => STAGE.hud === 'G';
+const hudDE = () => ['D', 'E', 'F', 'G'].includes(STAGE.hud);
+const bannerPaint = () => (PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)');
+const dotInk = (i) => {
+  const pair = disciplinedHud() ? ['#3FE0C5', '#FF7A2E'] : [TEAL, VIOLET];
+  return pair[i % 2];
+};
 const PANEL_W = 150;
 const LEFT_X = 8;
 const RIGHT_X = 1280 - 8 - PANEL_W;
@@ -88,7 +94,10 @@ function activeMode(r) {
     return { name: 'FURNACE JACKPOT', fact: `GATE OPEN ${Math.ceil(r.gateTimer)}s` };
   }
   if (r.multiball) return { name: 'STORM MULTIBALL', fact: '2 BALLS LIVE · x2' };
-  if (r.gateTimer > 0) return { name: 'FURNACE GATE OPEN', fact: `CLOSES IN ${r.gateTimer.toFixed(1)}s` };
+  if (r.gateTimer > 0) {
+    const gateFact = `CLOSES IN ${r.gateTimer.toFixed(1)}s`;
+    return { name: 'FURNACE GATE OPEN', fact: gateFact };
+  }
   if (r.order) {
     const fact = r.order === 'LOAD THE BELLS' ? 'NEXT BANK PAYS x1.5'
       : r.order === 'STOKE THE FURNACE' ? 'BALL SAVE 14s · WALL x2'
@@ -114,8 +123,10 @@ function wrapWords(str, maxChars) {
 function paintColumns(ctx) {
   for (const x of [0, 1090]) {
     const g = ctx.createLinearGradient(x, 0, x + 190, 0);
-    if (PIXEL()) { g.addColorStop(0, '#2e1d10'); g.addColorStop(0.5, '#3A2618'); g.addColorStop(1, '#241505'); } // G: columns stay hull wood (the 30%)
-    else { g.addColorStop(0, '#2a1a08'); g.addColorStop(0.5, '#3a2410'); g.addColorStop(1, '#241505'); }
+    const columnStops = PIXEL()
+      ? [[0, '#2e1d10'], [0.5, '#3A2618'], [1, '#241505']]
+      : [[0, '#2a1a08'], [0.5, '#3a2410'], [1, '#241505']];
+    for (const [at, colour] of columnStops) g.addColorStop(at, colour);
     ctx.fillStyle = g;
     ctx.fillRect(x, 82, 190, 588);
     ctx.strokeStyle = 'rgba(0,0,0,0.35)';
@@ -128,13 +139,16 @@ function paintColumns(ctx) {
 
 function slimBox(ctx, x, y, h) {
   const g = ctx.createLinearGradient(0, y, 0, y + h);
-  if (PIXEL()) { g.addColorStop(0, '#16344a'); g.addColorStop(0.12, '#122a3e'); g.addColorStop(1, '#0d2233'); }
-  else { g.addColorStop(0, '#4a2f12'); g.addColorStop(0.12, '#33200c'); g.addColorStop(1, '#241505'); }
+  const boxStops = PIXEL()
+    ? [[0, '#16344a'], [0.12, '#122a3e'], [1, '#0d2233']]
+    : [[0, '#4a2f12'], [0.12, '#33200c'], [1, '#241505']];
+  for (const [at, colour] of boxStops) g.addColorStop(at, colour);
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(x, y, PANEL_W, h, 8);
   ctx.fill();
-  ctx.strokeStyle = trimInk();
+  const boxTrim = trimInk();
+  ctx.strokeStyle = boxTrim;
   ctx.lineWidth = 1.6;
   ctx.stroke();
 }
@@ -204,7 +218,8 @@ function crewFigure(ctx, text, cx, feetY, name, coat, hat, cheer) {
   // Name plate.
   ctx.font = '700 12px "Avenir Next", "Segoe UI", system-ui, sans-serif';
   const w = ctx.measureText(name).width + 14;
-  ctx.fillStyle = 'rgba(16,11,6,0.88)';
+  const platePaint = 'rgba(16,11,6,0.88)';
+  ctx.fillStyle = platePaint;
   ctx.beginPath(); ctx.roundRect(cx - w / 2, feetY + 4, w, 20, 5); ctx.fill();
   ctx.strokeStyle = 'rgba(255,210,87,0.6)'; ctx.lineWidth = 1; ctx.stroke();
   text(name, cx, feetY + 14, 12, INK.cream, 'center', 700);
@@ -214,9 +229,11 @@ function crewFigure(ctx, text, cx, feetY, name, coat, hat, cheer) {
  * while the jackpot banner stands. */
 function drawCrew(ctx, text, r) {
   const cheer = !!(r.banner && r.banner.text === 'FURNACE JACKPOT!');
-  crewFigure(ctx, text, 205, 596, 'THE FERRYMAN', PIXEL() ? '#1d4258' : '#8a5a20', '#241505', cheer);
+  const ferrymanCoat = PIXEL() ? '#1d4258' : '#8a5a20';
+  crewFigure(ctx, text, 205, 596, 'THE FERRYMAN', ferrymanCoat, '#241505', cheer);
   crewFigure(ctx, text, 1075, 596, 'THE LAMPLIGHTER', '#175263', '#0d2f38', cheer);
-  crewFigure(ctx, text, 212, 252, 'THE HARBOURMASTER', PIXEL() ? '#16344a' : STAGE.hud === 'F' ? '#3A2618' : '#4a2f5e', '#241505', cheer);
+  const masterCoat = PIXEL() ? '#16344a' : STAGE.hud === 'F' ? '#3A2618' : '#4a2f5e';
+  crewFigure(ctx, text, 212, 252, 'THE HARBOURMASTER', masterCoat, '#241505', cheer);
 }
 
 /** Formula banner under the table (spec point 4): the worked
@@ -229,15 +246,19 @@ function formulaBanner(ctx, text, r) {
   // works that sum instead of explaining the drain rule. The
   // banner also drops 8 px (612 -> 620) so the drain gap the
   // new camera reveals stays clear above it.
-  const line = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0
+  const cargoLine = hudDE() && r.cargoArmed && r.hold > 0 && r.gateTimer <= 0;
+  const line = cargoLine
     ? `FERRY RAMP ${fmt(r.hold)} × CARGO x1.5 = ${fmt(Math.round(r.hold * 1.5))} INTO SCORE`
     : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
-  const y = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') ? 620 : 612;
-  ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)';
+  const y = hudDE() ? 620 : 612;
+  ctx.fillStyle = bannerPaint();
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
-  ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
+  const formulaTrim = trimInk();
+  ctx.strokeStyle = formulaTrim;
+  ctx.lineWidth = 2;
+  ctx.stroke();
   // Variant H frame 2: the formula grows with the rest of the
   // frame's text (23 -> 27 px); the fit loop still guards width.
   let size = STAGE.hudH && r.banner ? 27 : 23;
@@ -265,7 +286,8 @@ function jackpotOverlay(ctx, text, r) {
   const h = big ? 146 : 118;
   ctx.fillStyle = bad ? 'rgba(60,14,10,0.55)' : 'rgba(36,21,5,0.55)';
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
-  ctx.strokeStyle = bad ? INK.red : trimInk();
+  const overlayTrim = bad ? INK.red : trimInk();
+  ctx.strokeStyle = overlayTrim;
   ctx.lineWidth = 2.5; ctx.stroke();
   text(r.banner.text, 640, y + (big ? 56 : 44), big ? 62 : 46, bad ? '#ff8a7a' : INK.gold, 'center', 800);
   text(r.banner.sub, 640, y + (big ? 114 : 88), big ? 26 : 19, INK.cream, 'center', 700);
@@ -294,9 +316,11 @@ export function slimPlayPanels() {
     ctx.fillRect(LEFT_X + 12, 94 + 120, PANEL_W - 24, 14);
     const fill = (PANEL_W - 24) * Math.min(Math.max(r.tide, 0), 100) / 100;
     const mg = ctx.createLinearGradient(LEFT_X, 0, LEFT_X + PANEL_W, 0);
-    const stops = STAGE.hud === 'F' || STAGE.hud === 'G' ? disciplineRamp(r.tide).barStops
-      : STAGE.hud === 'E' ? tideRamp(r.tide).barStops : [TEAL, '#ff7a26', INK.gold];
-    mg.addColorStop(0, stops[0]); mg.addColorStop(0.55, stops[1]); mg.addColorStop(1, stops[2]);
+    const plainStops = [TEAL, '#ff7a26', INK.gold];
+    const rampStops = disciplinedHud() ? disciplineRamp(r.tide).barStops
+      : STAGE.hud === 'E' ? tideRamp(r.tide).barStops : plainStops;
+    const stopAt = [0, 0.55, 1];
+    stopAt.forEach((at, i) => mg.addColorStop(at, rampStops[i]));
     ctx.fillStyle = mg;
     ctx.fillRect(LEFT_X + 12, 94 + 120, fill, 14);
     const tideFact = r.gateTimer > 0
@@ -321,7 +345,8 @@ export function slimPlayPanels() {
     if (G.ghost && G.ghost.enabled) {
       const gap = G.ghost.gap;
       const line = gap >= 0 ? `VOSS +${fmt(gap)} AHEAD` : `YOU +${fmt(-gap)} AHEAD`;
-      text(line, LEFT_X + PANEL_W / 2, 306 + 190, 12, gap >= 0 ? '#3FE0C5' : INK.amber, 'center', 800);
+      const gapPaint = gap >= 0 ? '#3FE0C5' : INK.amber;
+      text(line, LEFT_X + PANEL_W / 2, 306 + 190, 12, gapPaint, 'center', 800);
     }
     // Right 1: Lit Shots, max three, teal/violet lamps.
     slimBox(ctx, RIGHT_X, 94, 196);
@@ -329,7 +354,8 @@ export function slimPlayPanels() {
     litShotRows(r).forEach((row, i) => {
       const yy = 94 + 62 + i * 46;
       ctx.beginPath(); ctx.arc(RIGHT_X + 18, yy - 8, 7, 0, Math.PI * 2);
-      ctx.fillStyle = dotInk(i); ctx.fill();
+      ctx.fillStyle = dotInk(i);
+      ctx.fill();
       ctx.beginPath(); ctx.arc(RIGHT_X + 18, yy - 8, 12, 0, Math.PI * 2);
       ctx.strokeStyle = i % 2 ? 'rgba(183,140,255,0.5)' : 'rgba(46,230,200,0.5)';
       ctx.lineWidth = 2; ctx.stroke();
@@ -406,11 +432,15 @@ export function slimResultPanels(board) {
       ? `FINAL ${fmt(r.score)} · ${fmt(gap)} BEHIND CAPT. AURELIA VOSS`
       : `FINAL ${fmt(r.score)} · HARBOUR BEST BEATEN`;
     const w = 800;
-    ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)';
+    ctx.fillStyle = bannerPaint();
     ctx.beginPath(); ctx.roundRect(640 - w / 2, 612, w, 46, 8); ctx.fill();
-    ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();
+    const finalTrim = trimInk();
+    ctx.strokeStyle = finalTrim;
+    ctx.lineWidth = 2;
+    ctx.stroke();
     text(line, 640, 612 + 23, 23, INK.cream, 'center', 800);
-    ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.90)' : 'rgba(20,11,3,0.88)';
+    const nightPaint = PIXEL() ? 'rgba(10,26,40,0.90)' : 'rgba(20,11,3,0.88)';
+    ctx.fillStyle = nightPaint;
     ctx.beginPath(); ctx.roundRect(640 - 250, 574, 500, 28, 6); ctx.fill();
     text(`NIGHT ${m.night} OF 5 · TARGET ${fmt(nightTarget(m.night))} · GAME OVER`,
       640, 588, 14, INK.amber, 'center', 700);

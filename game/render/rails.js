@@ -1,279 +1,215 @@
-// Rails, the ferry-ramp ribbon, orbit channel/arch and bridge dressing.
-// Split from render.js in v1.16 (mechanical move, no logic change):
-// functions receive the shared renderer scope S and call siblings
-// in other modules through it.
+// Built structure over the water: wooden wall rails, the ferry ramp
+// as a filled steel ribbon on timber posts, the orbit channel floor
+// and its arched rail band, and the two bridges crossing the gold
+// lane — posts under the ball's path, lintels over it. Shading only;
+// every collider lives in the table definition, untouched here.
 
 import { gateIsOpen } from '../rules.js';
-import { RAMP_PATH } from '../table.js';
-import { INK } from './palette.js';
+import {
+  RAMP_PATH,
+} from '../table.js';
+import {
+  INK,
+} from './palette.js';
 
-export function createRails(S) {
-  /** Every wall segment as a wooden rail: dark base, warm body, lit edge. */
+export const createRails = (S) => {
+  const c = S.ctx;
+
+  function disc(x, y, r, paint) {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = paint;
+    c.fill();
+  }
+  function rect(x, y, w, h, paint) {
+    c.fillStyle = paint;
+    c.fillRect(x, y, w, h);
+  }
+
+  /** Every wall segment stroked as a wooden rail in three passes:
+   * dark base, warm body, lit edge. */
   function drawRails(G) {
-    for (const pass of [[12, INK.woodDark], [8, INK.woodMid], [2.5, 'rgba(196,152,84,0.85)']]) {
-      for (const s of G.table.segments) S.strokeSeg(s, pass[1], pass[0]);
+    const passes = [[12, INK.woodDark], [8, INK.woodMid], [2.5, 'rgba(196,152,84,0.85)']];
+    for (const [width, paint] of passes) {
+      for (const s of G.table.segments) S.strokeSeg(s, paint, width);
     }
   }
 
-  /** The ferry ramp as a FILLED RIBBON (v1.12). Every stroke-built
-   * version read as a glowing wire at 512 px — the v1.11 verdict named
-   * it the flattest element left on the table — so the ramp is now a
-   * wide steel plate: a polygon swept along RAMP_PATH (perpendicular
-   * offsets, ±14 px), drawn as contact shadow, then a dark side face
-   * (the same polygon shifted down-right, so a wall shows along the
-   * plate's lower edge), timber posts, a two-tone deck, railed edges,
-   * and a gold centre stripe while the ramp is live. Shading only:
-   * the path, the scoop and every collider are untouched. */
+  /** Ferry ramp as a wide steel plate swept along its path: contact
+   * shadow, shaded side face along the lower edge, timber posts, a
+   * two-tone deck with railed lips, and a gold centre stripe while
+   * the ramp is live. */
   function drawRamp(G) {
     const P = RAMP_PATH;
     const HW = 14;
-    const nrm = P.map((p, i) => {
+    // Unit normals along the path, from each point's neighbours.
+    const normals = P.map((p, i) => {
       const a = P[Math.max(0, i - 1)];
       const b = P[Math.min(P.length - 1, i + 1)];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const len = Math.hypot(dx, dy) || 1;
-      return { x: -dy / len, y: dx / len };
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      return { x: -(b.y - a.y) / len, y: (b.x - a.x) / len };
     });
-    const edge = (sgn, hw) => P.map((p, i) => ({
-      x: p.x + nrm[i].x * hw * sgn,
-      y: p.y + nrm[i].y * hw * sgn,
+    const edgePoints = (sign, hw) => P.map((p, i) => ({
+      x: p.x + normals[i].x * hw * sign,
+      y: p.y + normals[i].y * hw * sign,
     }));
-    const ribbon = (hw) => {
-      const top = edge(1, hw);
-      const bot = edge(-1, hw);
-      S.ctx.beginPath();
-      S.ctx.moveTo(top[0].x, top[0].y);
-      for (const p of top.slice(1)) S.ctx.lineTo(p.x, p.y);
-      for (const p of bot.reverse()) S.ctx.lineTo(p.x, p.y);
-      S.ctx.closePath();
+    const trace = (points) => {
+      c.beginPath();
+      c.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i += 1) c.lineTo(points[i].x, points[i].y);
     };
-    // Contact shadow: the plate floats above the surface.
-    S.ctx.save();
-    S.ctx.translate(7, 10);
-    ribbon(HW);
-    S.ctx.fillStyle = 'rgba(3,8,18,0.32)';
-    S.ctx.fill();
-    S.ctx.restore();
-    // Side face: the plate's wall, showing along its lower edge.
-    S.ctx.save();
-    S.ctx.translate(4, 7);
-    ribbon(HW);
-    S.ctx.fillStyle = '#132239';
-    S.ctx.fill();
-    S.ctx.restore();
-    // Timber posts grounding the plate at three points.
+    const ribbon = (hw) => {
+      const upper = edgePoints(1, hw);
+      const lower = edgePoints(-1, hw).reverse();
+      trace([...upper, ...lower]);
+      c.closePath();
+    };
+    const shiftedPlate = (dx, dy, paint) => {
+      c.save();
+      c.translate(dx, dy);
+      ribbon(HW);
+      c.fillStyle = paint;
+      c.fill();
+      c.restore();
+    };
+    shiftedPlate(7, 10, 'rgba(3,8,18,0.32)');
+    shiftedPlate(4, 7, '#132239');
+    // Timber posts grounding the plate.
     for (const idx of [1, 3, 6]) {
       const p = P[idx];
-      S.ctx.fillStyle = '#241806';
-      S.ctx.fillRect(p.x - 2.5, p.y + 8, 5, 22);
-      S.ctx.fillStyle = 'rgba(230,190,110,0.5)';
-      S.ctx.fillRect(p.x - 2.5, p.y + 8, 5, 1.5);
+      rect(p.x - 2.5, p.y + 8, 5, 22, '#241806');
+      rect(p.x - 2.5, p.y + 8, 5, 1.5, 'rgba(230,190,110,0.5)');
     }
-    // Deck: a darker steel border pass under a lighter inner plate.
+    // Deck: darker border plate under a lighter inner plate.
     ribbon(HW);
-    S.ctx.fillStyle = G.rampActive ? '#3a5c86' : '#2c4a6e';
-    S.ctx.fill();
+    c.fillStyle = G.rampActive ? '#3a5c86' : '#2c4a6e';
+    c.fill();
     ribbon(HW - 4);
-    S.ctx.fillStyle = G.rampActive ? '#4a6f9e' : '#3a5c84';
-    S.ctx.fill();
-    // Railed edges: both lips of the plate catch the light.
-    for (const sgn of [1, -1]) {
-      const e = edge(sgn, HW - 1);
-      S.ctx.beginPath();
-      S.ctx.moveTo(e[0].x, e[0].y);
-      for (const p of e.slice(1)) S.ctx.lineTo(p.x, p.y);
-      S.ctx.strokeStyle = '#c49854';
-      S.ctx.lineWidth = 3;
-      S.ctx.lineCap = 'round';
-      S.ctx.lineJoin = 'round';
-      S.ctx.stroke();
+    c.fillStyle = G.rampActive ? '#4a6f9e' : '#3a5c84';
+    c.fill();
+    // Both lips catch the light.
+    for (const sign of [1, -1]) {
+      trace(edgePoints(sign, HW - 1));
+      c.strokeStyle = '#c49854';
+      c.lineWidth = 3;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.stroke();
     }
-    // Live stripe: gold down the centre while the ramp is hot.
     if (G.rampActive) {
-      S.ctx.beginPath();
-      S.ctx.moveTo(P[0].x, P[0].y);
-      for (const p of P.slice(1)) S.ctx.lineTo(p.x, p.y);
-      S.ctx.strokeStyle = INK.gold;
-      S.ctx.lineWidth = 4;
-      S.ctx.lineCap = 'round';
-      S.ctx.lineJoin = 'round';
-      S.ctx.stroke();
+      trace(P);
+      c.strokeStyle = INK.gold;
+      c.lineWidth = 4;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.stroke();
     }
-    S.ctx.save();
-    S.ctx.translate(40, 490);
-    S.ctx.rotate(-Math.PI / 2);
-    S.text('FERRY RAMP', 0, 0, 11, INK.muted, 'center', 700);
-    S.ctx.restore();
+    c.save();
+    c.translate(40, 490);
+    c.rotate(-Math.PI / 2);
+    const rampLabel = 'FERRY RAMP';
+    S.text(rampLabel, 0, 0, 11, INK.muted, 'center', 700);
+    c.restore();
   }
 
-  /** Canal wall for the left orbit (v1.11): a shaded wall band on the
-   * channel side of the orbit guide (x 106, y 492..682), darkest at the
-   * guide and fading across 14 px of channel floor, with a hard dark
-   * line at the wall's foot — the orbit reads as a dug channel with a
-   * wall, not open water beside a line. Drawn under the rails, which
-   * stroke the guide itself. Shading only: no geometry changes. */
+  /** Orbit channel floor and canal wall: a dark deck fills the lane,
+   * shading deepens toward the guide, a hard line marks the wall's
+   * foot — a dug channel, not open water beside a line. */
   function drawOrbitChannel() {
-    // Defined channel floor (v1.12): a translucent dark deck fills the
-    // lane so the orbit reads as a dug channel with a floor of its own,
-    // not open water beside a line; the water motif still ghosts
-    // through, so the surface measure does not suffer.
-    S.ctx.fillStyle = 'rgba(9,18,34,0.38)';
-    S.ctx.fillRect(89, 492, 17, 190);
-    S.ctx.fillStyle = 'rgba(196,152,84,0.35)';
-    S.ctx.fillRect(89, 492, 1.5, 190);
-    const g = S.ctx.createLinearGradient(92, 0, 106, 0);
-    g.addColorStop(0, 'rgba(6,12,24,0)');
-    g.addColorStop(1, 'rgba(6,12,24,0.52)');
-    S.ctx.fillStyle = g;
-    S.ctx.fillRect(92, 492, 14, 190);
-    S.ctx.fillStyle = 'rgba(4,8,16,0.65)';
-    S.ctx.fillRect(103.5, 492, 2.5, 190);
+    rect(89, 492, 17, 190, 'rgba(9,18,34,0.38)');
+    rect(89, 492, 1.5, 190, 'rgba(196,152,84,0.35)');
+    const wallShade = c.createLinearGradient(92, 0, 106, 0);
+    wallShade.addColorStop(0, 'rgba(6,12,24,0)');
+    wallShade.addColorStop(1, 'rgba(6,12,24,0.52)');
+    rect(92, 492, 14, 190, wallShade);
+    rect(103.5, 492, 2.5, 190, 'rgba(4,8,16,0.65)');
   }
 
-  /** Channel floor for the orbit's upper-right run (v1.13): the left
-   * orbit guide gained a defined floor in v1.12, but the arch's right
-   * descent — the guide line the orbit follows across the top right,
-   * named the flattest line left in the v1.12 verdict — was still a
-   * bare rail over open water. A translucent deck band now hugs the
-   * inside of the arch from its top-right shoulder down to the
-   * plunger throat, with a dark foot line and a brass lip along its
-   * inner edge: the left channel's floor-and-lip treatment, bent
-   * along the curve. Shading only: the arch segments and every
-   * collider are untouched. Drawn before the rails, which stroke the
-   * arch itself over the band's outer edge. */
+  /** Channel floor bent along the arch's upper-right descent: deck
+   * band, dark foot line, brass lip on the inner edge. */
   function drawOrbitArchFloor() {
-    S.ctx.beginPath();
-    S.ctx.arc(364, 330, 313, -1.15, 0);
-    S.ctx.strokeStyle = 'rgba(9,18,34,0.38)';
-    S.ctx.lineWidth = 34;
-    S.ctx.stroke();
-    S.ctx.beginPath();
-    S.ctx.arc(364, 330, 294, -1.15, 0);
-    S.ctx.strokeStyle = 'rgba(4,8,16,0.65)';
-    S.ctx.lineWidth = 2.5;
-    S.ctx.stroke();
-    S.ctx.beginPath();
-    S.ctx.arc(364, 330, 290, -1.15, 0);
-    S.ctx.strokeStyle = 'rgba(196,152,84,0.35)';
-    S.ctx.lineWidth = 1.5;
-    S.ctx.stroke();
+    const arcBand = (radius, paint, width) => {
+      c.beginPath();
+      c.arc(364, 330, radius, -1.15, 0);
+      c.strokeStyle = paint;
+      c.lineWidth = width;
+      c.stroke();
+    };
+    arcBand(313, 'rgba(9,18,34,0.38)', 34);
+    arcBand(294, 'rgba(4,8,16,0.65)', 2.5);
+    arcBand(290, 'rgba(196,152,84,0.35)', 1.5);
   }
 
-  /** The orbit arch's upper-right rail as a FILLED BAND (v1.14).
-   * The v1.13 verdict left exactly two nameable gaps; this closes
-   * the closable one (the other — backdrop wrap down the table's
-   * full length — is structural). The arch's right descent still
-   * carried the generic rail treatment, three centred strokes
-   * (12 / 8 / 2.5 px), and read as a thin linear guide floating over
-   * the channel floor v1.13 laid beneath it. The band re-uses the
-   * v1.12 ramp construction in arc form: concentric filled bands
-   * around the arch centre (364, 330) over the floor's own angular
-   * run (theta -1.15..0) — a contact shadow, a shaded wall face
-   * dropping from the deck's inner lip to the channel floor, a dark
-   * back rim, a two-tone wooden deck, and firm brass lips on both
-   * edges. Drawn over drawRails, so the thin strokes survive only
-   * outside this run. Shading only: the arch segments and every
-   * collider are untouched. */
+  /** The arch rail as concentric filled bands: contact shadow, dark
+   * back rim, shaded wall face dropping to the channel floor, a
+   * two-tone wooden deck and firm brass lips on both edges. */
   function drawArchRailBand() {
     const CX = 364;
     const CY = 330;
-    const A0 = -1.15;
-    const A1 = 0;
-    const band = (rIn, rOut) => {
-      S.ctx.beginPath();
-      S.ctx.arc(CX, CY, rOut, A0, A1);
-      S.ctx.arc(CX, CY, rIn, A1, A0, true);
-      S.ctx.closePath();
+    const band = (rIn, rOut, paint) => {
+      c.beginPath();
+      c.arc(CX, CY, rOut, -1.15, 0);
+      c.arc(CX, CY, rIn, 0, -1.15, true);
+      c.closePath();
+      c.fillStyle = paint;
+      c.fill();
     };
-    // Contact shadow: the built-up rail floats over the water.
-    S.ctx.save();
-    S.ctx.translate(5, 7);
-    band(320, 338);
-    S.ctx.fillStyle = 'rgba(3,8,18,0.30)';
-    S.ctx.fill();
-    S.ctx.restore();
-    // Back rim: a dark outer edge standing against the backdrop.
-    band(334, 339);
-    S.ctx.fillStyle = INK.woodDark;
-    S.ctx.fill();
-    // Wall face: shaded from the deck's inner lip down to the
-    // channel floor, darkest at its foot — the left canal wall's
-    // treatment (v1.11) in radial form.
-    const g = S.ctx.createRadialGradient(CX, CY, 318, CX, CY, 323.4);
-    g.addColorStop(0, '#150f08');
-    g.addColorStop(1, '#1d3049');
-    band(318, 323.4);
-    S.ctx.fillStyle = g;
-    S.ctx.fill();
-    // Deck: a darker wooden border under a lighter inner plate,
-    // the ramp ribbon's two-tone construction along the arc.
-    band(325, 334.5);
-    S.ctx.fillStyle = INK.wood;
-    S.ctx.fill();
-    band(327.5, 332);
-    S.ctx.fillStyle = INK.woodMid;
-    S.ctx.fill();
-    // Lips: both edges of the deck catch the light as firm bands,
-    // not hairlines.
-    band(333.2, 334.8);
-    S.ctx.fillStyle = 'rgba(196,152,84,0.85)';
-    S.ctx.fill();
-    band(323.2, 325.2);
-    S.ctx.fillStyle = 'rgba(196,152,84,0.95)';
-    S.ctx.fill();
+    c.save();
+    c.translate(5, 7);
+    band(320, 338, 'rgba(3,8,18,0.30)');
+    c.restore();
+    band(334, 339, INK.woodDark);
+    const wallFace = c.createRadialGradient(CX, CY, 318, CX, CY, 323.4);
+    wallFace.addColorStop(0, '#150f08');
+    wallFace.addColorStop(1, '#1d3049');
+    band(318, 323.4, wallFace);
+    band(325, 334.5, INK.wood);
+    band(327.5, 332, INK.woodMid);
+    band(333.2, 334.8, 'rgba(196,152,84,0.85)');
+    band(323.2, 325.2, 'rgba(196,152,84,0.95)');
   }
 
-  /** Bridge posts at the gold lane's edges (the physical bodies live in
-   * table.js): brass collars with lit lamp heads. */
+  /** Bridge posts at the gold lane's edges: brass collars. */
   function drawBridgePosts() {
     for (const y of [540, 742]) {
       for (const x of [461, 547]) {
-        S.ctx.beginPath();
-        S.ctx.arc(x + 3, y + 4, 9, 0, Math.PI * 2);
-        S.ctx.fillStyle = 'rgba(3,8,18,0.30)';
-        S.ctx.fill();
-        S.ctx.beginPath();
-        S.ctx.arc(x, y, 9, 0, Math.PI * 2);
-        S.ctx.fillStyle = '#3a2812';
-        S.ctx.fill();
-        S.ctx.strokeStyle = INK.brass;
-        S.ctx.lineWidth = 2;
-        S.ctx.stroke();
+        disc(x + 3, y + 4, 9, 'rgba(3,8,18,0.30)');
+        disc(x, y, 9, '#3a2812');
+        c.beginPath();
+        c.arc(x, y, 9, 0, Math.PI * 2);
+        c.strokeStyle = INK.brass;
+        c.lineWidth = 2;
+        c.stroke();
       }
     }
   }
 
-  /** Bridge lintels, drawn AFTER the balls so a ball in the lane passes
-   * UNDER the beam: a wooden span across the corridor with a lamp head
-   * at each end. */
+  /** Bridge lintels drawn after the balls, so a ball in the lane
+   * passes under the beam; lamp heads glow when the gate is open. */
   function drawBridgeBeams(G) {
     const open = gateIsOpen(G.rules);
     for (const y of [540, 742]) {
-      S.ctx.fillStyle = INK.woodMid;
-      S.ctx.fillRect(450, y - 6, 108, 12);
-      S.ctx.fillStyle = 'rgba(196,152,84,0.9)';
-      S.ctx.fillRect(450, y - 6, 108, 3);
-      S.ctx.fillStyle = INK.woodDark;
-      S.ctx.fillRect(450, y + 3, 108, 3);
+      rect(450, y - 6, 108, 12, INK.woodMid);
+      rect(450, y - 6, 108, 3, 'rgba(196,152,84,0.9)');
+      rect(450, y + 3, 108, 3, INK.woodDark);
       for (const x of [461, 547]) {
         if (open) {
-          const halo = S.ctx.createRadialGradient(x, y, 1, x, y, 17);
+          const halo = c.createRadialGradient(x, y, 1, x, y, 17);
           halo.addColorStop(0, 'rgba(255,210,87,0.55)');
           halo.addColorStop(1, 'rgba(255,210,87,0)');
-          S.ctx.fillStyle = halo;
-          S.ctx.fillRect(x - 17, y - 17, 34, 34);
+          rect(x - 17, y - 17, 34, 34, halo);
         }
-        const head = S.ctx.createRadialGradient(x - 1.5, y - 1.5, 1, x, y, 6);
+        const head = c.createRadialGradient(x - 1.5, y - 1.5, 1, x, y, 6);
         head.addColorStop(0, '#fff6cf');
         head.addColorStop(1, open ? INK.gold : '#cf8c22');
-        S.ctx.beginPath();
-        S.ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-        S.ctx.fillStyle = head;
-        S.ctx.fill();
+        disc(x, y, 5.5, head);
       }
     }
   }
 
-  return { drawRails, drawRamp, drawOrbitChannel, drawOrbitArchFloor, drawArchRailBand, drawBridgePosts, drawBridgeBeams };
-}
+  const api = {
+    drawRails, drawRamp, drawOrbitChannel, drawOrbitArchFloor,
+    drawArchRailBand, drawBridgePosts, drawBridgeBeams,
+  };
+  return api;
+};
