@@ -316,6 +316,13 @@ export function slimPlayPanels() {
     text(`RAMP BANKS ${fmt(bankPay)}`, LEFT_X + PANEL_W / 2, 306 + 120, 12.5, INK.cream, 'center', 600);
     text(`DRAIN KEEPS ${fmt(Math.round(r.hold * 0.1))}`, LEFT_X + PANEL_W / 2, 306 + 140, 12.5, INK.cream, 'center', 600);
     text(`SCORE ${fmt(r.score)}`, LEFT_X + PANEL_W / 2, 306 + 172, 15, INK.gold, 'center', 800);
+    // Ghost Run gap (Task 7): sampled each second from both
+    // sims' live totals (score + hold), printed in the hold box.
+    if (G.ghost && G.ghost.enabled) {
+      const gap = G.ghost.gap;
+      const line = gap >= 0 ? `VOSS +${fmt(gap)} AHEAD` : `YOU +${fmt(-gap)} AHEAD`;
+      text(line, LEFT_X + PANEL_W / 2, 306 + 190, 12, gap >= 0 ? '#3FE0C5' : INK.amber, 'center', 800);
+    }
     // Right 1: Lit Shots, max three, teal/violet lamps.
     slimBox(ctx, RIGHT_X, 94, 196);
     slimTitle(text, RIGHT_X, 94, 'LIT SHOTS');

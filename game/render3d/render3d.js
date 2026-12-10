@@ -14,6 +14,7 @@ import { createGL, drawMesh, m3Normal, m4Identity, m4LookAt, m4Model, m4Multiply
 import { disciplineRamp, pixelRamp, tideRamp } from '../render/tidepalette.js';
 import { makeAnchorTexture, makeCompassTexture, makeFacadeTexture, makeFloorTexture } from './textures.js';
 import { buildScene, rampHeightAt, CREW, LAMPS, SHOT_BADGES, W } from './scene.js';
+import { ghostBall } from '../ghost.js';
 
 // The main camera sits lower than the first gen3d framing (eye 1550
 // → 980, fov 44 → 50): the far corners still land inside the frame
@@ -571,6 +572,24 @@ export function createScene3D(canvas) {
         const [wx, wz] = W(b.x, b.y);
         const p = toScreen(wx, 14, wz);
         if (p) G.__insertAnchors.push({ n: b.n, name: NAMED_SHOTS[b.n - 1], ...p });
+      }
+    }
+    // Ghost Run projection (Task 7): Voss's ball and its trail,
+    // projected for the overlay's transparent teal paint. The
+    // ghost simulation itself is separate (game/ghost.js).
+    G.__ghostScreen = null;
+    const gb = ghostBall(G.ghost);
+    if (gb && G.screen === 'play') {
+      const [wx, wz] = W(gb.x, gb.y);
+      const p = toScreen(wx, 16, wz);
+      if (p) {
+        G.__ghostScreen = {
+          ...p,
+          trail: (gb.trail || []).map((t) => {
+            const [tx, tz] = W(t.x, t.y);
+            return toScreen(tx, 16, tz);
+          }).filter(Boolean),
+        };
       }
     }
     setMVP(G3.identity);

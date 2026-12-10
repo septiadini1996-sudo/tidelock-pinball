@@ -184,6 +184,31 @@ export function createRenderer(canvas) {
             drawInsertArrow(b.x, b.y + 26, angle, ink || '#6B4A1E', !!ink);
           }
         }
+        // Ghost Run (Task 7): Voss's ball, transparent teal with
+        // a thin trail — readable against the player's solid
+        // gold ball at a glance, never confused with it.
+        if (G.__ghostScreen) {
+          const gs = G.__ghostScreen;
+          if (gs.trail.length > 1) {
+            ctx.beginPath();
+            gs.trail.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.strokeStyle = 'rgba(63,224,197,0.45)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(gs.x, gs.y, 17, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(63,224,197,0.35)';
+          ctx.fill();
+          ctx.strokeStyle = '#3FE0C5';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(gs.x - 5, gs.y - 6, 4, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,243,196,0.8)';
+          ctx.fill();
+          text('VOSS', gs.x, gs.y - 28, 11, '#3FE0C5', 'center', 800);
+        }
         if (!STAGE.hud) {
           hud.drawActionCallout(G.rules);
           hud.drawProofPanels(G.rules);

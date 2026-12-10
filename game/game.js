@@ -48,6 +48,7 @@ import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay,
 import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
 import { attract, stageShot } from './shots.js';
 import { ferryDrain } from './ferry.js';
+import { createGhost, sampleGhostGap, stepGhost } from './ghost.js';
 import { createSfx } from './sfx.js';
 
 const STEP = 1 / 60;
@@ -159,6 +160,7 @@ function startGame() {
   if (applyNightAdvance(G.rules)) saveMeta();
   if (meta.upgrades.kickback) G.devices.kickbackUses = 2; // TWIN KICKBACK
   G.screen = SCREEN.PLAY;
+  G.ghost = createGhost(); // Voss races from the same gun (Task 7)
   serve();
   status.textContent = 'EMBERTIDE. Ball 1 of 3.';
 }
@@ -272,6 +274,12 @@ function runActions(actions, ev) {
 function step(dt, input) {
   const r = G.rules;
   updateRules(r, dt);
+  // Ghost Run: her separate sim advances on the same fixed step;
+  // the gap samples once per second from both live totals.
+  if (G.ghost && G.screen === SCREEN.PLAY && !G.paused) {
+    stepGhost(G.ghost, dt);
+    sampleGhostGap(G.ghost, r.score + r.hold);
+  }
   if (G.overlay && G.overlayUntil > 0 && r.now > G.overlayUntil) {
     G.overlay = null;
     G.overlayUntil = -1;
@@ -411,9 +419,15 @@ function runGame() {
   G.overlay = coverOverlay(ENG);
   let accumulator = 0;
   let last = performance.now();
+  let fpsEma = 60;
   function frame(now) {
     requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, 0.25);
+    const frameDt = (now - last) / 1000;
+    if (frameDt > 0) fpsEma = fpsEma * 0.95 + (1 / frameDt) * 0.05;
+    // Ghost Run stands down if the frame rate sags (Task 7):
+    // the player's game never pays for Voss's race.
+    if (G.ghost && fpsEma < 55) G.ghost.enabled = false;
+    accumulator += Math.min(frameDt, 0.25);
     last = now;
     handleActions(input);
     while (accumulator >= STEP) {

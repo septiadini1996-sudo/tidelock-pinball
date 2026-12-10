@@ -18,6 +18,7 @@ import {
   ferryObserve, ferryShot, ferryWager, stageLastFerry, tideLevel,
   updateLastFerry,
 } from './game/ferry.js';
+import { createGhost, ghostBall, ghostTotal, sampleGhostGap, stepGhost } from './game/ghost.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -414,6 +415,27 @@ function stepWorld(W, dt) {
     });
   };
   check('scripted Last Ferry boarding replays identically', run() === run());
+}
+
+// 25. Ghost Run (Task 7): Voss's stored input log replays to the
+// identical state, and her separate sim never touches a player
+// rules object standing beside it.
+{
+  const run = () => {
+    const g = createGhost();
+    for (let i = 0; i < 6600; i += 1) stepGhost(g, STEP);
+    const b = ghostBall(g);
+    return JSON.stringify({
+      total: ghostTotal(g), ball: b && [b.x.toFixed(4), b.y.toFixed(4)],
+      gap: sampleGhostGap(g, 99150),
+    });
+  };
+  check('ghost run replays identically from its stored input log', run() === run());
+  const player = createRules(0);
+  const g = createGhost();
+  for (let i = 0; i < 3600; i += 1) stepGhost(g, STEP);
+  check('ghost sim leaves player score and hold untouched',
+    player.score === 0 && player.hold === 0 && ghostTotal(g) > 0);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
