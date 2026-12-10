@@ -7,7 +7,7 @@ import { INK, fmt } from './render.js';
 import { FONT, STAGE } from './render/palette.js';
 import { NAMED_SHOTS } from './table.js';
 import { POINTS, ballSaveFor, tideMult, tideTier } from './rules.js';
-import { UPGRADES, manifestProgress, marksBalance, nightTarget } from './meta.js';
+import { UPGRADES, manifestProgress, nightTarget } from './meta.js';
 
 export const STAKE = 'FILL THE EMBER TIDE BEFORE THE LAST FERRY SAILS — WHEN THE TIDE RUNS MOLTEN, THE FURNACE GATE SWINGS OPEN AND THE JACKPOT IS POURED IN GOLD.';
 

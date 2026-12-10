@@ -17,7 +17,7 @@ import {
   FERRY, aboardCount, boardingLeft, createLastFerry, ferryDrain,
   ferryObserve, ferryShot, ferryWager, stageLastFerry, tideLevel,
   updateLastFerry,
-} from './game/lastFerry.js';
+} from './game/ferry.js';
 
 const STEP = 1 / 60;
 let passed = 0;

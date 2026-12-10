@@ -8,6 +8,10 @@
 // no DOM — so the headless selftest exercises the same code the
 // browser plays with. Every number a frame prints comes from here.
 
+import { marksBalance } from './manifest.js';
+
+export { manifestProgress, marksBalance } from './manifest.js';
+
 /** One category: the shot source whose hits load it, and its four
  * pieces. `need` is the cumulative career hit count that loads the
  * piece; `marks` is the harbour marks the piece carries. */
@@ -98,31 +102,6 @@ export function reviveMeta(stored) {
   m.pendingAdvance = !!stored.pendingAdvance;
   if (stored.upgrades) for (const u of UPGRADES) m.upgrades[u.id] = !!stored.upgrades[u.id];
   return m;
-}
-
-function categoryHits(career, category) {
-  return category.sources.reduce((n, s) => n + (career[s] || 0), 0);
-}
-
-/** The full manifest state derived from career hit counters. */
-export function manifestProgress(career) {
-  let piecesGot = 0;
-  let marksGot = 0;
-  const categories = CARGO_CATEGORIES.map((c) => {
-    const hits = categoryHits(career, c);
-    const pieces = c.pieces.map((p) => ({ ...p, got: hits >= p.need }));
-    const got = pieces.filter((p) => p.got).length;
-    const marks = pieces.filter((p) => p.got).reduce((m, p) => m + p.marks, 0);
-    piecesGot += got;
-    marksGot += marks;
-    return { name: c.name, sources: c.sources, hits, pieces, got, marksGot: marks };
-  });
-  return { categories, piecesGot, piecesTotal: PIECES_TOTAL, marksGot, marksTotal: MARKS_TOTAL };
-}
-
-/** Spendable harbour marks: earned by loaded pieces, minus ledger spend. */
-export function marksBalance(state) {
-  return manifestProgress(state.meta.career).marksGot - state.meta.marksSpent;
 }
 
 /** Buy a ledger upgrade. False when owned, unknown or unaffordable. */

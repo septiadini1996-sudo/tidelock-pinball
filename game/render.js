@@ -13,7 +13,7 @@ import { createHud } from './render/hud.js';
 import { litShotNames } from './render/hudvariant.js';
 import { createScene3D } from './render3d/render3d.js';
 import { drawLastFerry } from './render/ferryview.js';
-import { FERRY } from './lastFerry.js';
+import { FERRY } from './ferry.js';
 
 export { VIEW, SCREEN, INK, fmt } from './render/palette.js';
 

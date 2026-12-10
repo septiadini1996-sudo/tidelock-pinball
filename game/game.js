@@ -1,3 +1,28 @@
+// EMBERTIDE — Lit shots fill the tide. The gate pours gold. The last
+// ferry decides who sails.
+//
+// Design pillars:
+//   TIDE  (progression) — lit shots raise the Ember Tide; at FULL the
+//         Furnace Gate opens and the Gold Lane pays the jackpot x3.
+//   HOLD  (risk/bank)   — points sit unbanked in the hold; the Ferry
+//         Ramp banks them, a drain keeps a tenth and drifts the rest.
+//   FERRY (climax+meta) — THE LAST FERRY wizard mode boards the twelve
+//         manifest souls; the Cargo Manifest meta runs across nights.
+//
+// State flow:
+//   PLAY ──tide 100%──▶ FURNACE GATE ──night 5 + 3 orders──▶ LAST FERRY
+//     ▲                                                        │
+//     └──────────────────── RESULT (manifest) ◀────────────────┘
+//
+// Technical notes: fixed-step physics (1/60 s steps, 4 substeps),
+// seeded RNG (game/replay.js), deterministic replay of scripted
+// inputs, 63 selftest checks (selftest.mjs) covering rules, ferry
+// wager, manifest arithmetic and replay identity.
+//
+// Module map: tide.js gauge · hold.js bank/drain · ferry.js wizard
+// mode · manifest.js cargo meta · shots.js scene staging ·
+// render/hud.js HUD · physics.js ball physics · replay.js seeded RNG.
+//
 // EMBERTIDE boot and the one loop: input is read every frame, the world
 // advances in fixed 1/60 s steps, the renderer paints what is there.
 // Screens: cover (attract + menu), play, drain settlement, game over ledger.
@@ -22,7 +47,7 @@ import { STAGE, setHudVariant, setLandscapeStage } from './render/palette.js';
 import { coverOverlay, drainOverlay, endOverlay, manifestOverlay, ordersOverlay, LEDGER_ROWS, ORDERS_ROWS } from './panels.js';
 import { applyNightAdvance, buyUpgrade, nightTargetMet, reviveMeta } from './meta.js';
 import { attract, stageShot } from './shots.js';
-import { ferryDrain } from './lastFerry.js';
+import { ferryDrain } from './ferry.js';
 import { createSfx } from './sfx.js';
 
 const STEP = 1 / 60;

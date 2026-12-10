@@ -1,3 +1,5 @@
+// shots.js — deterministic scene staging for dossier screenshots.
+// Each ?scene= hook poses real state, settles with real steps, paints.
 // Screenshot staging behind ?shot=cover|play|jackpot|end, plus the cover
 // attract behaviour. Each scene builds a fresh world, sets the state the
 // frame must show (score, tide, lit lamps, ball placement), settles it with
@@ -12,7 +14,7 @@ import { SCREEN } from './render.js';
 import { STAGE } from './render/palette.js';
 import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels, slimManifestOverlay } from './panels.js';
 import { slimPlayPanels, slimResultPanels } from './render/hudvariant.js';
-import { stageLastFerry, stageLastFerryResult } from './lastFerry.js';
+import { stageLastFerry, stageLastFerryResult } from './ferry.js';
 
 const STEP = 1 / 60;
 
@@ -181,7 +183,7 @@ export function stageShot(name, deps) {
     // second 12, six souls aboard, tide at 100%, ferry centre
     // stage behind the top lane, the sail maker mid-leap. The
     // state is exactly what real play reaches on night 5 — only
-    // the clock is posed (stageLastFerry in game/lastFerry.js).
+    // the clock is posed (stageLastFerry in game/ferry.js).
     G.screen = SCREEN.PLAY;
     Object.assign(r, {
       score: 312400, hold: 48300, tide: 100, gateTimer: 14,

@@ -6,7 +6,7 @@
 // parts (flippers, gate, beacon, spinner, balls) are unit meshes the
 // renderer poses with model matrices.
 
-import { GATE, NAMED_SHOTS, RAMP_PATH, TABLE } from '../table.js';
+import { NAMED_SHOTS, RAMP_PATH, TABLE } from '../table.js';
 import { STAGE } from '../render/palette.js';
 import { MeshBuilder } from './gl.js';
 

@@ -1,4 +1,7 @@
-// THE LAST FERRY — wizard mode logic (variant I.4, rebuilt staged:
+// ferry.js — THE LAST FERRY wizard mode: priming, boarding, wager.
+// Pure state machine on the fixed-step clock; named shots put manifest
+// souls aboard, the frozen hold pays once per passenger. No DOM.
+// (variant I.4, rebuilt staged:
 // parts 1 logic + 5 score first, verified before any visual work).
 //
 // Pure state machine, no DOM, no rendering. The harbour's last ferry
@@ -15,6 +18,8 @@
 // called with the same dt as updateRules), and the only randomness
 // is a seeded generator used for arc jitter, so a scripted replay
 // lands on identical state — the selftest proves it.
+
+import { seededRng } from './replay.js';
 
 export const FERRY = {
   IDLE: 'idle',
@@ -48,18 +53,6 @@ export const FERRY_ROSTER = [
   { name: 'SARA LIND', role: 'FISH MONGER', shot: 'WHARF INLANES' },
   { name: 'OTTO FENN', role: 'MAIL CLERK', shot: 'GOLD LANE' },
 ];
-
-/** Seeded generator (mulberry32): same seed, same stream, always. */
-function seededRng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function createLastFerry(seed = 7) {
   return {

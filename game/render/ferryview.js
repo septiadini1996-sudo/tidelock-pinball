@@ -3,7 +3,7 @@
 // (part 2, the screenshot seller), then the ferry behind the top
 // lane (part 3), souls arcing aboard (part 4), and the HUD boards,
 // countdown, formula banner and crew (part 6). Every number and
-// name comes from game/lastFerry.js state; this file only paints.
+// name comes from game/ferry.js state; this file only paints.
 // Colour law: midnight sea-blue floor family, hull wood + brass
 // structure, lit accents only where the eye must go — ember for
 // the molten tide and hot shots, teal for the tide path, liquid
@@ -12,7 +12,7 @@
 import {
   FERRY, FERRY_ROSTER, aboardCount, boardingLeft, ferryCrossing,
   ferryWager, harbourDim, nextSoul, tideLevel, waitingSouls,
-} from '../lastFerry.js';
+} from '../ferry.js';
 import { FONT, INK, STAGE, fmt } from './palette.js';
 
 const SEA = '#0E2233';

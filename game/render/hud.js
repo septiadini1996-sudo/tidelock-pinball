@@ -1,3 +1,5 @@
+// hud.js — heads-up display: score strip, tide gauge, formula banner.
+// Screen-space painting only; every number reads live rules state.
 // HUD strip, NOW line, footer, formula chip and banner (screen space).
 // Split from render.js in v1.16 (mechanical move, no logic change):
 // functions receive the shared renderer scope S and call siblings

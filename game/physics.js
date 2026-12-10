@@ -1,3 +1,5 @@
+// physics.js — fixed-step ball physics: gravity and collisions.
+// Pure math, no DOM; the same step sequence always lands identically.
 // Fixed-timestep ball physics: gravity, then collision against segments,
 // circles, the two flippers and the ferry gate. Pure math, no DOM. Collisions
 // push the ball out along the contact normal and reflect its velocity; active

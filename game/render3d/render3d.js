@@ -5,7 +5,7 @@
 // reads rules/table state, it never writes it.
 
 import { BEACON, GATE, NAMED_SHOTS, buildTable } from '../table.js';
-import { FERRY } from '../lastFerry.js';
+import { FERRY } from '../ferry.js';
 import { gateIsOpen } from '../rules.js';
 import { FLIPPER } from '../flippers.js';
 import { celebrationStrength } from '../render/celebrate.js';

@@ -9,7 +9,12 @@ import { createMeta } from './meta.js';
 import {
   FERRY, aboardCount, boardingLeft, createLastFerry, ferryObserve,
   ferryShot, ferryWager, updateLastFerry,
-} from './lastFerry.js';
+} from './ferry.js';
+import { GATE_WINDOW, gateIsOpen, tideMult } from './tide.js';
+import { bankHold } from './hold.js';
+
+export { GATE_WINDOW, gateIsOpen, tideMult, tideTier } from './tide.js';
+export { DRAIN_KEEP, bankHold, settleDrain } from './hold.js';
 
 export const POINTS = {
   bumper: 100,
@@ -28,9 +33,7 @@ export const POINTS = {
   beacon: 40,
 };
 
-export const GATE_WINDOW = 20; // seconds the ferry gate stays open at full tide
 export const BALL_SAVE = 8; // seconds of drain protection after each serve
-export const DRAIN_KEEP = 0.1; // fraction of an unbanked hold kept at a drain
 
 export function createRules(best = 0, savedMeta = null) {
   return {
@@ -70,26 +73,12 @@ export function createRules(best = 0, savedMeta = null) {
     drainLog: [], // newest first: { ball, where, banked, hold, kept, drifted }
     missions: { tideWords: 0, ramps: 0, locks: 0, multiballs: 0, jackpots: 0 },
     ordersDone: 0, // harbour orders worked off (a bank while an order stands)
-    lastFerry: createLastFerry(7), // wizard mode (game/lastFerry.js)
+    lastFerry: createLastFerry(7), // wizard mode (game/ferry.js)
   };
 }
 
 function fmt(n) {
   return Math.round(n).toLocaleString('en-US');
-}
-
-/** The tide's shot-value multiplier: SLACK 0-39 x1, RISING 40-99 x2, FULL 100 x3. */
-export function tideMult(state) {
-  if (state.gateTimer > 0 || state.tide >= 100) return 3;
-  if (state.tide >= 40) return 2;
-  return 1;
-}
-
-/** Tiered tide state for the HUD dot and the BONUS field: label + colour + xN. */
-export function tideTier(state) {
-  if (state.gateTimer > 0 || state.tide >= 100) return { label: 'FULL', color: '#37e0ff', mult: 3 };
-  if (state.tide >= 40) return { label: 'RISING', color: '#ffd257', mult: 2 };
-  return { label: 'SLACK', color: '#8fa3c8', mult: 1 };
 }
 
 /** Base shot values are multiplied by the tide tier at the moment of the shot. */
@@ -120,10 +109,6 @@ function showBanner(state, text, sub, seconds = 2.2) {
   state.banner = { text, sub, until: state.now + seconds };
 }
 
-export function gateIsOpen(state) {
-  return state.gateTimer > 0;
-}
-
 function raiseTide(state, amount) {
   if (state.gateTimer > 0) return; // already full while the gate is open
   state.tide = Math.min(100, state.tide + amount);
@@ -133,45 +118,6 @@ function raiseTide(state, amount) {
     state.gateTimer = GATE_WINDOW;
     showBanner(state, 'FULL TIDE!', 'THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE', 2.6);
   }
-}
-
-/** Bank the whole hold into the safe score. Returns the banked amount. */
-export function bankHold(state) {
-  const banked = state.cargoArmed ? Math.round(state.hold * 1.5) : state.hold;
-  state.cargoArmed = false; // LOAD CARGO pays on the next bank only
-  state.score += banked;
-  state.ballBanked += banked;
-  state.hold = 0;
-  return banked;
-}
-
-/** Settle the hold at a drain: the TIDE WORD bonus is paid, 10% of the hold
- * is kept, the rest drifts, and the tide itself costs 25. Logs the ball. */
-export function settleDrain(state, where) {
-  const kept = Math.round(state.hold * DRAIN_KEEP);
-  const drifted = state.hold - kept;
-  const wordBonus = state.wordBonus;
-  state.score += kept + wordBonus;
-  const entry = {
-    ball: state.ballNumber, where, banked: state.ballBanked, hold: state.hold,
-    kept, drifted, wordBonus,
-    tier: ['SLACK', 'RISING', 'FULL'][state.ballTierPeak],
-    order: state.order ?? '—',
-  };
-  state.drainLog.unshift(entry);
-  state.hold = 0;
-  state.ballBanked = 0;
-  state.wordBonus = 0;
-  state.multiball = false;
-  state.tide = Math.max(0, state.tide - 25);
-  state.ballTierPeak = tideMult(state) - 1;
-  // Per-ball order effects expire with the ball.
-  state.cargoArmed = false;
-  state.ballSaveOverride = null;
-  state.nudgeLimit = 3;
-  state.stormRide = false;
-  state.order = null;
-  return entry;
 }
 
 export function updateRules(state, dt) {
