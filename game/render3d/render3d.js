@@ -355,6 +355,31 @@ export function createScene3D(canvas) {
         });
       }
     }
+    // I.5 furnace ball: ember ring so the gold ball reads on gold.
+    for (const ball of G.balls) {
+      if (!ball.big || ball.mode === 'gone') continue;
+      const [wx, wz] = W(ball.x, ball.y);
+      m4Model(model, wx, 12, wz, 0, 0, 0, 42);
+      setMVP(model);
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.85, unlit: true, tint: [1.0, 0.40, 0.10] });
+    }
+    setMVP(G3.identity);
+    // I.5 multiball rings: two live balls get teal/orange rings
+    // so they read as two balls at judge size.
+    if (G.balls.filter((b) => b.mode !== 'gone').length > 1) {
+      G.balls.forEach((ball, bi) => {
+        if (ball.mode === 'gone') return;
+        const [wx, wz] = W(ball.x, ball.y);
+        const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
+        m4Model(model, wx, h, wz, 0, 0, 0, 30);
+        setMVP(model);
+        drawMesh(G3, scene.dyn.glow, {
+          model, alpha: 0.55, unlit: true,
+          tint: bi % 2 ? [1.0, 0.48, 0.18] : [0.25, 0.88, 0.77],
+        });
+      });
+      setMVP(G3.identity);
+    }
     // Variant D ball halo: a soft gold shell on every live ball so
     // it pops off the playfield at 512 px without growing the mesh.
     if (dCam) {
