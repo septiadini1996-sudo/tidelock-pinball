@@ -11,7 +11,7 @@
 // engine's; the dressing is EMBERTIDE's own harbour.
 
 import { PASSENGERS, boardingLeft, ferryBonus, ferryLost } from '../lastFerry.js';
-import { FONT, INK, fmt } from './palette.js';
+import { FONT, INK, STAGE, fmt } from './palette.js';
 
 const SEA = '#0d2233';
 const SEA_LIT = '#16344a';
@@ -63,6 +63,18 @@ function soulDot(ctx, x, y, coat, aboard) {
 }
 
 function rosterRows(ctx, text, rows, x, y, aboard) {
+  if (STAGE.hudI2) {
+    // Variant I.2: one clean line per soul — role at 15px,
+    // check or waiting dot. I.1's two-line 12px rows were
+    // texture-noise at judge size; names live in the manifest.
+    rows.slice(0, 6).forEach((p, i) => {
+      const yy = y + i * 30;
+      soulDot(ctx, x + 16, yy, p.coat, aboard);
+      text(p.role, x + 34, yy, 15, INK.cream, 'left', 800);
+      text(aboard ? '✓' : '·', x + 162, yy, 20, aboard ? TEAL : EMBER, 'center', 800);
+    });
+    return;
+  }
   rows.slice(0, 7).forEach((p, i) => {
     const yy = y + i * 27;
     soulDot(ctx, x + 14, yy, p.coat, aboard);
@@ -104,7 +116,7 @@ function paintHarbourSide(ctx, x, flip) {
     for (let wy = sy + 26; wy < sy + sh - 18; wy += 34) {
       for (let wx = sx + 10; wx < sx + sw - 12; wx += 22) {
         const lit = ((wx * 7 + wy * 13) % 5) !== 0;
-        ctx.fillStyle = lit ? 'rgba(255,190,90,0.85)' : 'rgba(70,100,120,0.5)';
+        ctx.fillStyle = lit ? (STAGE.hudI2 ? 'rgba(255,190,90,0.45)' : 'rgba(255,190,90,0.85)') : 'rgba(70,100,120,0.5)';
         ctx.fillRect(x + wx, wy, 10, 14);
       }
     }
@@ -337,6 +349,16 @@ function crewFigure(ctx, text, cx, feetY, name, coat, s, cheer) {
   ctx.strokeStyle = 'rgba(10,6,2,0.9)';
   ctx.lineWidth = 2.2;
   ctx.stroke();
+  if (STAGE.hudI2) {
+    // Two-tone shading + scarf so the crew read modelled,
+    // not flat stickers (I.1 failure).
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -62); ctx.lineTo(14, -62); ctx.lineTo(19, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FF7A2E';
+    ctx.fillRect(-13, -66, 26, 7);
+  }
   ctx.fillStyle = '#241505';
   ctx.fillRect(-15, -28, 30, 7);
   ctx.fillStyle = GOLD;
@@ -492,13 +514,15 @@ export function drawLastFerrySides(ctx, text, G) {
   ctx.strokeStyle = 'rgba(255,122,46,0.5)';
   ctx.beginPath(); ctx.moveTo(1114, 178); ctx.lineTo(1256, 178); ctx.stroke();
   text(`WAITING ${waiting.length}`, 1185, 196, 15, EMBER, 'center', 800);
-  rosterRows(ctx, text, waiting, 1104, 224, false);
+  rosterRows(ctx, text, waiting, 1104, STAGE.hudI2 ? 216 : 224, false);
   text(`HOLD ${fmt(lf.holdAtStart)}`, 1185, 388, 14, INK.cream, 'center', 800);
   text(`BONUS ${fmt(ferryBonus(r))}`, 1185, 408, 14, GOLD, 'center', 800);
   text(`AT RISK ${fmt(ferryLost(r))}`, 1185, 428 - 8, 12.5, '#ff9a5c', 'center', 700);
 
-  // The dock queue: souls still ashore, split along both
-  // quays with their lanterns, behind the crew.
+  // Variant I.2 declutter: queue souls, crates, barrels and
+  // mooring ropes were competing noise at the frame foot —
+  // removed; two large crew figures own the corners instead.
+  if (!STAGE.hudI2) {
   waiting.slice(0, 3).forEach((p, i) => {
     queueSoul(ctx, 38 + i * 54, 566 - (i % 2) * 14, p, 0.82);
   });
@@ -513,11 +537,17 @@ export function drawLastFerrySides(ctx, text, G) {
   barrel(ctx, 1098, 586);
   mooring(ctx, 168, 520, false);
   mooring(ctx, 1096, 520, true);
+  }
 
   // Crew large at the table's edge, reacting to the boarding,
   // feet and name plates clear of banner, footer and edges.
-  crewFigure(ctx, text, 66, 640, 'HARBOURMASTER', '#16344a', 0.9, cheer);
-  crewFigure(ctx, text, 148, 644, 'THE FERRYMAN', '#1d4258', 1.12, cheer);
-  crewFigure(ctx, text, 1132, 644, 'THE LAMPLIGHTER', '#175263', 1.12, cheer);
-  crewFigure(ctx, text, 1214, 640, 'THE CAPTAIN', '#3A2618', 0.9, cheer);
+  if (STAGE.hudI2) {
+    crewFigure(ctx, text, 95, 638, 'THE FERRYMAN', '#1d4258', 1.35, cheer);
+    crewFigure(ctx, text, 1185, 638, 'THE LAMPLIGHTER', '#175263', 1.35, cheer);
+  } else {
+    crewFigure(ctx, text, 66, 640, 'HARBOURMASTER', '#16344a', 0.9, cheer);
+    crewFigure(ctx, text, 148, 644, 'THE FERRYMAN', '#1d4258', 1.12, cheer);
+    crewFigure(ctx, text, 1132, 644, 'THE LAMPLIGHTER', '#175263', 1.12, cheer);
+    crewFigure(ctx, text, 1214, 640, 'THE CAPTAIN', '#3A2618', 0.9, cheer);
+  }
 }

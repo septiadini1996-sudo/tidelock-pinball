@@ -18,6 +18,7 @@
 // the seeded RNG below, so a replayed seed scores identically.
 
 import { MeshBuilder } from './render3d/gl.js';
+import { STAGE } from './render/palette.js';
 
 /** The twelve souls booked on the last ferry, in manifest
  * order — the same cast the result gallery prints. */
@@ -249,11 +250,19 @@ export function createTideMaterial(gl) {
     void main() {
       float n = fbm(vUv * 6.0 + vec2(0.0, uTime * 0.15));
       float edge = smoothstep(uLevel, uLevel - 0.04, vUv.y);
-      vec3 deep = mix(vec3(0.55, 0.12, 0.02), vec3(0.50, 0.10, 0.00), uRich);
-      vec3 hot = mix(vec3(1.0, 0.78, 0.25), vec3(1.0, 0.48, 0.04), uRich);
-      vec3 col = mix(deep, hot, n);
-      col += vec3(1.0, 0.9, 0.5) * smoothstep(0.035, 0.0, abs(vUv.y - uLevel)) * mix(1.5, 2.2, uRich);
-      gl_FragColor = vec4(col, edge * mix(0.16 + 0.10 * n, 0.13 + 0.08 * n, uRich));
+      // uRich 2 (variant I.2 polish): the I/I.1 wash lifted the
+      // whole floor to pale mint-gold — muddy, the frame's main
+      // ugliness. The flood now reads as deep ember veins over
+      // the midnight floor: darker reds, far less alpha, the
+      // glowing edge line kept as the one bright accent.
+      float deepMix = clamp(uRich, 0.0, 1.0);
+      vec3 deep = mix(vec3(0.55, 0.12, 0.02), vec3(0.42, 0.06, 0.00), deepMix);
+      vec3 hot = mix(vec3(1.0, 0.78, 0.25), vec3(0.95, 0.34, 0.02), deepMix);
+      vec3 col = mix(deep, hot, n * n);
+      col += vec3(1.0, 0.82, 0.38) * smoothstep(0.03, 0.0, abs(vUv.y - uLevel)) * 1.6;
+      float alpha = uRich > 1.5 ? 0.045 + 0.055 * n
+        : mix(0.16 + 0.10 * n, 0.13 + 0.08 * n, uRich);
+      gl_FragColor = vec4(col, edge * alpha);
     }`;
   const compile = (type, src) => {
     const sh = gl.createShader(type);
@@ -311,10 +320,12 @@ export function drawTide(gl, mat, mvp, time, level, rich = 0) {
  * windows, funnel, mast lantern — low-poly, built once.
  * Local frame: bow +x, deck top at y=64, length ~470. */
 export function createFerry(gl) {
-  const hull = [0.10, 0.07, 0.05];
-  const hullTop = [0.19, 0.12, 0.07];
-  const cabin = [0.16, 0.11, 0.07];
-  const roof = [0.30, 0.20, 0.10];
+  // Variant I.2: hull lifted from near-black slab to warm
+  // hull-wood with a brass deck line, so she reads as a ship.
+  const hull = STAGE.hudI2 ? [0.23, 0.15, 0.09] : [0.10, 0.07, 0.05];
+  const hullTop = STAGE.hudI2 ? [0.72, 0.54, 0.23] : [0.19, 0.12, 0.07];
+  const cabin = STAGE.hudI2 ? [0.30, 0.20, 0.12] : [0.16, 0.11, 0.07];
+  const roof = STAGE.hudI2 ? [0.45, 0.30, 0.15] : [0.30, 0.20, 0.10];
   const mb = new MeshBuilder();
   // Hull: three boxes stepping to a tapered bow and stern.
   mb.box(-150, 22, 0, 180, 44, 92, hull, hullTop);

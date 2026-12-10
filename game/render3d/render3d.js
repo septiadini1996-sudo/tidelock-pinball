@@ -91,8 +91,8 @@ export function createScene3D(canvas) {
   let floorTideStep = 0;
   const tex = {
     floor: makeTexture(gl, makeFloorTexture(tideHud ? 0 : null, disciplined, pixel)),
-    facade: makeTexture(gl, makeFacadeTexture(7, pixel)),
-    facade2: makeTexture(gl, makeFacadeTexture(21, pixel)),
+    facade: makeTexture(gl, makeFacadeTexture(7, pixel, STAGE.hudI2)),
+    facade2: makeTexture(gl, makeFacadeTexture(21, pixel, STAGE.hudI2)),
     compass: makeTexture(gl, makeCompassTexture(pixel)),
     anchor: makeTexture(gl, makeAnchorTexture(pixel)),
   };
@@ -190,6 +190,9 @@ export function createScene3D(canvas) {
       // again would double the flood. Everything else — cabinet,
       // buildings, devices — takes the world tint.
       let tint = ramp && item.texture !== tex.floor ? ramp.worldTint : undefined;
+      // Variant I.2: deepen the floor toward midnight sea-blue
+      // (I.1 read murky teal-grey); lit accents keep their pop.
+      if (STAGE.hudI2 && item.texture === tex.floor) tint = [0.62, 0.78, 1.12];
       // THE LAST FERRY: as the liquid tide rises the harbour
       // dims to 30% emissive — the table is the only light.
       const lfDim = 1 - 0.7 * tideLevel(lf);
@@ -224,7 +227,8 @@ export function createScene3D(canvas) {
     // aboard from the shot that sent them.
     const lfLevel = tideLevel(lf);
     if (lfLevel > 0.01) {
-      const lfRich = STAGE.hudI1 && (lf.phase === 'BOARDING' || lf.phase === 'RISING') ? 1 : 0;
+      const lfRich = STAGE.hudI2 && (lf.phase === 'BOARDING' || lf.phase === 'RISING') ? 2
+        : STAGE.hudI1 && (lf.phase === 'BOARDING' || lf.phase === 'RISING') ? 1 : 0;
       drawTide(gl, tideMat, pv, r.now, lfLevel, lfRich);
       gl.useProgram(G3.prog);
       // Orange point-light pools under each bumper (glow discs
@@ -238,17 +242,21 @@ export function createScene3D(canvas) {
     }
     const fp = ferryPose(lf);
     if (STAGE.hudI1 && fp.visible && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) { fp.z += 152; fp.y += 4; }
+    // Variant I.2: she sails closer and lower, heroic and
+    // fully clear of the top banner — the frame's one hero.
+    if (STAGE.hudI2 && fp.visible && (lf.phase === 'BOARDING' || lf.phase === 'RISING')) { fp.z += 255; fp.y -= 22; }
     if (fp.visible) {
       // Backdrop layer: the arch and skyline would swallow her
       // whole, so she sails with depth test off — a lit ship
       // crossing behind the top lane, over the harbour dark.
       gl.disable(gl.DEPTH_TEST);
-      pose(ferry.body, fp.x, fp.y, fp.z, fp.ry, { scale: 1.6 });
-      pose(ferry.windows, fp.x, fp.y, fp.z, fp.ry, { unlit: true, scale: 1.6 });
+      const ferryScale = STAGE.hudI2 ? 2.05 : 1.6;
+      pose(ferry.body, fp.x, fp.y, fp.z, fp.ry, { scale: ferryScale });
+      pose(ferry.windows, fp.x, fp.y, fp.z, fp.ry, { unlit: true, scale: ferryScale });
       const cosR = Math.cos(fp.ry), sinR = Math.sin(fp.ry);
       const slotWorld = (i) => {
         const sl = deckSlot(i);
-        return [fp.x + (sl.x * cosR + sl.z * sinR) * 1.6, fp.y + sl.y * 1.6, fp.z + (-sl.x * sinR + sl.z * cosR) * 1.6];
+        return [fp.x + (sl.x * cosR + sl.z * sinR) * ferryScale, fp.y + sl.y * ferryScale, fp.z + (-sl.x * sinR + sl.z * cosR) * ferryScale];
       };
       const arcing = new Set(lf.arcs.map((a) => a.index));
       for (const i of lf.boarded) {
@@ -336,16 +344,25 @@ export function createScene3D(canvas) {
       if (ball.mode === 'gone') continue;
       const [wx, wz] = W(ball.x, ball.y);
       const h = ball.mode === 'ramp' ? rampHeightAt(ball.x, ball.y) + 11 : 11;
-      if (ball.gold || dCam) {
+      if (ball.gold || dCam || STAGE.hudI2) {
         // Variant D: every live ball draws as the lit gold mesh,
         // scaled 1.35x — the cream ball vanished against the lit
         // playfield at judge size (Cio: "bolanya kecil dan hampir
         // tak terlihat"). Physics radius is untouched.
-        const dBall = dCam;
+        const dBall = dCam || STAGE.hudI2;
         if (dBall) {
-          m4Model(model, wx, h, wz, 0, 0, 0, 1.35);
+          if (STAGE.hudI2) {
+            // Halo disc under the ball: the one object that must
+            // be unmistakable at 512px gets a molten ring no lamp
+            // disc carries (blind critic round 2).
+            m4Model(model, wx, 3, wz, 0, 0, 0, 46);
+            setMVP(model);
+            drawMesh(G3, scene.dyn.glow, { model, alpha: 0.55, unlit: true, tint: [1.0, 0.62, 0.16] });
+            setMVP(G3.identity);
+          }
+          m4Model(model, wx, h, wz, 0, 0, 0, STAGE.hudI2 ? 1.85 : 1.35);
           setMVP(model);
-          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: tideHud ? [1.55, 1.48, 1.34] : undefined });
+          drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: STAGE.hudI2 ? [1.9, 1.75, 1.45] : tideHud ? [1.55, 1.48, 1.34] : undefined });
           setMVP(G3.identity);
         } else pose(scene.dyn.ballGold, wx, h, wz, 0, { unlit: true });
       } else pose(scene.dyn.ball, wx, h, wz, 0);

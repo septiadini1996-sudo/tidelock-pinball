@@ -207,7 +207,7 @@ export function makeFloorTexture(tidePct = null, disciplined = false, pixel = fa
 
 /** City facade: dark tower face with a deterministic lit-window grid —
  * dense and warm, so the city reads lit from the celebration camera. */
-export function makeFacadeTexture(seed = 7, pixel = false) {
+export function makeFacadeTexture(seed = 7, pixel = false, quiet = false) {
   const [c, g] = canvas(256, 256);
   const rnd = lcg(seed);
   // Variant G: towers are midnight sea-blue silhouettes; only the
@@ -218,8 +218,12 @@ export function makeFacadeTexture(seed = 7, pixel = false) {
     for (let col = 0; col < 9; col += 1) {
       const x = 10 + col * 27, y = 8 + row * 17.5;
       const r = rnd();
-      if (r < 0.76) {
-        g.fillStyle = r < 0.34 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.95)';
+      // Variant I.2 (blind critic): the lit-window grid was
+      // texture-noise competing with the playfield and
+      // camouflaging the ball — quiet towers, few dim windows.
+      if (r < (quiet ? 0.16 : 0.76)) {
+        g.fillStyle = quiet ? 'rgba(255,190,80,0.38)'
+          : r < 0.34 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.95)';
       } else {
         g.fillStyle = pixel ? '#16303f' : '#241a12';
       }

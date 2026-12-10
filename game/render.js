@@ -137,8 +137,15 @@ export function createRenderer(canvas) {
         text(l.name, px, l.y, 11, INK.cream, 'center', 700);
       }
     }
-    drawLastFerryHud(G);
-    if (G.overlay) G.overlay(ctx, text, G);
+    // Variant I.2 result: the SAILED banner rides OVER the
+    // manifest book, never struck through by its pennants.
+    if (STAGE.hudI2 && G.screen === SCREEN.OVER) {
+      if (G.overlay) G.overlay(ctx, text, G);
+      drawLastFerryHud(G);
+    } else {
+      drawLastFerryHud(G);
+      if (G.overlay) G.overlay(ctx, text, G);
+    }
     hud.drawFooter(G.screen);
   }
 
@@ -161,9 +168,13 @@ export function createRenderer(canvas) {
     // Top banner. I.1 narrows and lifts it so the ferry's
     // hull, cabin and deck silhouettes read clear beneath it
     // instead of hiding behind the plate (variant I failure).
-    const bannerY = G.screen === 'over' ? 10 : sides ? 50 : 56;
-    const bannerW = sides ? 500 : 560;
-    const bannerH = G.screen === 'over' ? 50 : sides ? 44 : 48;
+    // Variant I.2: the result banner drops below the top HUD
+    // strip (I.1 struck through SCORE/TIER) and the boarding
+    // banner narrows so the ferry reads clear beneath it.
+    const bannerY = STAGE.hudI2 && G.screen === 'over' ? 40
+      : G.screen === 'over' ? 10 : STAGE.hudI2 ? 44 : sides ? 50 : 56;
+    const bannerW = STAGE.hudI2 ? 460 : sides ? 500 : 560;
+    const bannerH = G.screen === 'over' ? (STAGE.hudI2 ? 36 : 50) : sides ? 44 : 48;
     ctx.fillStyle = 'rgba(13,34,51,0.97)';
     ctx.fillRect(W2 / 2 - bannerW / 2, bannerY, bannerW, bannerH);
     ctx.strokeStyle = '#FFD36B';
@@ -173,7 +184,7 @@ export function createRenderer(canvas) {
       ? `THE LAST FERRY SAILED — ${lf.boarded.length} OF 12 ABOARD`
       : lf.phase === 'DEPARTING' ? 'THE LAST FERRY SAILS'
         : `THE LAST FERRY — ${clock}`;
-    text(title, W2 / 2, bannerY + (G.screen === 'over' ? 26 : sides ? 23 : 25), G.screen === 'over' ? 27 : 30, '#FFD36B', 'center', 800);
+    text(title, W2 / 2, bannerY + bannerH / 2 + 1, G.screen === 'over' ? (STAGE.hudI2 ? 22 : 27) : 30, '#FFD36B', 'center', 800);
     if (lf.phase === 'BOARDING' || lf.phase === 'RISING') {
       // Countdown panel, the one panel the mode keeps. Under
       // I.1 the clock and wager live on the side boards, so

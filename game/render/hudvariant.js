@@ -212,7 +212,7 @@ function formulaBanner(ctx, text, r) {
     : formulaLine(r);
   const w = 800;
   const x = 640 - w / 2;
-  const y = (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') ? 620 : 612;
+  const y = STAGE.hudI2 ? 630 : (STAGE.hud === 'D' || STAGE.hud === 'E' || STAGE.hud === 'F' || STAGE.hud === 'G') ? 620 : 612;
   ctx.fillStyle = PIXEL() ? 'rgba(10,26,40,0.95)' : 'rgba(20,11,3,0.94)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 46, 8); ctx.fill();
   ctx.strokeStyle = trimInk(); ctx.lineWidth = 2; ctx.stroke();

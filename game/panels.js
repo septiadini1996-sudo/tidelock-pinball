@@ -1291,6 +1291,11 @@ export function slimManifestOverlay(board) {
       ctx.strokeRect(190 - cw / 2, 492, cw, 38);
       text(chip, 190, 511, 14, INK.cream, 'center', 700);
     }
+    if (STAGE.hudI2) {
+      ctx.fillStyle = 'rgba(10,26,40,0.92)';
+      ctx.beginPath(); ctx.roundRect(52, 554, 276, 36, 7); ctx.fill();
+      ctx.strokeStyle = INK.gold; ctx.lineWidth = 1.5; ctx.stroke();
+    }
     text('PLAY AGAIN — TAP OR PRESS SPACE', 190, 572, 14, INK.cyan, 'center', 800);
     // Centre: the passenger grid, figures and type grown.
     const CX = 388, CW = 512;
