@@ -313,6 +313,7 @@ export function stageShot(name, deps) {
     }
     Object.assign(r, {
       score: 149503, best: 212400, ballNumber: 3, over: true, tidePeak: 100, tide: 75, // FULL tide minus the 25 drain cost
+      tideFullAt: 41, // the staged run's molten moment, for the Captain's Log
       letters: { T: true, I: true, D: true, E: false }, // the word the five TIDE WORDS were built from, still lit
       missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
       shotPoints: {

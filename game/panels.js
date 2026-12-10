@@ -1511,7 +1511,33 @@ export function slimManifestOverlay(board) {
       text(value, x + 77, y + 36, 32, INK.gold, 'center', 800);
       text(caption, x + 77, y + 68, 12, INK.muted, 'center', 700);
     });
-    text(`NIGHT TARGET ${fmt(nightTarget(m.night))}`, RC, 622, 15, INK.amber, 'center', 800);
+    // CAPTAIN'S LOG (Task 5): three template lines composed from
+    // this run's own state — night, the second the tide first ran
+    // molten, the first soul left on the quay, and the rival gap
+    // arithmetic. No random text: replay prints the same log.
+    const titleCase = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+    const leftIndex = SOULS.findIndex((_, i) => !(r.lastFerry && r.lastFerry.aboard.includes(i)));
+    const logLines = [
+      r.tideFullAt != null
+        ? `Night ${m.night}. The tide ran molten at ${clock(r.tideFullAt)}.`
+        : `Night ${m.night}. The tide never ran molten.`,
+      leftIndex >= 0
+        ? `${titleCase(SOULS[leftIndex].name)} missed the gangway by a breath.`
+        : 'Every soul made the gangway.',
+      gap >= 0
+        ? `${titleCase(rival.name)} left ${fmt(gap)} behind.`
+        : `${titleCase(rival.name)} finished ${fmt(-gap)} ahead.`,
+    ];
+    ctx.fillStyle = '#33200e';
+    ctx.fillRect(RL, 588, RR - RL, 66);
+    ctx.strokeStyle = INK.gold;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(RL, 588, RR - RL, 66);
+    text("CAPTAIN'S LOG", RL + 12, 602, 11.5, INK.gold, 'left', 800);
+    logLines.forEach((line, i) => {
+      text(line, RL + 12, 619 + i * 15, 11.5, INK.cream, 'left', 600);
+    });
   };
 }
 

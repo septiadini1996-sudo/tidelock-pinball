@@ -46,6 +46,7 @@ export function createRules(best = 0, savedMeta = null) {
     over: false,
     tide: 0,
     tidePeak: 0,
+    tideFullAt: null, // run-clock second the tide first ran molten (Captain's Log)
     ebbAcc: 0, // seconds accumulated toward the next -1 ebb tick
     ballTierPeak: 0, // best tide tier rank reached this ball (0 SLACK, 1 RISING, 2 FULL)
     wordBonus: 0, // end-of-ball bonus earned by T-I-D-E completions this ball
@@ -115,6 +116,7 @@ function raiseTide(state, amount) {
   state.tidePeak = Math.max(state.tidePeak, state.tide);
   noteTier(state);
   if (state.tide >= 100) {
+    if (state.tideFullAt == null) state.tideFullAt = state.now;
     state.gateTimer = GATE_WINDOW;
     showBanner(state, 'FULL TIDE!', 'THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE', 2.6);
   }
