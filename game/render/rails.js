@@ -201,7 +201,7 @@ export function createRails(S) {
     // channel floor, darkest at its foot — the left canal wall's
     // treatment (v1.11) in radial form.
     const g = S.ctx.createRadialGradient(CX, CY, 318, CX, CY, 323.4);
-    g.addColorStop(0, '#0a1424');
+    g.addColorStop(0, '#150f08');
     g.addColorStop(1, '#1d3049');
     band(318, 323.4);
     S.ctx.fillStyle = g;

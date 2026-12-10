@@ -37,7 +37,7 @@ export function createLanes(S) {
       S.ctx.strokeStyle = lit ? INK.brass : 'rgba(255,210,87,0.45)';
       S.ctx.lineWidth = 2;
       S.ctx.stroke();
-      S.text(ch, x, 479, 16, lit ? '#0d1526' : INK.muted, 'center', 800);
+      S.text(ch, x, 479, 16, lit ? '#181209' : INK.muted, 'center', 800);
     }
   }
 
@@ -147,7 +147,7 @@ export function createLanes(S) {
         S.ctx.fillRect(474, cy - 30, 60, 60);
       }
       S.rrect(480, cy - 17, 48, 34, 8);
-      S.ctx.fillStyle = lit ? '#43300a' : '#0c1730';
+      S.ctx.fillStyle = lit ? '#43300a' : '#171208';
       S.ctx.fill();
       S.ctx.strokeStyle = lit ? INK.gold : INK.brass;
       S.ctx.lineWidth = lit ? 2.5 : 1.5;
@@ -212,7 +212,7 @@ export function createLanes(S) {
   function drawLaneMarkers() {
     const dividers = [[140, 424], [232, 416], [324, 416], [416, 424]];
     for (const [x, top] of dividers) {
-      S.ctx.fillStyle = '#0a1428';
+      S.ctx.fillStyle = '#120d08';
       S.ctx.fillRect(x - 4.5, top - 2, 9, 20);
       S.ctx.strokeStyle = INK.brass;
       S.ctx.lineWidth = 1.5;

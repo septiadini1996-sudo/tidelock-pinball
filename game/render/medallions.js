@@ -111,7 +111,7 @@ export function createMedallions(S) {
     // the shadowed seams of the inlay, not as missing paint.
     S.ctx.beginPath();
     S.ctx.arc(fx, fy, Rf, 0, Math.PI * 2);
-    S.ctx.fillStyle = '#081120';
+    S.ctx.fillStyle = '#0d0a08';
     S.ctx.fill();
     for (let i = 0; i < 16; i += 1) {
       const aMid = (i / 16) * Math.PI * 2 - Math.PI / 2;
@@ -156,7 +156,7 @@ export function createMedallions(S) {
     S.ctx.stroke();
     S.ctx.beginPath();
     S.ctx.arc(fx, fy, R * 0.06, 0, Math.PI * 2);
-    S.ctx.fillStyle = '#0a1428';
+    S.ctx.fillStyle = '#120d08';
     S.ctx.fill();
     // Specular sheen (v1.12): a soft gloss pooling on the dome's
     // upper-left, clipped to the face — the highlight a convex disc
@@ -253,7 +253,7 @@ export function createMedallions(S) {
     const aFace = S.ctx.createRadialGradient(fx - 8, fy - 8, 2, fx, fy, R);
     aFace.addColorStop(0, '#274a75');
     aFace.addColorStop(0.55, '#12233f');
-    aFace.addColorStop(1, '#04080f');
+    aFace.addColorStop(1, '#050403');
     S.ctx.beginPath();
     S.ctx.arc(fx, fy, R - 3, 0, Math.PI * 2);
     S.ctx.fillStyle = aFace;

@@ -20,11 +20,12 @@ export function makeFloorTexture() {
   const k = W / 720;
   const [c, g] = canvas(W, H);
   const X = (x) => x * k, Y = (y) => y * k;
-  // Deep-water base.
+  // Deep-water base. v1.0.5: the water drops to warm indigo-black
+  // so the gold print and lamp pools burn against it.
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#20365e');
-  grad.addColorStop(0.55, '#1a2c4e');
-  grad.addColorStop(1, '#142540');
+  grad.addColorStop(0, '#3a2c5e');
+  grad.addColorStop(0.55, '#2a2145');
+  grad.addColorStop(1, '#1a1430');
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   // Chart scallops (two-tone wave pattern, large scale).
@@ -33,7 +34,7 @@ export function makeFloorTexture() {
     for (let col = 0; col < 7; col += 1) {
       const cx = col * 170 + (row % 2 ? 85 : 0);
       const cy = row * 150 + 40;
-      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.10)' : 'rgba(110,160,215,0.12)';
+      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.14)' : 'rgba(120,130,220,0.12)';
       g.beginPath();
       g.arc(cx, cy, 78, Math.PI * 0.08, Math.PI * 0.92);
       g.stroke();
@@ -48,23 +49,30 @@ export function makeFloorTexture() {
   g.beginPath(); g.arc(X(330), Y(890), X(100), 0, Math.PI * 2); g.stroke();
   g.beginPath(); g.arc(X(330), Y(890), X(136), 0, Math.PI * 2); g.stroke();
   // Deck tints under the 3D dressing: lane plates, jetty, docks, quay.
-  g.fillStyle = 'rgba(93,68,35,0.30)';
+  g.fillStyle = 'rgba(120,86,40,0.36)';
   g.fillRect(X(40), Y(424), X(412), Y(96));
   g.fillRect(X(112), Y(688), X(196), Y(160));
   g.fillRect(X(560), Y(790), X(92), Y(150));
-  g.fillStyle = 'rgba(93,68,35,0.38)';
+  g.fillStyle = 'rgba(120,86,40,0.44)';
   g.fillRect(X(40), Y(1096), X(206), Y(70));
   g.fillRect(X(474), Y(1096), X(172), Y(70));
-  // Centre light pool.
-  const pool = g.createRadialGradient(X(360), Y(700), 40, X(360), Y(700), X(400));
-  pool.addColorStop(0, 'rgba(255,240,200,0.07)');
-  pool.addColorStop(1, 'rgba(255,240,200,0)');
+  // Centre light pool. v1.0.5: the lantern light actually lands on
+  // the water now — a strong warm pool mid-table and a second spill
+  // over the lower playfield where the flippers work.
+  const pool = g.createRadialGradient(X(360), Y(700), 40, X(360), Y(700), X(430));
+  pool.addColorStop(0, 'rgba(255,214,130,0.20)');
+  pool.addColorStop(1, 'rgba(255,214,130,0)');
   g.fillStyle = pool;
   g.fillRect(0, 0, W, H);
+  const pool2 = g.createRadialGradient(X(360), Y(1020), 30, X(360), Y(1020), X(300));
+  pool2.addColorStop(0, 'rgba(255,196,110,0.12)');
+  pool2.addColorStop(1, 'rgba(255,196,110,0)');
+  g.fillStyle = pool2;
+  g.fillRect(0, 0, W, H);
   // Gold-lane corridor tint + chevrons.
-  g.fillStyle = 'rgba(255,210,87,0.08)';
+  g.fillStyle = 'rgba(255,210,87,0.15)';
   g.fillRect(X(452), Y(424), X(104), Y(640));
-  g.fillStyle = 'rgba(255,210,87,0.35)';
+  g.fillStyle = 'rgba(255,210,87,0.5)';
   for (let i = 0; i < 4; i += 1) {
     const y = 560 + i * 120;
     g.beginPath();
@@ -77,7 +85,7 @@ export function makeFloorTexture() {
   g.fillRect(X(40), Y(408), X(412), Y(122));
   g.font = `800 ${Math.round(44 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(245,234,210,0.55)';
+  g.fillStyle = 'rgba(245,234,210,0.68)';
   [['T', 87], ['I', 186], ['D', 278], ['E', 372]].forEach(([ch, x]) => g.fillText(ch, X(x), Y(472)));
   // Lock saucer ring.
   g.strokeStyle = 'rgba(255,210,87,0.55)';
@@ -86,7 +94,7 @@ export function makeFloorTexture() {
   g.fillStyle = 'rgba(255,210,87,0.10)';
   g.beginPath(); g.arc(X(178), Y(876), X(27), 0, Math.PI * 2); g.fill();
   // Tide gauge panel (the dynamic fill bar is a 3D box on top).
-  g.fillStyle = 'rgba(10,16,32,0.88)';
+  g.fillStyle = 'rgba(14,10,6,0.88)';
   g.fillRect(X(26), Y(584), X(46), Y(402));
   g.strokeStyle = 'rgba(255,210,87,0.8)';
   g.lineWidth = 2;
@@ -115,16 +123,16 @@ export function makeFloorTexture() {
 export function makeFacadeTexture(seed = 7) {
   const [c, g] = canvas(256, 256);
   const rnd = lcg(seed);
-  g.fillStyle = '#111d38';
+  g.fillStyle = '#171310';
   g.fillRect(0, 0, 256, 256);
   for (let row = 0; row < 14; row += 1) {
     for (let col = 0; col < 9; col += 1) {
       const x = 10 + col * 27, y = 8 + row * 17.5;
       const r = rnd();
-      if (r < 0.68) {
-        g.fillStyle = r < 0.30 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.9)';
+      if (r < 0.76) {
+        g.fillStyle = r < 0.34 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.95)';
       } else {
-        g.fillStyle = '#1a2a48';
+        g.fillStyle = '#241a12';
       }
       g.fillRect(x, y, 14, 10);
     }
@@ -135,7 +143,7 @@ export function makeFacadeTexture(seed = 7) {
 /** Compass-rose medallion face. */
 export function makeCompassTexture() {
   const [c, g] = canvas(256, 256);
-  g.fillStyle = '#14233e';
+  g.fillStyle = '#1a1430';
   g.fillRect(0, 0, 256, 256);
   const cx = 128, cy = 128;
   for (let i = 0; i < 16; i += 1) {
@@ -149,7 +157,7 @@ export function makeCompassTexture() {
   }
   g.strokeStyle = '#7d5f1e'; g.lineWidth = 10;
   g.beginPath(); g.arc(cx, cy, 112, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#14233e';
+  g.fillStyle = '#1a1430';
   g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#ffd257';
   g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
@@ -159,7 +167,7 @@ export function makeCompassTexture() {
 /** Anchor medallion face. */
 export function makeAnchorTexture() {
   const [c, g] = canvas(128, 128);
-  g.fillStyle = '#14233e';
+  g.fillStyle = '#1a1430';
   g.fillRect(0, 0, 128, 128);
   const cx = 64;
   g.strokeStyle = '#7d5f1e'; g.lineWidth = 6;

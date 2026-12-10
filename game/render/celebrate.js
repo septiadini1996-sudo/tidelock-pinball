@@ -63,7 +63,7 @@ export function createCelebrate(S) {
     const yBase = VIEW.hud;
     const horizon = yTop + 46; // skyline bases, behind the far table rows
     const sky = S.ctx.createLinearGradient(0, yBase, 0, horizon + 30);
-    sky.addColorStop(0, '#081020');
+    sky.addColorStop(0, '#140f0a');
     sky.addColorStop(1, INK.sky);
     S.ctx.fillStyle = sky;
     S.ctx.fillRect(0, yBase, W, horizon + 30 - yBase);
@@ -80,13 +80,13 @@ export function createCelebrate(S) {
     // Far skyline row (hazier, shorter).
     for (let x = -8; x < W; x += 46) {
       const h = 26 + ((x * 31 + 17) % 39);
-      S.ctx.fillStyle = '#0d1830';
+      S.ctx.fillStyle = '#1d150c';
       S.ctx.fillRect(x, horizon - h, 36, h + 8);
     }
     // Near skyline row (taller, lit windows).
     for (let x = -14; x < W; x += 58) {
       const h = 44 + ((x * 47 + 29) % 67);
-      S.ctx.fillStyle = '#131f36';
+      S.ctx.fillStyle = '#201912';
       S.ctx.fillRect(x, horizon - h, 46, h + 8);
       S.ctx.fillStyle = 'rgba(150,180,225,0.28)';
       S.ctx.fillRect(x, horizon - h, 46, 1.5);
@@ -96,7 +96,7 @@ export function createCelebrate(S) {
     // wedges past the table's far edge — the wrap from above.
     for (const flip of [1, -1]) {
       const tx = flip === 1 ? 0 : W - 26;
-      S.ctx.fillStyle = '#131f36';
+      S.ctx.fillStyle = '#201912';
       S.ctx.fillRect(tx, yBase + 6, 26, yTop + 118 - yBase);
       S.ctx.fillStyle = 'rgba(150,180,225,0.28)';
       S.ctx.fillRect(tx, yBase + 6, 26, 1.5);
@@ -105,7 +105,7 @@ export function createCelebrate(S) {
     // Lighthouse on the left, lamp lit, beam sweeping right.
     const lx = 92;
     const lampY = horizon - 104;
-    S.ctx.fillStyle = '#0a101d';
+    S.ctx.fillStyle = '#0a0806';
     S.ctx.beginPath();
     S.ctx.moveTo(lx - 13, horizon + 4);
     S.ctx.lineTo(lx - 8, lampY);
@@ -171,7 +171,7 @@ export function createCelebrate(S) {
     const yBase = VIEW.hud;
     const yTop = yBase + p.skyH;
     const DH = H - p.skyH;
-    S.ctx.fillStyle = '#05080f';
+    S.ctx.fillStyle = '#070503';
     S.ctx.fillRect(0, yBase, W, H);
     drawCelebrationSky(p, yTop);
     const STRIP = 2;

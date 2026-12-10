@@ -21,7 +21,7 @@ export function createWarp(S) {
     const W = TABLE.width;
     const H = TABLE.height;
     const yBase = VIEW.hud;
-    S.ctx.fillStyle = '#05080f';
+    S.ctx.fillStyle = '#070503';
     S.ctx.fillRect(0, yBase, W, H);
     const STRIP = 2;
     for (let y = 0; y < H; y += STRIP) {
@@ -42,7 +42,7 @@ export function createWarp(S) {
     for (const flip of [1, -1]) {
       const tx = flip === 1 ? 0 : W - 27;
       const tTop = flip === 1 ? 16 : 30;
-      S.ctx.fillStyle = '#131f36';
+      S.ctx.fillStyle = '#201912';
       S.ctx.fillRect(tx, yBase + tTop, 27, 336 - tTop);
       S.ctx.fillStyle = 'rgba(150,180,225,0.28)';
       S.ctx.fillRect(tx, yBase + tTop, 27, 1.5);
@@ -56,7 +56,7 @@ export function createWarp(S) {
       // Waterfront spill: a low warehouse block at the horizon,
       // running from the frame edge to the trapezoid's slanted edge.
       const hx = flip === 1 ? 0 : W - 38;
-      S.ctx.fillStyle = '#060b14';
+      S.ctx.fillStyle = '#0a0806';
       S.ctx.fillRect(hx, yBase + 308, 38, 28);
       S.ctx.fillStyle = 'rgba(245,234,210,0.5)';
       for (let wx = hx + 6; wx < hx + 32; wx += 11) S.ctx.fillRect(wx, yBase + 318, 4, 5);
@@ -85,7 +85,7 @@ export function createWarp(S) {
       S.ctx.lineTo(x0, yBase + yLow);
       S.ctx.closePath();
       S.ctx.clip();
-      S.ctx.fillStyle = '#131f36';
+      S.ctx.fillStyle = '#201912';
       const towers = flip === 1 ? [[3, 128, 21], [25, 216, 15]] : [[696, 128, 21], [680, 216, 15]];
       for (const [tx, ty, tw] of towers) S.ctx.fillRect(tx, yBase + ty, tw, 430 - ty + 2);
       // Lower wrap blocks (v1.13): a waterfront storey and a pier

@@ -71,7 +71,7 @@ export function createRenderer(canvas) {
             ctx.fill();
             ctx.beginPath();
             ctx.arc(b.x, b.y, 12.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#0a1020';
+            ctx.fillStyle = '#100b06';
             ctx.fill();
             ctx.strokeStyle = INK.gold;
             ctx.lineWidth = 2;
@@ -91,7 +91,7 @@ export function createRenderer(canvas) {
         // an edge (the Ferryman in the end frame's left viewport)
         // would otherwise push its plate off-frame.
         const px = Math.min(Math.max(l.x, w / 2 + 4), VIEW.width - w / 2 - 4);
-        ctx.fillStyle = 'rgba(10,16,32,0.82)';
+        ctx.fillStyle = 'rgba(16,11,6,0.82)';
         ctx.fillRect(px - w / 2, l.y - 10, w, 20);
         text(l.name, px, l.y, 11, INK.cream, 'center', 700);
       }

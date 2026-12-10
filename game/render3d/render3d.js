@@ -32,7 +32,9 @@ const CAM_MAIN_LAND = { eye: [0, 900, 1010], tgt: [0, 0, -40], fov: 46 };
 // wider viewport only widens what the harbour shows at the sides.
 const CAM_CELEB_LAND = { eye: [0, 320, 960], tgt: [0, 10, -140], fov: 48 };
 const SUN = [-0.45, 0.8, 0.55];
-const FOG = [0.05, 0.083, 0.15];
+// v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
+// harbour), not cold blue — distance warms instead of greying out.
+const FOG = [0.085, 0.062, 0.042];
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -78,7 +80,7 @@ export function createScene3D(canvas) {
     const fov = lerp(camMain.fov, camCeleb.fov, s) * Math.PI / 180;
     // Celebration light: as the low camera takes over, the fog lifts
     // and warms so the city brightens instead of sinking into haze.
-    const fog = lerp3(FOG, [0.08, 0.095, 0.16], s);
+    const fog = lerp3(FOG, [0.16, 0.11, 0.058], s);
     // On the landscape stage the scene renders into the centre
     // viewport only; the overlay's side panels own the columns.
     const vpX = STAGE.landscape ? STAGE.tableX : 0;
@@ -221,7 +223,7 @@ export function createScene3D(canvas) {
     const sweep = -0.45 + Math.sin(r.now * 0.3) * 0.3;
     m4Model(model, -660, 320, -820, sweep, 0, -0.05);
     setMVP(model); m3Normal(nrm, model);
-    drawMesh(G3, scene.dyn.beam, { model, normal: nrm, alpha: 0.10, unlit: true });
+    drawMesh(G3, scene.dyn.beam, { model, normal: nrm, alpha: 0.14, unlit: true });
     // Ball glow trails: soft gold discs along each ball's recorded
     // trail (positions the physics itself kept), swelling toward the
     // ball — a whisper in normal play, a light streak in the
@@ -236,7 +238,7 @@ export function createScene3D(canvas) {
         const f = (i + 1) / n;
         m4Model(model, wx, h, wz, 0, 0, 0, 5 + 11 * f);
         setMVP(model);
-        drawMesh(G3, scene.dyn.glow, { model, alpha: f * (0.10 + 0.30 * s), unlit: true });
+        drawMesh(G3, scene.dyn.glow, { model, alpha: f * (0.14 + 0.32 * s), unlit: true });
       }
     }
     // Foreground-ball halo and fall trail (celebration): a soft gold
@@ -275,11 +277,11 @@ export function createScene3D(canvas) {
       const [lx, lz] = W(502, 600);
       m4Model(model, lx, 3, lz, 0, 0, 0, 34);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.30 * boost, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38 * boost, unlit: true });
       const [mx, mz] = W(472, 452);
       m4Model(model, mx, 4, mz, 0, 0, 0, 27);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38 * boost, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.46 * boost, unlit: true });
       if (s > 0.02) {
         m4Model(model, lx, 6, lz, 0, 0, 0, 145);
         setMVP(model);
@@ -292,20 +294,22 @@ export function createScene3D(canvas) {
       if (f <= 0.02) continue;
       m4Model(model, b.x, 34, b.z, 0, 0, 0, 42);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: f * 0.55, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: f * 0.72, unlit: true });
     }
     // Lamp-post halos (soft, constant — the lamps burn all night,
-    // and burn brighter while the harbour celebrates).
+    // and burn brighter while the harbour celebrates). v1.0.5: the
+    // halos grow and thicken — the lamps are the scene's light
+    // sources now, not decorations on it.
     for (const l of LAMPS) {
-      m4Model(model, l.x, l.y, l.z, 0, 0, 0, 17);
+      m4Model(model, l.x, l.y, l.z, 0, 0, 0, 22);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.28 + 0.20 * s, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.40 + 0.22 * s, unlit: true });
     }
     // Lighthouse halo: the lamp that was a flat gold cylinder now
     // burns with a soft gold shell, swelling in the celebration.
-    m4Model(model, -660, 323, -820, 0, 0, 0, 3.4);
+    m4Model(model, -660, 323, -820, 0, 0, 0, 4.2);
     setMVP(model);
-    drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.18 + 0.22 * s, unlit: true });
+    drawMesh(G3, scene.dyn.ballGold, { model, alpha: 0.24 + 0.24 * s, unlit: true });
     // Propeller blur: a translucent swept disc under the spinner
     // panel — the propeller reads as spinning, not parked.
     {

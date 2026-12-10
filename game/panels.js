@@ -26,7 +26,7 @@ function wrap(str, maxChars) {
 }
 
 function panelBox(ctx, x, y, w, h) {
-  ctx.fillStyle = 'rgba(10,16,32,0.94)';
+  ctx.fillStyle = 'rgba(16,11,6,0.94)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 2;
@@ -52,7 +52,7 @@ function panelBox(ctx, x, y, w, h) {
 export function coverOverlay(eng) {
   void eng;
   return (ctx, text) => {
-    ctx.fillStyle = 'rgba(13,21,38,0.30)';
+    ctx.fillStyle = 'rgba(20,14,8,0.30)';
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 46, 104, 628, 222);
     text('TIDELOCK', 360, 158, 56, INK.gold, 'center', 800);
@@ -72,7 +72,7 @@ export function coverOverlay(eng) {
  * HUD prints — never staged literals. */
 
 function sideBox(ctx, x, y, w, h, title) {
-  ctx.fillStyle = 'rgba(10,16,32,0.94)';
+  ctx.fillStyle = 'rgba(16,11,6,0.94)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 1.5;
@@ -244,7 +244,7 @@ export function ordersOverlay(ballNumber) {
     if (STAGE.landscape) {
       // Report staging only (the live choice is portrait): the same
       // three orders re-set over the centre viewport.
-      ctx.fillStyle = 'rgba(13,21,38,0.55)';
+      ctx.fillStyle = 'rgba(20,14,8,0.55)';
       ctx.fillRect(0, 56, 1280, 614);
       panelBox(ctx, 350, 104, 580, 512);
       text(`HARBOUR ORDERS — BALL ${ballNumber}`, 640, 142, 21, INK.gold, 'center', 800);
@@ -256,7 +256,7 @@ export function ordersOverlay(ballNumber) {
       ];
       rows.forEach((row, i) => {
         const y0 = 196 + i * 116;
-        ctx.fillStyle = '#131e36';
+        ctx.fillStyle = '#201912';
         ctx.fillRect(374, y0, 532, 100);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -269,7 +269,7 @@ export function ordersOverlay(ballNumber) {
       text('PRESS 1 · 2 · 3 OR TAP YOUR ORDER', 640, 584, 14, INK.cyan, 'center', 800);
       return;
     }
-    ctx.fillStyle = 'rgba(13,21,38,0.55)';
+    ctx.fillStyle = 'rgba(20,14,8,0.55)';
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 80, 400, 560, 460);
     text(`HARBOUR ORDERS — BALL ${ballNumber}`, 360, 446, 22, INK.gold, 'center', 800);
@@ -281,7 +281,7 @@ export function ordersOverlay(ballNumber) {
     ];
     rows.forEach((row, i) => {
       const r = ORDERS_ROWS[i];
-      ctx.fillStyle = '#131e36';
+      ctx.fillStyle = '#201912';
       ctx.fillRect(104, r.y0, 512, r.y1 - r.y0);
       ctx.strokeStyle = INK.gold;
       ctx.lineWidth = 1.5;
@@ -367,7 +367,7 @@ export function endOverlay(board) {
         const chip = `BALL ${last.ball} · ${last.tier} TIDE · ${last.where}`;
         ctx.font = `700 13.5px ${FONT}`;
         const cw = ctx.measureText(chip).width + 30;
-        ctx.fillStyle = 'rgba(10,16,32,0.88)';
+        ctx.fillStyle = 'rgba(16,11,6,0.88)';
         ctx.fillRect(256 - cw / 2, 534, cw, 36);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -393,7 +393,7 @@ export function endOverlay(board) {
       ctx.strokeRect(LX, 164, MX - LX, 36);
       text(`DRIFTED AWAY — ${fmt(drifted)} LOST TO THE DRAINS`, (LX + MX) / 2, 182, 12.5, INK.cream, 'center', 800);
       const badge = (x, value, caption) => {
-        ctx.fillStyle = '#131e36';
+        ctx.fillStyle = '#201912';
         ctx.fillRect(x, 210, 195, 40);
         ctx.strokeStyle = INK.gold;
         ctx.lineWidth = 1.5;
@@ -458,7 +458,7 @@ export function endOverlay(board) {
         const y = 358 + i * 52;
         const owned = m.upgrades[u.id];
         const status = owned ? 'OWNED' : balance >= u.cost ? `PRESS ${4 + i} TO BUY` : `${u.cost - balance} SHORT`;
-        ctx.fillStyle = '#131e36';
+        ctx.fillStyle = '#201912';
         ctx.fillRect(RX, y, RE - RX, 44);
         ctx.strokeStyle = owned ? 'rgba(143,163,200,0.5)' : INK.gold;
         ctx.lineWidth = 1.5;
@@ -476,7 +476,7 @@ export function endOverlay(board) {
       text(`PASSENGERS ${m.passengersTonight} TONIGHT · ${fmt(m.passengersTotal)} ALL NIGHTS`, RX, 620, 11.5, INK.cream, 'left', 600);
       return;
     }
-    ctx.fillStyle = 'rgba(13,21,38,0.6)';
+    ctx.fillStyle = 'rgba(20,14,8,0.6)';
     ctx.fillRect(0, 56, 720, 1174);
     panelBox(ctx, 36, 96, 648, 1088);
     text('FINAL SCORE', 360, 140, 15, INK.muted, 'center', 700);
@@ -678,7 +678,7 @@ export function manifestOverlay() {
       // The same book opened flat: a full-width ledger page, the 12
       // categories in four columns of three, glyphs and progress
       // bars unchanged — only the page geometry is re-set.
-      ctx.fillStyle = 'rgba(13,21,38,0.22)';
+      ctx.fillStyle = 'rgba(20,14,8,0.22)';
       ctx.fillRect(0, 56, 1280, 614);
       const BX = 64, BY = 84, BW = 1152, BH = 572;
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -721,7 +721,7 @@ export function manifestOverlay() {
         text(`VIA ${c.sources.join(' + ')} · ${c.hits} HITS`, x, y + 18, 8.5, paperSoft, 'left', 600);
         ctx.fillStyle = '#ddcda6';
         ctx.fillRect(x, y + 26, colW, 9);
-        ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#8fa9c4';
+        ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#a79a85';
         ctx.fillRect(x, y + 26, colW * (c.got / 4), 9);
         c.pieces.forEach((p, j) => {
           const py = y + 52 + j * 21;
@@ -731,7 +731,7 @@ export function manifestOverlay() {
       });
       return;
     }
-    ctx.fillStyle = 'rgba(13,21,38,0.22)';
+    ctx.fillStyle = 'rgba(20,14,8,0.22)';
     ctx.fillRect(0, 56, 720, 1174);
     const BX = 79, BY = 104, BW = 562, BH = 1074;
     // Drop shadow: the page as an object on the table.
@@ -780,7 +780,7 @@ export function manifestOverlay() {
       // complete, pale blue while pieces are still loading.
       ctx.fillStyle = '#ddcda6';
       ctx.fillRect(x, y + 27, colW, 10);
-      ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#8fa9c4';
+      ctx.fillStyle = c.got === 4 ? '#b98a2e' : '#a79a85';
       ctx.fillRect(x, y + 27, colW * (c.got / 4), 10);
       c.pieces.forEach((p, j) => {
         const py = y + 56 + j * 23;

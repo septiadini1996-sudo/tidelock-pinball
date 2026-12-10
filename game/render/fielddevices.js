@@ -154,7 +154,7 @@ export function createFieldDevices(S) {
       S.ctx.stroke();
       S.ctx.beginPath();
       S.ctx.arc(c.x, c.y, 4, 0, Math.PI * 2);
-      S.ctx.fillStyle = '#0d1526';
+      S.ctx.fillStyle = '#181209';
       S.ctx.fill();
     }
     // Harbour beacon: a dashed sweep circle, the rotating boom in brass
@@ -290,7 +290,7 @@ export function createFieldDevices(S) {
     S.ctx.stroke();
     S.ctx.beginPath();
     S.ctx.arc(178, 876, 12, 0, Math.PI * 2);
-    S.ctx.fillStyle = r.lockCount ? INK.gold : '#1b2947';
+    S.ctx.fillStyle = r.lockCount ? INK.gold : '#2a2015';
     S.ctx.fill();
     S.text(r.lockCount ? 'LOCKED!' : 'LOCK', 178, 922, 11, r.lockCount ? INK.gold : INK.muted, 'center', 700);
     // Harbour-wall kickback lamp.
@@ -307,7 +307,7 @@ export function createFieldDevices(S) {
     S.ctx.fill();
     S.ctx.beginPath();
     S.ctx.arc(76, 1000, 13, 0, Math.PI * 2);
-    S.ctx.fillStyle = devices.kickbackArmed ? INK.gold : '#1b2947';
+    S.ctx.fillStyle = devices.kickbackArmed ? INK.gold : '#2a2015';
     S.ctx.fill();
     S.ctx.strokeStyle = INK.brass;
     S.ctx.lineWidth = 2;
@@ -330,7 +330,7 @@ export function createFieldDevices(S) {
     // Panel contact shadow (v1.7).
     S.ctx.fillStyle = 'rgba(3,8,18,0.35)';
     S.ctx.fillRect(cx - 18, top - 29, 46, h + 62);
-    S.ctx.fillStyle = 'rgba(10,16,32,0.82)';
+    S.ctx.fillStyle = 'rgba(16,11,6,0.82)';
     S.ctx.fillRect(cx - 23, top - 36, 46, h + 62);
     S.ctx.strokeStyle = INK.gold;
     S.ctx.lineWidth = 1.5;

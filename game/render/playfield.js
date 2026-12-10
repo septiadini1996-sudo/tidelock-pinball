@@ -413,7 +413,7 @@ export function createPlayfield(S) {
     S.ctx.fillStyle = g;
     S.ctx.fill();
     // Warehouse block at the island's heart.
-    S.ctx.fillStyle = '#060b14';
+    S.ctx.fillStyle = '#0a0806';
     S.ctx.fillRect(584, 676, 38, 26);
     S.ctx.beginPath();
     S.ctx.moveTo(580, 676);
@@ -476,7 +476,7 @@ export function createPlayfield(S) {
     S.ctx.closePath();
     const rg = S.ctx.createLinearGradient(53, 778, 97, 822);
     rg.addColorStop(0, '#1b2c4c');
-    rg.addColorStop(1, '#0a1428');
+    rg.addColorStop(1, '#120d08');
     S.ctx.fillStyle = rg;
     S.ctx.fill();
     S.ctx.beginPath();

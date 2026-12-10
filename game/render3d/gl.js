@@ -78,11 +78,13 @@ const VERT_SRC = `
   varying vec3 vNormal;
   varying vec2 vUv;
   varying float vDist;
+  varying vec3 vWorld;
   void main() {
     vec4 world = uModel * vec4(aPos, 1.0);
     vColor = aColor;
     vNormal = uNormal * aNormal;
     vUv = aUv;
+    vWorld = world.xyz;
     vDist = length(world.xyz - uCamPos);
     gl_Position = uMVP * vec4(aPos, 1.0);
   }
@@ -94,7 +96,9 @@ const FRAG_SRC = `
   varying vec3 vNormal;
   varying vec2 vUv;
   varying float vDist;
+  varying vec3 vWorld;
   uniform vec3 uSun;
+  uniform highp vec3 uCamPos;
   uniform vec3 uFogColor;
   uniform float uFogNear;
   uniform float uFogFar;
@@ -106,14 +110,29 @@ const FRAG_SRC = `
     vec3 col = vColor;
     if (uTexOn > 0.5) col *= texture2D(uTex, vUv).rgb;
     if (uUnlit < 0.5) {
+      // v1.0.5 relight: one warm lantern-gold key light, a warm
+      // hemisphere ambient (lit decks bounce gold, shadowed hulls
+      // fall to warm umber — never flat blue), and a hot specular
+      // core so brass, lamps and wet rails burn at thumbnail size.
       vec3 n = normalize(vNormal);
-      float diff = max(dot(n, normalize(uSun)), 0.0);
-      col *= 0.42 + 0.62 * diff;
-      float rim = pow(1.0 - abs(n.z), 2.0) * 0.06;
-      col += rim;
+      vec3 sunDir = normalize(uSun);
+      float diff = max(dot(n, sunDir), 0.0);
+      vec3 amb = mix(vec3(0.32, 0.27, 0.24), vec3(0.56, 0.47, 0.34), n.y * 0.5 + 0.5);
+      col *= amb + vec3(1.22, 0.98, 0.63) * diff;
+      vec3 vdir = normalize(uCamPos - vWorld);
+      vec3 hv = normalize(sunDir + vdir);
+      float spec = pow(max(dot(n, hv), 0.0), 28.0);
+      col += vec3(1.0, 0.78, 0.44) * spec * 0.38;
+      float rim = pow(1.0 - abs(dot(n, vdir)), 2.0);
+      col += vec3(1.0, 0.84, 0.58) * rim * 0.10;
+      // Filmic exposure: highlights roll off to hot cores instead
+      // of clipping flat, shadows keep their warmth.
+      col = 1.0 - exp(-col * 1.75);
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(vec3(lum), col, 1.12);
     }
     float f = smoothstep(uFogNear, uFogFar, vDist);
-    col = mix(col, uFogColor, f * 0.85);
+    col = mix(col, uFogColor, f * 0.65);
     gl_FragColor = vec4(col, uAlpha);
   }
 `;

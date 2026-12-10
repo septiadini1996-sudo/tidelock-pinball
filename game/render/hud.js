@@ -49,7 +49,7 @@ export function createHud(S) {
   }
 
   function drawNowLine(r) {
-    S.ctx.fillStyle = 'rgba(10,16,32,0.85)';
+    S.ctx.fillStyle = 'rgba(16,11,6,0.85)';
     S.ctx.fillRect(0, VIEW.hud, VIEW.width, 26);
     S.text(`NOW: ${statusLine(r)}`, 12, VIEW.hud + 13, 13, INK.cyan, 'left', 700);
   }
@@ -73,7 +73,7 @@ export function createHud(S) {
     const cx = tableCx();
     const x = cx - w / 2;
     const y = VIEW.height - VIEW.footer - 46;
-    S.ctx.fillStyle = 'rgba(10,16,32,0.88)';
+    S.ctx.fillStyle = 'rgba(16,11,6,0.88)';
     S.ctx.fillRect(x, y, w, 30);
     S.ctx.strokeStyle = INK.gold;
     S.ctx.lineWidth = 1.5;
@@ -88,7 +88,7 @@ export function createHud(S) {
   function drawCallouts(r) {
     const prog = manifestProgress(r.meta.career);
     const panel = (x, y, w, lines) => {
-      S.ctx.fillStyle = 'rgba(10,16,32,0.88)';
+      S.ctx.fillStyle = 'rgba(16,11,6,0.88)';
       S.ctx.fillRect(x, y, w, 58);
       S.ctx.strokeStyle = INK.gold;
       S.ctx.lineWidth = 1.5;
@@ -110,7 +110,7 @@ export function createHud(S) {
    * table keyed to their names, in two lines under the NOW strip —
    * the legend that makes the badges a readable density system. */
   function drawShotIndex() {
-    S.ctx.fillStyle = 'rgba(10,16,32,0.85)';
+    S.ctx.fillStyle = 'rgba(16,11,6,0.85)';
     S.ctx.fillRect(0, VIEW.hud + 26, VIEW.width, 42);
     S.ctx.fillStyle = INK.gold;
     S.ctx.fillRect(0, VIEW.hud + 68, VIEW.width, 1);
@@ -146,7 +146,7 @@ export function createHud(S) {
     const x = STAGE.landscape ? STAGE.tableX + 60 : 110;
     const y = STAGE.landscape ? 556 : 970;
     const cx = x + w / 2;
-    S.ctx.fillStyle = 'rgba(10,16,32,0.92)';
+    S.ctx.fillStyle = 'rgba(16,11,6,0.92)';
     S.ctx.fillRect(x, y, w, 68);
     S.ctx.strokeStyle = INK.gold;
     S.ctx.lineWidth = 2;
@@ -162,7 +162,7 @@ export function createHud(S) {
   function drawProofPanels(r) {
     if (!r.banner || r.banner.text !== 'HARBOUR JACKPOT!') return;
     const panel = (x, y, w, title, line) => {
-      S.ctx.fillStyle = 'rgba(10,16,32,0.9)';
+      S.ctx.fillStyle = 'rgba(16,11,6,0.9)';
       S.ctx.fillRect(x, y, w, 62);
       S.ctx.strokeStyle = INK.gold;
       S.ctx.lineWidth = 1.5;
@@ -187,7 +187,7 @@ export function createHud(S) {
     const bad = b.text.includes('TILT');
     const cx = tableCx();
     const by = STAGE.landscape ? 300 : 526;
-    S.ctx.fillStyle = 'rgba(10,16,32,0.9)';
+    S.ctx.fillStyle = 'rgba(16,11,6,0.9)';
     S.ctx.fillRect(cx - 270, by, 540, 104);
     S.ctx.strokeStyle = bad ? INK.red : INK.gold;
     S.ctx.lineWidth = 2.5;

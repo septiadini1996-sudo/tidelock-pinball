@@ -11,14 +11,17 @@ import { MeshBuilder } from './gl.js';
 
 export const W = (x, y) => [x - TABLE.width / 2, y - TABLE.height / 2]; // table -> world xz
 
+// v1.0.5 relight: materials re-based for lantern light — the ramp
+// deck goes warm bronze (it was cold steel), timber and brass come
+// up a stop, shadows fall warm. Geometry and staging untouched.
 const C = {
-  wood: [0.36, 0.25, 0.12], woodDark: [0.2, 0.13, 0.06], woodLight: [0.55, 0.4, 0.2],
-  brass: [0.55, 0.42, 0.16], gold: [1.0, 0.82, 0.34], cream: [0.96, 0.92, 0.82],
-  steel: [0.42, 0.5, 0.62], steelDark: [0.2, 0.25, 0.35],
-  bumper: [0.16, 0.32, 0.55], bumperCap: [0.96, 0.92, 0.82],
-  rock: [0.23, 0.27, 0.36], water: [0.05, 0.1, 0.19],
-  stone: [0.5, 0.56, 0.68], dark: [0.05, 0.08, 0.15],
-  target: [0.75, 0.3, 0.24], amber: [1.0, 0.7, 0.25],
+  wood: [0.43, 0.3, 0.13], woodDark: [0.22, 0.15, 0.07], woodLight: [0.68, 0.51, 0.26],
+  brass: [0.66, 0.51, 0.2], gold: [1.0, 0.84, 0.36], cream: [0.96, 0.92, 0.82],
+  steel: [0.58, 0.47, 0.35], steelDark: [0.2, 0.16, 0.12],
+  bumper: [0.14, 0.27, 0.66], bumperCap: [0.96, 0.92, 0.82],
+  rock: [0.24, 0.22, 0.24], water: [0.04, 0.08, 0.15],
+  stone: [0.56, 0.52, 0.47], dark: [0.05, 0.045, 0.04],
+  target: [0.84, 0.3, 0.2], amber: [1.0, 0.7, 0.25],
 };
 
 /** Flat disc fan lying in the floor plane (for sensor lamps / glows). */
@@ -102,14 +105,14 @@ function buildEnvironment(mb, mb2, mbPlain) {
     // right wrap
     [710, -500, 230, 470, 210], [600, -80, 220, 580, 210], [620, 320, 230, 440, 200],
   ];
-  blocks.forEach(([x, z, w, h, d], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, [0.92, 0.95, 1.05]));
+  blocks.forEach(([x, z, w, h, d], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, d, [1.02, 0.96, 0.86]));
   // Waterfront row: low blocks just behind the cabinet — the only city
   // a steep main camera can see, standing over the arch.
   const front = [
     [-640, -740, 190, 170], [-430, -720, 170, 220], [-225, -745, 180, 150],
     [0, -725, 170, 200], [225, -740, 185, 165], [435, -720, 175, 215], [645, -745, 195, 180],
   ];
-  front.forEach(([x, z, w, h], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, [1.06, 1.0, 0.88]));
+  front.forEach(([x, z, w, h], i) => (i % 2 ? mb2 : mb).box(x, h / 2 - 4, z, w, h, 130, [1.12, 1.02, 0.86]));
   // Ferry at the horizon.
   mbPlain.box(0, 16, -870, 430, 38, 74, C.dark);
   mbPlain.box(-40, 50, -870, 240, 32, 54, C.cream);
@@ -130,8 +133,8 @@ export const LAMPS = [];
  * the renderer projects to screen-space labels. */
 export const CREW = [];
 
-const ROPE = [0.33, 0.25, 0.12];
-const IRON = [0.12, 0.14, 0.17];
+const ROPE = [0.4, 0.3, 0.14];
+const IRON = [0.13, 0.12, 0.11];
 
 function barrel(mb, tx, ty, baseY) {
   const [x, z] = W(tx, ty);
@@ -256,7 +259,7 @@ function buildCrew(mb) {
   // the stretch of harbour the portrait main camera sees past the
   // table (side docks fall outside its frustum entirely).
   mb.box(0, 0, -640, 920, 12, 54, C.woodDark, C.wood); // quay strip, top at y=6
-  crewFigure(mb, 0, -640, 6, [0.16, 0.22, 0.38], C.dark);
+  crewFigure(mb, 0, -640, 6, [0.2, 0.27, 0.44], C.dark);
   CREW.push({ name: 'THE HARBOURMASTER', x: 0, y: 6 + 88, z: -640 });
   // THE FERRYMAN and THE LAMPLIGHTER stand on stacked-crate platforms
   // on the bottom quay decks at the front corners of the cabinet,
@@ -275,7 +278,7 @@ function buildCrew(mb) {
   }
   crewFigure(mb, -180, 560, BASE, [0.75, 0.55, 0.2], C.dark, K);
   CREW.push({ name: 'THE FERRYMAN', x: -180, y: BASE + Math.round(88 * K), z: 560 });
-  crewFigure(mb, 180, 560, BASE, [0.3, 0.4, 0.55], C.dark, K);
+  crewFigure(mb, 180, 560, BASE, [0.34, 0.45, 0.6], C.dark, K);
   CREW.push({ name: 'THE LAMPLIGHTER', x: 180, y: BASE + Math.round(88 * K), z: 560 });
   // The ferryman's boat hook: a tall iron gaff in his outer hand with
   // a brass tip, and a rope coil at his feet beside the platform.
@@ -452,7 +455,7 @@ export function buildScene(gl, table, tex) {
   {
     // Translucent swept disc for the propeller spinner's motion blur.
     const mb = new MeshBuilder();
-    disc(mb, 0, 0, 1, 0, [0.5, 0.62, 0.78], 24);
+    disc(mb, 0, 0, 1, 0, [0.62, 0.58, 0.5], 24);
     dyn.blurDisc = mb.build(gl);
   }
   {
@@ -485,13 +488,13 @@ export function buildScene(gl, table, tex) {
     // Tide gauge fill bar: anchored at the near end (table y 960),
     // extends toward the far end; the renderer scales z by tide %.
     const mb = new MeshBuilder();
-    mb.box(0, 3, -170, 20, 6, 340, [0.25, 0.48, 0.75], [0.35, 0.58, 0.85]);
+    mb.box(0, 3, -170, 20, 6, 340, [0.3, 0.55, 0.85], [0.42, 0.66, 0.95]);
     dyn.tideBar = mb.build(gl);
   }
   {
     // Translucent tide fill over the lower playfield (unit quad).
     const mb = new MeshBuilder();
-    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [0.3, 0.5, 0.78]);
+    mb.quad([0, 0, 0], [1, 0, 0], [1, 0, -1], [0, 0, -1], [0.32, 0.54, 0.85]);
     dyn.tideFill = mb.build(gl);
   }
   {
@@ -503,7 +506,7 @@ export function buildScene(gl, table, tex) {
   {
     // Lane lamp discs: lit and unlit variants.
     const lit = new MeshBuilder(); disc(lit, 0, 0, 24, 0, C.gold, 20);
-    const dim = new MeshBuilder(); disc(dim, 0, 0, 24, 0, [0.3, 0.34, 0.42], 20);
+    const dim = new MeshBuilder(); disc(dim, 0, 0, 24, 0, [0.32, 0.3, 0.28], 20);
     dyn.laneLit = lit.build(gl);
     dyn.laneDim = dim.build(gl);
   }

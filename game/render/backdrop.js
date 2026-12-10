@@ -14,8 +14,8 @@ export function createBackdrop(S) {
    * riding clear of the city on open water. */
   function drawBackdrop() {
     const sky = S.ctx.createLinearGradient(0, 0, 0, 336);
-    sky.addColorStop(0, '#0a1322');
-    sky.addColorStop(0.6, '#152a46');
+    sky.addColorStop(0, '#241a10');
+    sky.addColorStop(0.6, '#2e2013');
     sky.addColorStop(1, INK.sky);
     S.ctx.fillStyle = sky;
     S.ctx.fillRect(0, 0, TABLE.width, 336);
@@ -45,8 +45,8 @@ export function createBackdrop(S) {
     S.ctx.fill();
     // Horizon haze: a pale band where sky meets water.
     const haze = S.ctx.createLinearGradient(0, 236, 0, 336);
-    haze.addColorStop(0, 'rgba(140,170,210,0)');
-    haze.addColorStop(1, 'rgba(140,170,210,0.10)');
+    haze.addColorStop(0, 'rgba(190,160,120,0)');
+    haze.addColorStop(1, 'rgba(190,160,120,0.10)');
     S.ctx.fillStyle = haze;
     S.ctx.fillRect(0, 236, TABLE.width, 100);
     drawFarCity();
@@ -117,8 +117,8 @@ export function createBackdrop(S) {
       S.ctx.translate(cx, cy);
       S.ctx.scale(1, 0.085);
       const g = S.ctx.createRadialGradient(0, 0, 2, 0, 0, rx);
-      g.addColorStop(0, `rgba(198,216,238,${a})`);
-      g.addColorStop(1, 'rgba(198,216,238,0)');
+      g.addColorStop(0, `rgba(238,220,180,${a})`);
+      g.addColorStop(1, 'rgba(238,220,180,0)');
       S.ctx.fillStyle = g;
       S.ctx.beginPath();
       S.ctx.arc(0, 0, rx, 0, Math.PI * 2);
@@ -141,7 +141,7 @@ export function createBackdrop(S) {
       }
     }
     // Nearer waterfront warehouses: a darker, lower second row.
-    S.ctx.fillStyle = '#060b14';
+    S.ctx.fillStyle = '#0a0806';
     for (const [bx, bw, bh] of WATERFRONT) S.ctx.fillRect(bx, 336 - bh, bw, bh);
   }
 
@@ -204,7 +204,7 @@ export function createBackdrop(S) {
     S.ctx.lineTo(132, 158);
     S.ctx.lineTo(92, 158);
     S.ctx.closePath();
-    S.ctx.fillStyle = '#101b30';
+    S.ctx.fillStyle = '#171208';
     S.ctx.fill();
     S.ctx.fillStyle = 'rgba(245,234,210,0.22)';
     S.ctx.fillRect(88, 214, 48, 9);
@@ -215,7 +215,7 @@ export function createBackdrop(S) {
     glow.addColorStop(1, 'rgba(255,243,196,0)');
     S.ctx.fillStyle = glow;
     S.ctx.fillRect(80, 114, 64, 64);
-    S.ctx.fillStyle = '#101b30';
+    S.ctx.fillStyle = '#171208';
     S.ctx.fillRect(98, 132, 28, 28);
     S.ctx.beginPath();
     S.ctx.moveTo(94, 132);
