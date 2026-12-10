@@ -1315,7 +1315,11 @@ export function slimManifestOverlay(board) {
       const soul = SOULS[i];
       const cellX = GL + (i % 4) * 118;
       const rowY = 172 + Math.floor(i / 4) * 160;
+      const lf0 = r.lastFerry;
+      const leftBehind = lf0 && lf0.result && !lf0.aboard.includes(i);
+      if (leftBehind) ctx.globalAlpha = 0.5;
       soulFigure(ctx, soul, c.name, cellX + 30, rowY + 112, 1.5);
+      ctx.globalAlpha = 1;
       c.pieces.forEach((p, j) => {
         const bx = cellX + 94, by = rowY + 12 + j * 24;
         if (p.got) {
@@ -1334,12 +1338,12 @@ export function slimManifestOverlay(board) {
       const lf = r.lastFerry;
       if (lf && lf.result && lf.aboard.includes(i)) {
         ctx.save();
-        ctx.translate(cellX + 58, rowY + 58);
+        ctx.translate(cellX + 86, rowY + 14);
         ctx.rotate(-0.22);
         ctx.strokeStyle = '#3FE0C5';
-        ctx.lineWidth = 2.4;
-        ctx.strokeRect(-42, -15, 84, 30);
-        text('SAILED', 0, 1, 17, '#3FE0C5', 'center', 800);
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-17, -6, 34, 12);
+        text('SAILED', 0, 0.5, 7, '#3FE0C5', 'center', 800);
         ctx.restore();
       }
     });

@@ -232,8 +232,9 @@ export function stageShot(name, deps) {
     G.devices.gate.target = GATE.openAngle;
     const laneBall = createBall();
     laneBall.mode = BALL_MODE.PLAY;
-    laneBall.x = 502; laneBall.y = 640; laneBall.vx = -20; laneBall.vy = 240;
+    laneBall.x = 502; laneBall.y = 560; laneBall.vx = -20; laneBall.vy = 200;
     laneBall.trail = [{ x: 502, y: 470 }, { x: 502, y: 540 }, { x: 502, y: 595 }];
+    laneBall.big = true; laneBall.gold = true;
     G.balls = [laneBall];
     G.sidePanels = slimPlayPanels();
     settle(2);

@@ -63,7 +63,8 @@ const CAM_HUD_H = { eye: [0, 470, 980], tgt: [0, 0, 175], fov: 48 };
 // I.5 scene cameras — no two dossier frames share a camera:
 // play = steep D; furnace = lower, leaning toward the Gold Lane
 // (right), flippers still in frame; lastferry = low raking celeb.
-const CAM_FURNACE = { eye: [150, 560, 990], tgt: [70, 0, 130], fov: 47 };
+const CAM_FURNACE = { eye: [150, 640, 1020], tgt: [70, 0, 190], fov: 47 };
+const CAM_PLAY = { eye: [0, 760, 1020], tgt: [0, 0, 200], fov: 46 };
 const SUN = [-0.45, 0.8, 0.55];
 // v1.0.5 relight: the haze is warm charcoal (lantern smoke over the
 // harbour), not cold blue — distance warms instead of greying out.
@@ -130,7 +131,7 @@ export function createScene3D(canvas) {
       : STAGE.hud ? 0 : celebrationStrength(r));
     const dCam = (STAGE.hud === 'D' || tideHud) && G.screen === 'play'; // F rides D's camera
     const camMain = STAGE.cam === 'furnace' ? CAM_FURNACE
-      : STAGE.cam === 'play' ? CAM_HUD_D
+      : STAGE.cam === 'play' ? CAM_PLAY
       : dCam ? CAM_HUD_D
       : STAGE.hud ? CAM_HUD : STAGE.landscape ? CAM_MAIN_LAND : CAM_MAIN;
     const camCeleb = STAGE.hudH ? CAM_HUD_H
@@ -267,7 +268,7 @@ export function createScene3D(canvas) {
         // tak terlihat"). Physics radius is untouched.
         const dBall = dCam;
         if (dBall) {
-          m4Model(model, wx, h, wz, 0, 0, 0, 1.35);
+          m4Model(model, wx, h, wz, 0, 0, 0, ball.big ? 2.6 : 1.35);
           setMVP(model);
           drawMesh(G3, scene.dyn.ballGold, { model, unlit: true, tint: tideHud ? [1.55, 1.48, 1.34] : undefined });
           setMVP(G3.identity);
@@ -400,17 +401,17 @@ export function createScene3D(canvas) {
         const [lx2, lz2] = W(502, 500 + i * 140);
         const ph = 0.5 + 0.5 * Math.sin(r.now * 5 - i * 1.1);
         pose(scene.dyn.laneStrip, lx2, 3, lz2, 0,
-          { unlit: true, alpha: (0.25 + 0.55 * ph) * (0.35 + 0.65 * s) });
+          { unlit: true, alpha: (0.25 + 0.55 * ph) * (STAGE.cam === 'furnace' ? 1 : 0.35 + 0.65 * s) });
       }
       const boost = 1 + 0.6 * s;
       const [lx, lz] = W(502, 600);
       m4Model(model, lx, 3, lz, 0, 0, 0, 34);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.38 * boost, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: (STAGE.cam === 'furnace' ? 0.85 : 0.38 * boost), unlit: true });
       const [mx, mz] = W(472, 452);
       m4Model(model, mx, 4, mz, 0, 0, 0, 27);
       setMVP(model);
-      drawMesh(G3, scene.dyn.glow, { model, alpha: 0.46 * boost, unlit: true });
+      drawMesh(G3, scene.dyn.glow, { model, alpha: (STAGE.cam === 'furnace' ? 0.95 : 0.46 * boost), unlit: true });
       if (s > 0.02) {
         m4Model(model, lx, 6, lz, 0, 0, 0, 145);
         setMVP(model);

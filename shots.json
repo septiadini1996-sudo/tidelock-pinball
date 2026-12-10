@@ -1,1 +1,1 @@
-[{"name":"1-cover.jpg","query":"?shot=cover&seed=7"},{"name":"2-play.jpg","query":"?shot=play&seed=7"},{"name":"3-jackpot.jpg","query":"?shot=jackpot&seed=7"},{"name":"4-end.jpg","query":"?shot=end&seed=7"}]
+[{"name":"1-cover.jpg","query":"?scene=play&seed=7"},{"name":"2-lastferry.jpg","query":"?scene=furnace&seed=7"},{"name":"3-order.jpg","query":"?scene=lastferry&seed=7"},{"name":"4-result.jpg","query":"?scene=result&seed=7"}]

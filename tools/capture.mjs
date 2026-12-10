@@ -17,8 +17,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CHROME = `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell`;
-const PORT_HTTP = 8907;
-const PORT_CDP = 9227;
+const PORT_HTTP = 8917;
+const PORT_CDP = 9237;
 const SIZE_LIMIT = 250 * 1024; // stay a clear margin under the 256 KiB dossier cap
 const TMP = '/tmp/tidelock-cap';
 fs.rmSync(TMP, { recursive: true, force: true });

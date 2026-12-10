@@ -124,8 +124,8 @@ const FRAG_SRC = `
   }
   vec3 tideFloor(vec2 uv, vec3 tex) {
     float t = clamp(uTide, 0.0, 1.0);
-    vec3 night = vec3(0.055, 0.133, 0.200);   // #0E2233
-    vec3 mid = vec3(0.086, 0.227, 0.290);     // #163A4A
+    vec3 night = vec3(0.030, 0.075, 0.120);   // #0E2233 pre-light
+    vec3 mid = vec3(0.045, 0.130, 0.175);     // #163A4A pre-light
     vec3 base = mix(night, mid, smoothstep(0.0, 0.5, t));
     float detail = 0.80 + 0.45 * dot(tex, vec3(0.299, 0.587, 0.114));
     base *= detail;
@@ -133,10 +133,10 @@ const FRAG_SRC = `
     float n = vnoise(uv * vec2(14.0, 22.0)) * 0.65
             + vnoise(uv * vec2(34.0, 52.0)) * 0.35;
     float ridge = 1.0 - abs(n * 2.0 - 1.0);
-    float width = mix(0.965, 0.80, smoothstep(0.0, 0.76, t));
+    float width = mix(0.985, 0.88, smoothstep(0.0, 0.76, t));
     float vein = smoothstep(width, 1.0, ridge);
     float pulse = 0.85 + 0.15 * sin(uTime * 2.0);
-    float veinAlpha = mix(0.30, 0.80, smoothstep(0.0, 0.5, t)) * pulse;
+    float veinAlpha = mix(0.30, 0.65, smoothstep(0.0, 0.5, t)) * pulse;
     vec3 ember = vec3(1.0, 0.478, 0.180);     // #FF7A2E
     base = mix(base, ember, vein * veinAlpha);
     // Orange pools around drain + inlanes from 76% up.
