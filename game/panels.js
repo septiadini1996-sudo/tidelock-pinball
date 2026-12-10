@@ -321,22 +321,155 @@ function vigGear(ctx, cx, cy, r) {
   }
 }
 
-/** The harbour board (v1.0.4): the score as a big dot-matrix-style
- * LED readout on a dark plate — the single most readable element on
- * the winning frames' contact sheets. The label rides inside the
- * plate; the digits are the live score, never a staged literal. */
-function ledPlate(ctx, text, x, y, w, h, label, value, digitSize) {
-  ctx.fillStyle = '#170f07';
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = 'rgba(255,210,87,0.55)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,210,87,0.10)';
-  for (let dy = y + 4; dy < y + h - 3; dy += 5) {
-    for (let dx = x + 4; dx < x + w - 3; dx += 5) ctx.fillRect(dx, dy, 1.4, 1.4);
+/** ---- The LED dot-matrix score board (v1.0.7) ----
+ * Cio's order: a TRUE LED dot matrix, and the most prominent
+ * element in the frame — the first thing the eye hits at 512px,
+ * ahead of title and table. Every digit is drawn dot by dot on a
+ * 5x7 grid: lit dots are amber-orange with a near-white hot core
+ * (the brightest cores in the frame) and a bloom halo; unlit dots
+ * stay faintly visible across the whole near-black plate so the
+ * matrix texture reads at a glance, like a physical LED board.
+ * The plate spills a warm glow onto its surroundings. Digits are
+ * always the live score, never a staged literal. */
+const DOT_GLYPHS = {
+  0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+  1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+  3: ['11111', '00010', '00100', '00010', '00001', '10001', '01110'],
+  4: ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+  5: ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  6: ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+  7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  8: ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+  9: ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+  ',': ['00', '00', '00', '00', '00', '01', '10'],
+  '.': ['0', '0', '0', '0', '0', '0', '1'],
+  ' ': ['000', '000', '000', '000', '000', '000', '000'],
+};
+
+/** Width of a dot-matrix string in dot units (glyphs + 1 spacing). */
+function dotUnits(str) {
+  let u = 0;
+  for (const ch of str) u += (DOT_GLYPHS[ch] || DOT_GLYPHS[' '])[0].length + 1;
+  return u - 1;
+}
+
+/** Draw a dot-matrix string centred on (cx, cy) at the given dot
+ * pitch. Lit dots are layered halo -> amber body -> gold inner ->
+ * white-hot core, batched one fill per layer. */
+function drawDots(ctx, str, cx, cy, pitch, xStretch = 1) {
+  const lit = [];
+  let cursor = cx - (dotUnits(str) * pitch * xStretch) / 2;
+  for (const ch of str) {
+    const glyph = DOT_GLYPHS[ch] || DOT_GLYPHS[' '];
+    glyph.forEach((row, r) => {
+      for (let c = 0; c < row.length; c += 1) {
+        if (row[c] === '1') lit.push([cursor + (c + 0.5) * pitch * xStretch, cy + (r - 3) * pitch]);
+      }
+    });
+    cursor += (glyph[0].length + 1) * pitch * xStretch;
   }
-  text(label, x + 10, y + h / 2, 9.5, INK.muted, 'left', 700);
-  text(value, x + w - 10, y + h / 2, digitSize, INK.gold, 'right', 800);
+  // Distinct dots with dark gaps between them — a matrix, not a
+  // smear — each with a white-hot core.
+  const layers = [
+    [pitch * 0.62, 'rgba(255,124,0,0.15)'],
+    [pitch * 0.40, '#ff9a1a'],
+    [pitch * 0.27, '#ffc44d'],
+    [pitch * 0.15, '#fffef8'],
+  ];
+  for (const [rad, fill] of layers) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (const [dx, dy] of lit) {
+      ctx.moveTo(dx + rad, dy);
+      ctx.arc(dx, dy, rad, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+}
+
+/** The physical plate: near-black warm board, faint unlit dot grid
+ * across the whole face, brass border, corner screws, and a warm
+ * glow spilling onto whatever surrounds it. */
+function ledPlateFace(ctx, x, y, w, h) {
+  const spill = ctx.createRadialGradient(x + w / 2, y + h / 2, h * 0.3, x + w / 2, y + h / 2, w * 0.62);
+  spill.addColorStop(0, 'rgba(255,150,40,0.34)');
+  spill.addColorStop(0.55, 'rgba(255,130,30,0.14)');
+  spill.addColorStop(1, 'rgba(255,120,20,0)');
+  ctx.fillStyle = spill;
+  ctx.fillRect(x - 34, y - 26, w + 68, h + 52);
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#1c1106');
+  g.addColorStop(0.5, '#120a04');
+  g.addColorStop(1, '#0c0603');
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,150,40,0.75)';
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  // Unlit matrix: every dot of the board, faintly there.
+  ctx.fillStyle = 'rgba(255,170,60,0.15)';
+  ctx.beginPath();
+  for (let dy = y + 4; dy < y + h - 2; dy += 2.33) {
+    for (let dx = x + 4; dx < x + w - 2; dx += 2.33) {
+      ctx.moveTo(dx + 0.85, dy);
+      ctx.arc(dx, dy, 0.85, 0, Math.PI * 2);
+    }
+  }
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,205,90,0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(255,170,60,0.28)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+  ctx.fillStyle = '#d9ab5e';
+  for (const [sx, sy] of [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Shrink a label's font until it fits maxW; returns the size. */
+function fitLabel(ctx, str, size, weight, maxW) {
+  let s = size;
+  ctx.font = `${weight} ${s}px ${FONT}`;
+  while (ctx.measureText(str).width > maxW && s > 8) {
+    s -= 0.5;
+    ctx.font = `${weight} ${s}px ${FONT}`;
+  }
+  return s;
+}
+
+/** The great board on the play frames: the TO BEAT chase line
+ * sharing the plate directly above the score — rival label in
+ * matching amber, the number to beat in true dots — and the score
+ * itself as the largest, brightest object in the frame. */
+function ledBoard(ctx, text, x, y, w, h, chaseLabel, chaseValue, scoreValue) {
+  ledPlateFace(ctx, x, y, w, h);
+  const chasePitch = 3.1;
+  const chaseW = dotUnits(chaseValue) * chasePitch * 1.1;
+  const labelSize = fitLabel(ctx, chaseLabel, 11, 800, w - chaseW - 34);
+  text(chaseLabel, x + 12, y + 15, labelSize, '#ffb340', 'left', 800);
+  drawDots(ctx, chaseValue, x + w - 12 - chaseW / 2, y + 15, chasePitch, 1.1);
+  const pitch = Math.min(7.3, (w - 24) / (dotUnits(scoreValue) * 1.18));
+  drawDots(ctx, scoreValue, x + w / 2, y + h - 28, pitch, 1.18);
+}
+
+/** The jackpot frame's plate: label at the left of the board, the
+ * score in dots filling the rest — same physical board, same
+ * hot cores, sized to dominate its column. */
+function ledPlate(ctx, text, x, y, w, h, label, value) {
+  ledPlateFace(ctx, x, y, w, h);
+  const words = label.split(' · ');
+  words.forEach((ln, i) => {
+    const size = fitLabel(ctx, ln, 10, 800, 64);
+    text(ln, x + 10, y + h / 2 + (i - (words.length - 1) / 2) * 13, size, '#ffb340', 'left', 800);
+  });
+  const pitch = Math.min(6.2, (w - 92) / (dotUnits(value) * 1.15), (h - 10) / 6.9);
+  drawDots(ctx, value, x + 76 + (w - 86) / 2, y + h / 2, pitch, 1.15);
 }
 
 /** Which named shots are lit right now, read from the same state the
@@ -439,7 +572,7 @@ function ledgerLine(m) {
 }
 
 /** BALL / NIGHT / TIER trio: three brass mini-plaques. */
-function trioChips(ctx, text, r, m, x, y) {
+function trioChips(ctx, text, r, m, x, y, h = 17) {
   const items = [
     `BALL ${Math.min(r.ballNumber, 3)} OF 3`,
     `NIGHT ${m.night} OF 5`,
@@ -447,12 +580,12 @@ function trioChips(ctx, text, r, m, x, y) {
   ];
   items.forEach((ln, i) => {
     const cx = x + i * 99;
-    const tg = ctx.createLinearGradient(0, y, 0, y + 17);
+    const tg = ctx.createLinearGradient(0, y, 0, y + h);
     tg.addColorStop(0, '#eec25e');
     tg.addColorStop(1, '#b98a2e');
     ctx.fillStyle = tg;
-    ctx.fillRect(cx, y, 94, 17);
-    text(ln, cx + 47, y + 8.5, 9.5, '#2a180a', 'center', 800);
+    ctx.fillRect(cx, y, 94, h);
+    text(ln, cx + 47, y + h / 2, h < 17 ? 9 : 9.5, '#2a180a', 'center', 800);
   });
 }
 
@@ -571,16 +704,22 @@ export function playSidePanels(opts = {}) {
     vigLighthouse(ctx, 268, 218, 0.55);
     vigFerry(ctx, 96, 218, 0.75);
     tidePanel(ctx, text, r, 10, 234);
-    // The great posted board: LED score, chase line, worked
-    // arithmetic, the hold, and the BALL/NIGHT/TIER trio.
+    // The great posted board: the LED dot-matrix score board owns
+    // this box (v1.0.7 — Cio: the most prominent element in the
+    // frame); the worked arithmetic, the hold, and the trio are
+    // compressed beneath it. The board wins every space fight.
     sideBox(ctx, 10, 364, 310, 142, true);
     sideTitle(text, 10, 364, 'IN THE HOLD');
-    text(r.score >= r.best ? `YOU HOLD THE HARBOUR BEST — ${fmt(r.best)}` : `TO BEAT CAPT. AURELIA VOSS · ${fmt(r.best)}`, 20, 364 + 40, 10.5, '#ffb340', 'left', 700);
-    ledPlate(ctx, text, 20, 364 + 48, 290, 34, 'SCORE', fmt(r.score), 21);
-    text(boardArith(r), 20, 364 + 94, 10, INK.muted, 'left', 600);
-    text(`HOLD ${fmt(r.hold)}`, 20, 364 + 110, 14, r.hold > 0 ? INK.amber : INK.muted, 'left', 800);
-    vigIngots(ctx, 268, 364 + 100);
-    trioChips(ctx, text, r, m, 15, 364 + 124);
+    ledBoard(
+      ctx, text, 15, 393, 300, 80,
+      r.score >= r.best ? 'YOU HOLD THE HARBOUR BEST' : 'TO BEAT CAPT. AURELIA VOSS',
+      fmt(r.best), fmt(r.score),
+    );
+    const arith = boardArith(r);
+    const arithSize = fitLabel(ctx, arith, 9.5, 600, 208);
+    text(arith, 20, 482, arithSize, INK.muted, 'left', 600);
+    text(`HOLD ${fmt(r.hold)}`, 310, 482, 12.5, r.hold > 0 ? INK.amber : INK.muted, 'right', 800);
+    trioChips(ctx, text, r, m, 15, 490, 15);
     sideBox(ctx, 10, 512, 310, 146, true, { hang: true });
     sideTitle(text, 10, 512, 'FURNACE ORDERS — BALLS 2 & 3');
     const slips = [
@@ -642,11 +781,14 @@ export function jackpotSidePanels() {
     vigGear(ctx, 282, 354 + 66, 20);
     sideBox(ctx, 960, 94, 310, 132, true);
     sideTitle(text, 960, 94, 'IN THE HOLD');
-    ledPlate(ctx, text, 970, 94 + 32, 290, 28, r.score > r.best ? 'SCORE · BEST BEATEN' : 'SCORE', fmt(r.score), 17);
-    text(boardArith(r), 970, 94 + 72, 10, INK.muted, 'left', 600);
-    text(`HOLD ${fmt(r.hold)} AT STAKE`, 970, 94 + 90, 14, INK.amber, 'left', 800);
-    text('THE FURNACE GATE STANDS OPEN', 970, 94 + 106, 10, INK.muted, 'left', 600);
-    trioChips(ctx, text, r, m, 965, 94 + 114);
+    ledPlate(ctx, text, 965, 123, 300, 52, r.score > r.best ? 'SCORE · BEST BEATEN' : 'SCORE', fmt(r.score));
+    const arith = boardArith(r);
+    const arithSize = fitLabel(ctx, arith, 9.5, 600, 290);
+    text(arith, 970, 184, arithSize, INK.muted, 'left', 600);
+    text(`HOLD ${fmt(r.hold)} AT STAKE`, 970, 198, 12.5, INK.amber, 'left', 800);
+    const gateSize = fitLabel(ctx, 'THE FURNACE GATE STANDS OPEN', 9, 600, 126);
+    text('THE FURNACE GATE STANDS OPEN', 1260, 198, gateSize, INK.muted, 'right', 600);
+    trioChips(ctx, text, r, m, 965, 206, 15);
     sideBox(ctx, 960, 238, 310, 288, true, { hang: true });
     sideTitle(text, 960, 238, 'SHOT INDEX — 14 NAMED SHOTS');
     shotIndexList(ctx, text, r, 960, 238, 44, 18);
