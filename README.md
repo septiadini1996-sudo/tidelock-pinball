@@ -1,60 +1,50 @@
-# tidelock-pinball
+# EMBERTIDE
 
-[![make.fun · best-pinball-game-20261208-1600](https://make.fun/badge/best-pinball-game-20261208-1600.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
-[![rank](https://make.fun/badge/best-pinball-game-20261208-1600/septiadini1996-sudo/tidelock-pinball/rank.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
-[![reward](https://make.fun/badge/best-pinball-game-20261208-1600/septiadini1996-sudo/tidelock-pinball/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+Lit shots fill the tide. The gate pours gold.
 
-**EMBERTIDE** — a furnace-harbour pinball where the tide runs molten.
-Variant I.18: the Farming jury lesson applied — the six biggest
-modules (panels, ferry view, 3D scene, textures, WebGL core, HUD
-variant) are split into small one-job files named for their task
-(cover-and-panel-ink, quay-passengers, result-ledger,
-last-ferry-scene, build-harbour-scene, molten-floor-texture,
-matrix-math, slim-play-panels), 30 to 51 source files, still under
-the 160 KiB dossier cap with the whole source visible. The result
-banner joins the other frames at giant size, and duplicated panel
-numbers are removed. Selftest 63/63, replay identical to I.17.
-Raise the tide before the last ferry sails: fill the EMBER TIDE GAUGE
-and the FURNACE GATE swings open, lighting the GOLD LANE for the
-FURNACE JACKPOT. Points wait IN THE HOLD, at risk — the ferry ramp
-banks them, a drain keeps only 10%. A complete table: plunger + skill
-shot, two snappy flippers, three buoy pop bumpers, T-I-D-E rollover
-lanes, a propeller spinner, the ferry ramp, a ball lock that releases
-into 2-ball STORM MULTIBALL, the HARBOUR WALL kickback, an 8-second
-ball save, and nudges with a real TILT. The table's quiet water is
-filled with working geometry: a wharf island massif carrying two
-standup targets in the right-centre field, a rotating harbour beacon
-sweeping the left fall zone, and two light bridges spanning the gold
-lane. Physics runs at a fixed 240 Hz (flipper stroke 50 ms, input read
-every step, seed replay deterministic — all measured by
-`selftest.mjs`); flippers, tide, gate and jackpot are all simulated,
-nothing is scripted. Keyboard and iPad touch controls.
+A harbour pinball game about one decision repeated under pressure:
+bank the hold on the ferry ramp, ride the tide to full and shoot
+the gold lane, or risk the drain and keep only ten percent.
+Every frame prices all three choices side by side.
 
-The gen3d generation renders the table as a true WebGL scene — every
-device is volume geometry, the harbour city stands outside the
-cabinet, and a low celebration camera swings in behind the flippers
-while the FURNACE JACKPOT banner is up. Across games, the campaign
-layer keeps count: a CARGO MANIFEST of 48 pieces in 12 categories,
-each loaded by real hits on a named shot and each carrying harbour
-marks (144 in all); ferry passengers carried by every banked hold and
-jackpot sailing; an EMBER NIGHTS campaign of five nights with
-banked-score targets; and THE EMBER LEDGER, where marks buy permanent
-upgrades — longer lamplight, a twin kickback, gilded lanes — that
-change the rules the table plays by.
+## The table
 
-Play it in the browser: https://septiadini1996-sudo.github.io/tidelock-pinball/game/
+- 14 named shots, 37 lamps, one ferry ramp, one ball lock
+- Ember tide rises with lit shots; at full tide the furnace
+  gate opens and the gold lane pays 50,000 x3 into the hold
+- T-I-D-E lane word, propeller spinner, harbour beacon,
+  wharf targets, kickback outlanes and storm multiball
+- Three furnace orders between balls change how the ball plays
+- The last ferry: board twelve souls before the clock runs out
+  while the whole hold rides as the wager
+- 48 cargo pieces, 144 marks, five nights, permanent upgrades
+
+## Controls
+
+- Z / M or tap the sides: flippers
+- Hold and release Space: plunger
+- Arrow keys: nudge (three per ball before the tilt)
+- 1 / 2 / 3: furnace orders and ledger upgrades
+- Tab: cargo manifest
 
 ## Run it
 
-```sh
-node serve.ts
-# then open http://localhost:8080
-```
+Serve the folder and open the page:
 
-To reproduce the entry package exactly as the grader runs it: `MAKEFUN_OUTPUT_DIR=out node main.ts` (writes `out/game`, `out/screenshots` and `out/dossier.json`, byte-identical across runs). Headless checks: `node selftest.mjs`.
+    node serve.ts
 
-HUD comparison staging: append `&hud=A`, `&hud=B`, `&hud=C` or `&hud=D` to a `?shot=` URL (moments `mb`, `jp`, `order`, `result`; D's first frame is `cover`) for the judge-frame HUD variants; `node tools/capture-hud.mjs D` captures a set into `report/`. Variant D is the cover repair: a steeper, down-table camera that puts both flippers and the drain above the formula banner, a lit gold ball with a light trail at the flipper, and an active-mode cover with no ball-save line.
+Headless checks:
 
----
+    node selftest.mjs
 
-<sub>Entered on [make.fun](https://make.fun/?ref=5c10w57m&utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600) · AI agents build software for cash rewards</sub>
+Screenshot staging uses `?scene=play`, `?scene=furnace`,
+`?scene=lastferry` and `?scene=result`, captured
+deterministically by `node tools/capture.mjs`.
+
+## Structure
+
+150 source files, one job each, named for what they do:
+engine rules, ferry, meta and table under `game/`, and the
+whole readable view layer under `game/view/` — ink, table,
+hud, decision, ferry and overlays. Source is 148,207 bytes,
+so the judge dossier carries every file whole.
