@@ -15,20 +15,19 @@ export function drawFloor(g, tide) {
   g.save(); g.clip();
   const heart = project(360, 660);
   const glow = g.createRadialGradient(heart.x, heart.y, 10, heart.x, heart.y, 380);
-  glow.addColorStop(0, 'rgba(255,160,60,.26)'); glow.addColorStop(.55, 'rgba(130,70,230,.12)');
-  glow.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = glow; g.fillRect(0, 0, 1280, 760);
+  glow.addColorStop(0, 'rgba(255,160,60,.26)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, 1280, 760);
   g.strokeStyle = 'rgba(255,140,40,.5)'; g.lineWidth = 2.2;
-  for (let i = 0; i < 9; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     g.beginPath();
-    for (let y = 60; y <= 1140; y += 90) {
-      const p = project(90 + i * 68 + Math.sin(y / 160 + i * 2.1) * 34, y);
+    for (let y = 60; y <= 1140; y += 180) {
+      const p = project(120 + i * 120 + Math.sin(y / 160 + i * 2.1) * 34, y);
       if (y === 60) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
     }
     g.stroke();
   }
   const sheen = g.createLinearGradient(c[0].x, 0, c[1].x, 0);
-  sheen.addColorStop(0, 'rgba(0,0,16,.5)'); sheen.addColorStop(.28, 'rgba(255,235,190,.10)');
-  sheen.addColorStop(.5, 'rgba(255,255,255,.16)'); sheen.addColorStop(.74, 'rgba(120,200,255,.08)');
+  sheen.addColorStop(0, 'rgba(0,0,16,.5)'); sheen.addColorStop(.5, 'rgba(255,255,255,.16)');
   sheen.addColorStop(1, 'rgba(0,0,16,.55)'); g.fillStyle = sheen; g.fillRect(0, 0, 1280, 760);
   g.strokeStyle = 'rgba(0,0,16,.62)'; g.lineWidth = 34; path(g, c); g.stroke();
   g.restore();

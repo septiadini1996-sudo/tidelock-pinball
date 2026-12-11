@@ -10,7 +10,7 @@ export function stageFurnace(world, stepFrames) {
     letters: { T: true, I: true, D: true, E: false },
   });
   Object.assign(rules.quay, { damage: 5, bridge: 1.5, magnet: 1, tier: 2,
-    need: 4, contracts: 2, mission: 27, hits: 2, jackpotX: 3, quayNo: 3 });
+    need: 4, contracts: 2, mission: 27, hits: 2, jackpotX: 3, quayNo: 3, honours: 1023 });
   const counts = [3, 35, 28, 40, 24, 104, 8, 29, 2, 1, 64, 240, 16, 31];
   Object.assign(rules.meta, { night: 3, passengersTonight: 41, passengersTotal: 176,
     career: Object.fromEntries(NAMED_SHOTS.map((s, i) => [s, counts[i]])) });

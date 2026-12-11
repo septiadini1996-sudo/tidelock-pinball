@@ -26,10 +26,10 @@ export function drawGiantScorePanel(g, r) {
     ? `GOLD LANE 50,000 x3 x${r.quay.jackpotX} = ${fmt(150000 * r.quay.jackpotX)} INTO HOLD`
     : `BANK ${fmt(bankValue(r))} = HOLD ${fmt(r.hold)} x${r.cargoArmed ? '1.5' : '1'}`,
   x + w / 2, y + 164, w - 24, 16, INK.tide);
-  const q = r.quay;
+  const q = r.quay, hon = q.honours.toString(2).split(1).length - 1;
   fitText(g, q.mission > 0
-    ? `QUAY ${q.quayNo} · TIER-${q.tier} RIVAL ${Math.ceil(q.mission)}s ${q.hits}/${q.need} · JACKPOT x${q.jackpotX}`
-    : `${CARGO_CATEGORIES.length} CARGO · ${PIECES_TOTAL} PIECES · 6 CONTRACTS ${q.contracts}/6 · FLOOD +${fmt(r.floodPaid)}`,
+    ? `QUAY ${q.quayNo} · TIER-${q.tier} RIVAL ${Math.ceil(q.mission)}s ${q.hits}/${q.need} · JACKPOT x${q.jackpotX} · HONOURS ${hon}/12`
+    : `${CARGO_CATEGORIES.length} CARGO · ${PIECES_TOTAL} PIECES · 6 CONTRACTS ${q.contracts}/6 · HONOURS ${hon}/12 · FLOOD +${fmt(r.floodPaid)}`,
   x + w / 2, y + 184, w - 20, 13, q.mission > 0 ? INK.ember : INK.muted);
   text(g, 'QUAY DECISION — WEIGH ALL FOUR', x + w / 2, y + 204, 14, INK.gold, 'center');
   [...threeChoices(r), fourthChoice(r)].forEach((choice, i) => {

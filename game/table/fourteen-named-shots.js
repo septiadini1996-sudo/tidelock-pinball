@@ -17,5 +17,5 @@ export function footerStrip() {
     + ` · ${PASSENGER_TOTAL} SOULS · ${UPGRADES.length} UPGRADES`
     + ` · ${CARGO_CATEGORIES.length} CARGO KINDS · 5 MISSIONS`
     + ' · WAREHOUSE 5 · BRIDGE · MAGNET · 6 CONTRACTS'
-    + ' · TIER-2 RIVAL 45s · FLOOD SURGE +100%';
+    + ' · TIER-2 RIVAL 45s · FLOOD SURGE +100% · 12 HONOURS';
 }

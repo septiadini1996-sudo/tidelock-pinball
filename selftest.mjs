@@ -501,5 +501,25 @@ function stepWorld(W, dt) {
     surge.hold === calm.hold * 2 && surge.floodPaid === calm.hold);
 }
 
+// 29. I.29: twelve harbour honours earned once from real events.
+{
+  const r = createRules(0); const acts = [];
+  check('honours start empty', r.quay.honours === 0);
+  for (let i = 0; i < 5; i += 1) applyEvent(r, { type: 'target' }, acts);
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: createBall() }, acts);
+  applyEvent(r, { type: 'rampDone', ball: createBall() }, acts);
+  const bits = r.quay.honours.toString(2).split('1').length - 1;
+  check('breach, lock, bridge, flood and ferry bank earn five honours',
+    bits === 5 && (r.quay.honours & 1) && (r.quay.honours & 8)
+    && (r.quay.honours & 2) && (r.quay.honours & 128) && (r.quay.honours & 1024));
+  const surge = createRules(0); surge.tide = 80;
+  applyEvent(surge, { type: 'bumper', id: 'b1', ball: { y: 1000 } }, []);
+  check('surge shot earns flood and surge honours',
+    (surge.quay.honours & 128) && (surge.quay.honours & 256));
+  applyEvent(surge, { type: 'bumper', id: 'b1', ball: { y: 1000 } }, []);
+  check('honours are earned once, never twice',
+    surge.quay.honours.toString(2).split('1').length - 1 === 2);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

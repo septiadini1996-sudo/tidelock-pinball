@@ -27,7 +27,7 @@ export function drawCabinetFront(g) {
   poly(g, front, grad(g, front[0].y, front[2].y, [[0, '#a06a28'], [.3, '#4a2c10'], [1, '#100702']]), INK.gold, 3);
   g.fillStyle = INK.cream;
   for (let i = 0; i < 13; i += 1) {
-    const x = front[0].x + ((front[1].x - front[0].x) * (i + .5)) / 13;
+    const x = front[0].x + (front[1].x - front[0].x) * (i + .5) / 13;
     g.beginPath(); g.arc(x, front[0].y + 22, 3.6, 0, 7); g.fill();
   }
 }

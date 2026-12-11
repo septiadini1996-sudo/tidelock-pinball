@@ -6,8 +6,7 @@ export function drawBalls(g, balls) {
   for (const ball of balls) {
     let pos = ball, lift = 0;
     if (ball.mode === 'ramp' && typeof ball.rampT === 'number') {
-      pos = rampPoint(ball.rampT);
-      lift = Math.sin(ball.rampT * Math.PI) * 72;
+      pos = rampPoint(ball.rampT); lift = Math.sin(ball.rampT * Math.PI) * 72;
     }
     if (ball.trail?.length) {
       const head = project(pos.x, pos.y);
@@ -15,12 +14,13 @@ export function drawBalls(g, balls) {
       ball.trail.forEach((pt, i) => {
         const p = project(pt.x, pt.y);
         const next = ball.trail[i + 1] ? project(ball.trail[i + 1].x, ball.trail[i + 1].y) : head;
-        g.globalAlpha = 0.22 + i * 0.2; g.lineWidth = 5 + i * 4;
+        g.globalAlpha = .22 + i * .2;
+        g.lineWidth = (5 + i * 4) * (1 + Math.min(1, Math.hypot(ball.vx, ball.vy) / 900));
         g.beginPath(); g.moveTo(p.x, p.y - lift); g.lineTo(next.x, next.y - lift); g.stroke();
       });
       g.globalAlpha = 1;
     }
-    const p = project(pos.x, pos.y), r = (ball.big ? 21 : 15) * Math.max(0.72, p.s);
+    const p = project(pos.x, pos.y), r = (ball.big ? 21 : 15) * Math.max(.72, p.s);
     g.fillStyle = 'rgba(0,0,10,.55)'; g.beginPath();
     g.ellipse(p.x + r * .45 + lift * .22, p.y + r * .8, r * 1.05, r * .36, 0, 0, 7); g.fill();
     const grad = g.createRadialGradient(p.x - r * .35, p.y - lift - r * .4, r * .15, p.x, p.y - lift, r);

@@ -18,9 +18,9 @@ export function stepWorld(w, dt, input, sfx, statusEl) {
     } else if (w.pendingServe) serveBall(w);
   }
   w.devices.gate.target = gateIsOpen(r) ? GATE.openAngle : GATE.closedAngle;
-  const playing = w.screen === SCREEN.PLAY && !w.paused;
-  w.flippers.left.pressed = playing && !r.tilted && input.held.left;
-  w.flippers.right.pressed = playing && !r.tilted && input.held.right;
+  const playing = w.screen === SCREEN.PLAY && !w.paused, live = playing && !r.tilted;
+  w.flippers.left.pressed = live && input.held.left;
+  w.flippers.right.pressed = live && input.held.right;
   const pl = w.devices.plunger;
   updateFlipper(w.flippers.left, dt); updateFlipper(w.flippers.right, dt);
   const plunging = w.balls.find((b) => b.mode === 'plunge');
@@ -32,10 +32,10 @@ export function stepWorld(w, dt, input, sfx, statusEl) {
     }
   }
   updateDevices(w.devices, dt); w.spinnerAngle += 1.5 * dt;
-  const events = [];
-  stepBalls(w.balls, { segments: w.table.segments, circles: w.table.circles,
+  const events = [], t = w.table;
+  stepBalls(w.balls, { segments: t.segments, circles: t.circles,
     flippers: [w.flippers.left, w.flippers.right], gate: w.devices.gate, beacon: w.devices.beacon },
-  w.table.sensors, dt, events);
+  t.sensors, dt, events);
   w.rampActive = w.balls.some((b) => b.mode === 'ramp');
   for (const e of events) {
     if (e.type === 'drain') { settleDrainedBall(w, e.ball, sfx, statusEl); continue; }

@@ -2,7 +2,8 @@ import { project } from './project-table-to-screen.js';
 import { text } from '../ink/write-one-line-of-text.js';
 import { INK } from '../ink/harbour-ink-palette.js';
 function poly(g, pts, fill, stroke) {
-  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+  g.beginPath();
+  pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
   g.closePath(); g.fillStyle = fill; g.fill();
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
 }
@@ -16,12 +17,12 @@ function label(g, s, x, y, colour = INK.cream) {
 }
 export function drawQuayToys(g, rules) {
   const q = rules.quay; if (!q) return;
-  const lean = q.damage * 4, hot = q.damage >= 5;
+  const lean = q.damage * 4, hot = q.damage >= 5, gold = INK.gold;
   poly(g, P([[228, 532], [548, 532], [500, 505], [205, 505]]), 'rgba(0,0,10,.5)');
-  poly(g, P([[500, 505], [548, 478], [548 + lean, 306], [500 + lean, 330]]), '#3d1e0a', INK.gold);
-  poly(g, P([[205, 505], [500, 505], [500 + lean, 330], [205 + lean, 330]]), '#6a3410', INK.gold);
-  poly(g, P([[205 + lean, 330], [500 + lean, 330], [548 + lean, 306], [253 + lean, 306]]), hot ? '#c02010' : '#a85a1e', INK.gold);
-  poly(g, P([[205 + lean, 330], [500 + lean, 330], [532 + lean, 362], [237 + lean, 362]]), hot ? '#a01808' : '#8a4a16', INK.gold);
+  poly(g, P([[500, 505], [548, 478], [548 + lean, 306], [500 + lean, 330]]), '#3d1e0a', gold);
+  poly(g, P([[205, 505], [500, 505], [500 + lean, 330], [205 + lean, 330]]), '#6a3410', gold);
+  poly(g, P([[205 + lean, 330], [500 + lean, 330], [548 + lean, 306], [253 + lean, 306]]), hot ? '#c02010' : '#a85a1e', gold);
+  poly(g, P([[205 + lean, 330], [500 + lean, 330], [532 + lean, 362], [237 + lean, 362]]), hot ? '#a01808' : '#8a4a16', gold);
   for (let i = 0; i < 5; i += 1) {
     const p = project(245 + i * 52, 448);
     g.fillStyle = i < q.damage ? '#ff5a2a' : '#ffd98a';
@@ -34,18 +35,13 @@ export function drawQuayToys(g, rules) {
     const p = project(285, 345), r = project(365 + lean, 470), s = project(445, 365);
     g.moveTo(p.x, p.y); g.lineTo(r.x, r.y); g.lineTo(s.x, s.y); g.stroke();
   }
-  label(g, `WAREHOUSE ${q.damage}/5${hot ? ' · LOCK OPEN' : ''}`, 352, 535, hot ? '#ff8a4a' : INK.gold);
-  const drop = q.bridge > 0 ? 52 : 0;
-  const shake = q.bridge > 0 ? Math.sin(rules.now * 40) * 5 : 0;
+  label(g, `WAREHOUSE ${q.damage}/5${hot ? ' · LOCK OPEN' : ''}`, 352, 535, hot ? '#ff8a4a' : gold);
+  const drop = q.bridge > 0 ? 52 : 0, shake = q.bridge > 0 ? Math.sin(rules.now * 40) * 5 : 0;
   poly(g, P([[470, 580 + drop], [590, 580 + drop], [590, 748 + drop], [470, 748 + drop]]), 'rgba(0,0,10,.5)');
-  poly(g, P([[566, 548 + drop - shake], [592, 532 + drop - shake],
-    [592, 706 + drop - shake], [566, 722 + drop - shake]]), q.bridge ? '#5a0d04' : '#083a47', INK.gold);
-  poly(g, P([[448, 548 + drop + shake], [566, 548 + drop - shake],
-    [566, 722 + drop - shake], [448, 722 + drop + shake]]),
-  q.bridge ? 'rgba(160,24,8,.92)' : 'rgba(14,90,109,.92)', INK.gold);
+  poly(g, P([[566, 548 + drop - shake], [592, 532 + drop - shake], [592, 706 + drop - shake], [566, 722 + drop - shake]]), q.bridge ? '#5a0d04' : '#083a47', gold);
+  poly(g, P([[448, 548 + drop + shake], [566, 548 + drop - shake], [566, 722 + drop - shake], [448, 722 + drop + shake]]), q.bridge ? 'rgba(160,24,8,.92)' : 'rgba(14,90,109,.92)', gold);
   for (let i = 0; i < 5; i += 1) {
-    const a = project(458, 580 + i * 32 + drop);
-    const b = project(556, 580 + i * 32 + drop);
+    const a = project(458, 580 + i * 32 + drop), b = project(556, 580 + i * 32 + drop);
     g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath();
     g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   }
@@ -53,16 +49,13 @@ export function drawQuayToys(g, rules) {
     const p = project(px, 566 + i * 48 + drop);
     g.strokeStyle = '#2a1608'; g.lineWidth = 5 * p.s; g.beginPath();
     g.moveTo(p.x, p.y - 16 * p.s); g.lineTo(p.x, p.y + 10 * p.s); g.stroke();
-    g.fillStyle = INK.gold; g.beginPath();
-    g.arc(p.x, p.y - 18 * p.s, 4.4 * p.s, 0, 7); g.fill();
+    g.fillStyle = gold; g.beginPath(); g.arc(p.x, p.y - 18 * p.s, 4.4 * p.s, 0, 7); g.fill();
   }
-  label(g, q.bridge ? 'BRIDGE DOWN +2,500' : 'QUAY BRIDGE', 420, 760 + drop,
-    q.bridge ? '#ff8a4a' : INK.tide);
+  label(g, q.bridge ? 'BRIDGE DOWN +2,500' : 'QUAY BRIDGE', 420, 760 + drop, q.bridge ? '#ff8a4a' : INK.tide);
   const m = project(572, 686);
   g.fillStyle = 'rgba(0,0,10,.55)'; g.beginPath();
   g.ellipse(m.x + 8, m.y + 34 * m.s, 42 * m.s, 13 * m.s, 0, 0, 7); g.fill();
-  const rings = [[40, 'rgba(20,90,120,.9)', 10],
-    [34, q.magnet ? '#5ae0ff' : 'rgba(90,224,255,.55)', 6],
+  const rings = [[40, 'rgba(20,90,120,.9)', 10], [34, q.magnet ? '#5ae0ff' : 'rgba(90,224,255,.55)', 6],
     [24, '#0e5a6d', 7], [16, q.magnet ? '#c8f6ff' : '#5ae0ff', 4]];
   for (const [r, colour, width] of rings) {
     g.strokeStyle = colour; g.lineWidth = width * m.s;
@@ -71,10 +64,7 @@ export function drawQuayToys(g, rules) {
   g.fillStyle = q.magnet ? '#fff' : '#bff2ff'; g.beginPath();
   g.arc(m.x - 8 * m.s, m.y - 18 * m.s, 5 * m.s, 0, 7); g.fill();
   label(g, q.magnet ? 'MAGNET +1,500' : 'TIDE MAGNET', 585, 815, '#5ae0ff');
-  if (q.mission > 0) {
-    label(g, `TIER-${q.tier} RIVAL ${Math.ceil(q.mission)}s · ${q.hits}/${q.need} · x${q.jackpotX}`,
-      352, 262, '#ff8a4a');
-  }
+  if (q.mission > 0) label(g, `TIER-${q.tier} RIVAL ${Math.ceil(q.mission)}s · ${q.hits}/${q.need} · x${q.jackpotX}`, 352, 262, '#ff8a4a');
   if (!hot) {
     g.strokeStyle = '#ff5a2a'; g.lineWidth = 5; g.beginPath();
     for (const dx of [-16, 0, 16]) {
@@ -83,6 +73,5 @@ export function drawQuayToys(g, rules) {
     }
     g.stroke();
   }
-  label(g, hot ? 'LOCK OPEN' : `LOCK SEALED ${q.damage}/5`, 178, 928,
-    hot ? '#5ae0ff' : '#ff8a4a');
+  label(g, hot ? 'LOCK OPEN' : `LOCK SEALED ${q.damage}/5`, 178, 928, hot ? '#5ae0ff' : '#ff8a4a');
 }
