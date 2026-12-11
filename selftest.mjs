@@ -18,6 +18,8 @@ import {
   ferryObserve, ferryShot, ferryWager, stageLastFerry, tideLevel,
   updateLastFerry,
 } from './game/ferry.js';
+import { impactRing } from './game/view/table/draw-bumpers-posts-and-targets.js';
+import { speedStreak } from './game/view/table/draw-every-live-ball.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -519,6 +521,15 @@ function stepWorld(W, dt) {
   applyEvent(surge, { type: 'bumper', id: 'b1', ball: { y: 1000 } }, []);
   check('honours are earned once, never twice',
     surge.quay.honours.toString(2).split('1').length - 1 === 2);
+}
+
+// 30. I.30 feel: impact rings expand as flash decays, streaks scale with speed.
+{
+  check('no impact ring without a hit', impactRing(0) === 0);
+  check('impact ring expands while the flash decays',
+    impactRing(.9) > 1.35 && impactRing(.3) > impactRing(.9));
+  check('speed streak grows with ball speed and caps at one',
+    speedStreak(0, 0) === 0 && speedStreak(325, 0) === .5 && speedStreak(900, 900) === 1);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

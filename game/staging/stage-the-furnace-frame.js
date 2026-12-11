@@ -23,5 +23,6 @@ export function stageFurnace(world, stepFrames) {
   ball.big = true;
   ball.gold = true;
   world.balls = [ball];
+  world.devices.bumperFlash.bumperC = .7;
   stepFrames(2);
 }

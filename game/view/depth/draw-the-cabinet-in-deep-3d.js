@@ -1,8 +1,7 @@
 import { INK } from '../ink/harbour-ink-palette.js';
 import { tableCorners } from '../table/project-table-to-screen.js';
 function poly(g, pts, fill, stroke, width = 2) {
-  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
-  g.closePath();
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
   if (fill) { g.fillStyle = fill; g.fill(); }
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); }
 }
@@ -26,10 +25,7 @@ export function drawCabinetFront(g) {
   const front = [shift(c[3], -68, 2), shift(c[2], 68, 2), shift(c[2], 68, 42), shift(c[3], -68, 42)];
   poly(g, front, grad(g, front[0].y, front[2].y, [[0, '#a06a28'], [.3, '#4a2c10'], [1, '#100702']]), INK.gold, 3);
   g.fillStyle = INK.cream;
-  for (let i = 0; i < 13; i += 1) {
-    const x = front[0].x + (front[1].x - front[0].x) * (i + .5) / 13;
-    g.beginPath(); g.arc(x, front[0].y + 22, 3.6, 0, 7); g.fill();
-  }
+  for (let i = 0; i < 13; i += 1) { g.beginPath(); g.arc(front[0].x + (front[1].x - front[0].x) * (i + .5) / 13, front[0].y + 22, 3.6, 0, 7); g.fill(); }
 }
 export function drawSpotlights(g, w) {
   g.save(); g.globalCompositeOperation = 'lighter';

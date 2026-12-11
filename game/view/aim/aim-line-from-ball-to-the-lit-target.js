@@ -9,24 +9,19 @@ export function litTarget(r) {
     : { x: 120, y: 722, name: 'FERRY RAMP', value: bankValue(r), colour: INK.tide };
 }
 export function drawAim(g, w) {
-  const ball = w.balls.find((b) => b.mode === 'play');
-  const ferry = w.rules.lastFerry;
+  const ball = w.balls.find((b) => b.mode === 'play'), ferry = w.rules.lastFerry;
   if (!ball || w.screen !== 'play') return;
   if (ferry && ferry.phase !== 'idle' && ferry.phase !== 'result') return;
-  const target = litTarget(w.rules);
-  const from = project(ball.x, ball.y); const to = project(target.x, target.y);
+  const target = litTarget(w.rules), from = project(ball.x, ball.y), to = project(target.x, target.y);
   const angle = Math.atan2(to.y - from.y, to.x - from.x);
   g.save(); g.strokeStyle = target.colour; g.fillStyle = target.colour;
   g.globalAlpha = .85; g.lineWidth = 3; g.setLineDash([10, 8]);
-  g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(to.x, to.y); g.stroke();
-  g.setLineDash([]);
+  g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(to.x, to.y); g.stroke(); g.setLineDash([]);
   for (const t of [.22, .42, .62, .82]) {
     const cx = from.x + (to.x - from.x) * t, cy = from.y + (to.y - from.y) * t;
-    g.beginPath();
-    g.moveTo(cx + Math.cos(angle) * 11, cy + Math.sin(angle) * 11);
+    g.beginPath(); g.moveTo(cx + Math.cos(angle) * 11, cy + Math.sin(angle) * 11);
     g.lineTo(cx + Math.cos(angle + 2.5) * 9, cy + Math.sin(angle + 2.5) * 9);
-    g.lineTo(cx + Math.cos(angle - 2.5) * 9, cy + Math.sin(angle - 2.5) * 9);
-    g.closePath(); g.fill();
+    g.lineTo(cx + Math.cos(angle - 2.5) * 9, cy + Math.sin(angle - 2.5) * 9); g.closePath(); g.fill();
   }
   const pulse = 1 + Math.sin(w.rules.now * 6) * .14;
   for (const [r, a] of [[36, .3], [26, .6], [16, 1]]) {
@@ -34,11 +29,7 @@ export function drawAim(g, w) {
   }
   g.globalAlpha = 1;
   const label = `LANDS HERE · ${target.name}${target.value > 0 ? ` ${fmt(target.value)}` : ''}`;
-  const width = label.length * 9.4 + 24;
-  const lx = Math.max(230, Math.min(740, to.x));
-  g.fillStyle = 'rgba(2,16,26,.94)'; g.beginPath();
-  g.roundRect(lx - width / 2, to.y - 82, width, 32, 8); g.fill();
-  g.lineWidth = 2.5; g.stroke();
-  text(g, label, lx, to.y - 65, 17, INK.cream, 'center');
-  g.restore();
+  const width = label.length * 9.4 + 24, lx = Math.max(230, Math.min(740, to.x));
+  g.fillStyle = 'rgba(2,16,26,.94)'; g.beginPath(); g.roundRect(lx - width / 2, to.y - 82, width, 32, 8); g.fill();
+  g.lineWidth = 2.5; g.stroke(); text(g, label, lx, to.y - 65, 17, INK.cream, 'center'); g.restore();
 }

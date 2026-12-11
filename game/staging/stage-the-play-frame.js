@@ -20,6 +20,7 @@ export function stagePlay(world, stepFrames) {
   ball.x = 332; ball.y = 1038; ball.vx = -95; ball.vy = -175;
   ball.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
   world.balls = [ball];
+  world.devices.bumperFlash.bumperA = .82;
   stepFrames(3);
   world.flippers.left.angle = -0.18;
   updateFlipper(world.flippers.left, 0);
