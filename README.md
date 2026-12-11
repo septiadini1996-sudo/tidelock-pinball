@@ -5,10 +5,15 @@
 [![reward](https://make.fun/badge/best-pinball-game-20261208-1600/septiadini1996-sudo/tidelock-pinball/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
 
 **EMBERTIDE** — a furnace-harbour pinball where the tide runs molten.
-Variant I.17: giant decision banners with live numbers on every
-frame, a saturated indigo table with ember-orange against tide-blue,
-and the whole source trimmed under the 160 KiB dossier cap so the
-judge sees every system. Selftest 63/63, replay identical to I.16.
+Variant I.18: the Farming jury lesson applied — the six biggest
+modules (panels, ferry view, 3D scene, textures, WebGL core, HUD
+variant) are split into small one-job files named for their task
+(cover-and-panel-ink, quay-passengers, result-ledger,
+last-ferry-scene, build-harbour-scene, molten-floor-texture,
+matrix-math, slim-play-panels), 30 to 51 source files, still under
+the 160 KiB dossier cap with the whole source visible. The result
+banner joins the other frames at giant size, and duplicated panel
+numbers are removed. Selftest 63/63, replay identical to I.17.
 Raise the tide before the last ferry sails: fill the EMBER TIDE GAUGE
 and the FURNACE GATE swings open, lighting the GOLD LANE for the
 FURNACE JACKPOT. Points wait IN THE HOLD, at risk — the ferry ramp
