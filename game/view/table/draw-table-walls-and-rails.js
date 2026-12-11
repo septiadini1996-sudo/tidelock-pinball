@@ -3,8 +3,7 @@ import { project } from './project-table-to-screen.js';
 export function drawWalls(g, segments) {
   g.lineCap = 'round';
   for (const s of segments) {
-    const a = project(s.x1, s.y1);
-    const b = project(s.x2, s.y2);
+    const a = project(s.x1, s.y1); const b = project(s.x2, s.y2);
     const sling = s.kind === 'slingL' || s.kind === 'slingR';
     const lift = 7 + 7 * a.s;
     const passes = [
@@ -14,18 +13,12 @@ export function drawWalls(g, segments) {
       [2.6 * a.s + 1, sling ? '#ffd9a0' : '#fff3cf', -lift * 0.32],
     ];
     for (const [width, colour, dy] of passes) {
-      g.strokeStyle = colour;
-      g.lineWidth = width;
-      g.beginPath();
-      g.moveTo(a.x, a.y + dy);
-      g.lineTo(b.x, b.y + dy);
-      g.stroke();
+      g.strokeStyle = colour; g.lineWidth = width;
+      g.beginPath(); g.moveTo(a.x, a.y + dy); g.lineTo(b.x, b.y + dy); g.stroke();
     }
     for (const p of [a, b]) {
       g.fillStyle = INK.gold;
-      g.beginPath();
-      g.arc(p.x, p.y - lift * 0.32, 2.6 * a.s + 1.4, 0, Math.PI * 2);
-      g.fill();
+      g.beginPath(); g.arc(p.x, p.y - lift * 0.32, 2.6 * a.s + 1.4, 0, Math.PI * 2); g.fill();
     }
   }
 }

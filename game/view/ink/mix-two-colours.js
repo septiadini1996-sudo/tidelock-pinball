@@ -8,7 +8,3 @@ export function mix(a, b, t) {
   const c = A.map((v, i) => Math.round(v + (B[i] - v) * t));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
-export function shade(hex, f) {
-  const c = hexRgb(hex).map((v) => Math.max(0, Math.min(255, Math.round(v * f))));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
-}

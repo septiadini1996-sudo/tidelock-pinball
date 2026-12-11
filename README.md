@@ -9,13 +9,20 @@ Lit shots fill the tide. The gate pours gold.
 A harbour pinball game about one decision repeated under pressure:
 bank the hold on the ferry ramp, ride the tide to full and shoot
 the gold lane, or risk the drain and keep only ten percent.
-Every frame prices all three choices side by side.
+Every frame prices all four choices side by side.
 
 ## The table
 
 - 14 named shots, 37 lamps, one ferry ramp, one ball lock
 - Ember tide rises with lit shots; at full tide the furnace
   gate opens and the gold lane pays 50,000 x3 into the hold
+- A reacting warehouse takes five stages of damage from the
+  wharf targets, leans, cracks and breaches to open the lock
+- The quay bridge drops under the ferry ramp shot, and the
+  tide magnet grabs the gold-lane ball and throws it up-left
+- Locking a ball starts a 60-second rival mission: breach the
+  warehouse three times to beat the rival, raise the jackpot
+  multiplier for good and sail on to the next quay
 - T-I-D-E lane word, propeller spinner, harbour beacon,
   wharf targets, kickback outlanes and storm multiball
 - Three furnace orders between balls change how the ball plays
@@ -50,7 +57,7 @@ deterministically by `node tools/capture.mjs`.
 
 ## Structure
 
-152 source files, one job each, named for what they do:
+158 source files, one job each, named for what they do:
 engine rules, ferry, meta and table under `game/`, and the
 whole readable view layer under `game/view/` — ink, table,
 hud, decision, aim, depth, ferry and overlays. The judge

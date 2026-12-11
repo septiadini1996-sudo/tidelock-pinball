@@ -1,7 +1,7 @@
 import { createBall } from '../ball.js';
 import { updateFlipper } from '../flippers.js';
 import { SCREEN } from '../render.js';
-import { slimPlayPanels } from '../view/hud/slim-play-panels.js';
+import { NAMED_SHOTS } from '../table.js';
 export function stagePlay(world, stepFrames) {
   const rules = world.rules;
   world.screen = SCREEN.PLAY;
@@ -10,21 +10,16 @@ export function stagePlay(world, stepFrames) {
     order: 'LOAD THE BELLS', cargoArmed: true,
     letters: { T: true, I: true, D: true, E: false },
   });
-  Object.assign(rules.meta, {
-    night: 2, passengersTonight: 23, passengersTotal: 96,
-    career: {
-      'BUOY BUMPERS': 172, SLINGSHOTS: 96, 'HARBOUR BEACON': 23, PROPELLER: 71,
-      'FERRY RAMP': 6, 'TIDE WORD': 2, 'WHARF TARGETS': 12, 'T-LANE': 41,
-      'I-LANE': 33, 'D-LANE': 47, 'E-LANE': 29, 'BALL LOCK': 2, 'SKILL SHOT': 2,
-      'WHARF INLANES': 48, 'GOLD LANE': 17,
-    },
-  });
+  Object.assign(rules.quay, { damage: 3, bridge: 2, magnet: 1,
+    mission: 42, hits: 1, jackpotX: 2, quayNo: 2 });
+  const counts = [2, 41, 33, 47, 29, 71, 6, 17, 2, 1, 48, 172, 12, 23];
+  Object.assign(rules.meta, { night: 2, passengersTonight: 23, passengersTotal: 96,
+    career: Object.fromEntries(NAMED_SHOTS.map((s, i) => [s, counts[i]])) });
   const ball = createBall();
   ball.mode = 'play';
   ball.x = 332; ball.y = 1038; ball.vx = -95; ball.vy = -175;
   ball.trail = [{ x: 330, y: 1080 }, { x: 332, y: 1058 }];
   world.balls = [ball];
-  world.sidePanels = slimPlayPanels();
   stepFrames(3);
   world.flippers.left.angle = -0.18;
   updateFlipper(world.flippers.left, 0);

@@ -3,9 +3,7 @@ import { flipperStrokeMs } from './flippers.js';
 import { PHYSICS_HZ } from './physics.js';
 import { createInput } from './input.js';
 import { createRenderer, SCREEN } from './render.js';
-import {
-  STAGE, VIEW, setHudVariant, setLandscapeStage, setPortraitStage,
-} from './render/palette.js';
+import { VIEW, setLandscapeStage, setPortraitStage } from './render/palette.js';
 import { coverOverlay } from './panels.js';
 import { applyNightAdvance } from './meta.js';
 import { attract, stageShot } from './shots.js';
@@ -22,25 +20,14 @@ const canvas = document.getElementById('game');
 const statusEl = document.getElementById('status');
 if (shot) {
   setLandscapeStage();
-  const hud = params.get('hud');
-  if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].includes(hud)) setHudVariant(hud);
-  if (['play', 'furnace', 'lastferry', 'result'].includes(shot)) {
-    if (!hud) setHudVariant('G');
-    STAGE.cam = shot;
-    if (shot !== 'result') STAGE.crewClear = true;
-  }
-  canvas.width = 1280;
-  canvas.height = 720;
-  canvas.style.width = '1280px';
-  canvas.style.height = '720px';
+  canvas.width = 1280; canvas.height = 720;
+  canvas.style.width = '1280px'; canvas.style.height = '720px';
 }
 const renderer = createRenderer(canvas);
 const sfx = createSfx();
 let world = makeWorld(loadBest());
 function startGame() {
-  const best = Math.max(world.rules.best, loadBest());
-  const meta = loadMeta();
-  world = makeWorld(best, meta);
+  world = makeWorld(Math.max(world.rules.best, loadBest()), loadMeta());
   if (applyNightAdvance(world.rules)) saveMeta(world.rules.meta);
   if (world.rules.meta.upgrades.kickback) world.devices.kickbackUses = 2;
   world.screen = SCREEN.PLAY;
@@ -48,21 +35,13 @@ function startGame() {
   statusEl.textContent = 'EMBERTIDE. Ball 1 of 3.';
 }
 if (shot) {
-  stageShot(shot, {
-    makeWorld,
-    setWorld: (w) => { world = w; },
-    step: (dt, input) => stepWorld(world, dt, input, sfx, statusEl),
-    renderer,
-    eng,
-  });
+  stageShot(shot, { makeWorld, setWorld: (w) => { world = w; },
+    step: (dt, input) => stepWorld(world, dt, input, sfx, statusEl), renderer, eng });
 } else {
   const fitStage = () => {
-    if (window.innerWidth > window.innerHeight) {
-      setLandscapeStage();
-      setHudVariant('G');
-    } else setPortraitStage();
-    const scale = Math.min(window.innerWidth / VIEW.width,
-      window.innerHeight / VIEW.height);
+    if (window.innerWidth > window.innerHeight) setLandscapeStage();
+    else setPortraitStage();
+    const scale = Math.min(window.innerWidth / VIEW.width, window.innerHeight / VIEW.height);
     canvas.style.width = `${Math.floor(VIEW.width * scale)}px`;
     canvas.style.height = `${Math.floor(VIEW.height * scale)}px`;
   };
@@ -72,12 +51,10 @@ if (shot) {
   world.screen = SCREEN.COVER;
   world.balls = [createBall()];
   world.overlay = coverOverlay(eng);
-  let acc = 0;
-  let last = performance.now();
+  let acc = 0; let last = performance.now();
   const frame = (now) => {
     requestAnimationFrame(frame);
-    const dt = (now - last) / 1000;
-    acc += Math.min(dt, 0.25);
+    acc += Math.min((now - last) / 1000, 0.25);
     last = now;
     handleActions(world, input, sfx, startGame, eng);
     while (acc >= STEP) {

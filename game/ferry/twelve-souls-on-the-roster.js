@@ -1,16 +1,16 @@
-export const FERRY_ROSTER = [
-  { name: 'MARA VANE', role: 'TEA MERCHANT', shot: 'BUOY BUMPERS' },
-  { name: 'TOMAS REED', role: 'ROPE MAKER', shot: 'SLINGSHOTS' },
-  { name: 'INES HALD', role: 'LAMP KEEPER', shot: 'HARBOUR BEACON' },
-  { name: 'PIETER LUND', role: 'CHART SELLER', shot: 'PROPELLER' },
-  { name: 'ANNA KOVAC', role: 'BELL FOUNDER', shot: 'FERRY RAMP' },
-  { name: 'JONAS PIKE', role: 'SAIL MAKER', shot: 'TIDE WORD' },
-  { name: 'GRETA MOSS', role: 'BRINE COOPER', shot: 'WHARF TARGETS' },
-  { name: 'ELIAS VORN', role: 'COMPASS SMITH', shot: 'T-LANE' },
-  { name: 'RUTH HARROW', role: 'CHAIN SMITH', shot: 'BALL LOCK' },
-  { name: 'NILS BERG', role: 'FLAG SEWER', shot: 'SKILL SHOT' },
-  { name: 'SARA LIND', role: 'FISH MONGER', shot: 'WHARF INLANES' },
-  { name: 'OTTO FENN', role: 'MAIL CLERK', shot: 'GOLD LANE' },
+const SOULS = [
+  ['MARA VANE', 'TEA MERCHANT', 'BUOY BUMPERS'],
+  ['TOMAS REED', 'ROPE MAKER', 'SLINGSHOTS'],
+  ['INES HALD', 'LAMP KEEPER', 'HARBOUR BEACON'],
+  ['PIETER LUND', 'CHART SELLER', 'PROPELLER'],
+  ['ANNA KOVAC', 'BELL FOUNDER', 'FERRY RAMP'],
+  ['JONAS PIKE', 'SAIL MAKER', 'TIDE WORD'],
+  ['GRETA MOSS', 'BRINE COOPER', 'WHARF TARGETS'],
+  ['ELIAS VORN', 'COMPASS SMITH', 'T-LANE'],
+  ['RUTH HARROW', 'CHAIN SMITH', 'BALL LOCK'],
+  ['NILS BERG', 'FLAG SEWER', 'SKILL SHOT'],
+  ['SARA LIND', 'FISH MONGER', 'WHARF INLANES'],
+  ['OTTO FENN', 'MAIL CLERK', 'GOLD LANE'],
 ];
-
+export const FERRY_ROSTER = SOULS.map(([name, role, shot]) => ({ name, role, shot }));
 export const PASSENGER_TOTAL = 12;

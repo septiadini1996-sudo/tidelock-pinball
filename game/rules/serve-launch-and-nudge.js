@@ -1,10 +1,8 @@
 import { showBanner } from './create-the-rules-state.js';
-
 export function ballSaveFor(rules) {
   if (rules.ballSaveOverride != null) return rules.ballSaveOverride;
   return rules.meta.upgrades.lamplight ? 11 : 8;
 }
-
 export function onServe(rules) {
   rules.serveAt = rules.now;
   rules.saveUsed = false;
@@ -12,12 +10,10 @@ export function onServe(rules) {
   rules.nudgeTimes = [];
   rules.launchCharge = -1;
 }
-
 export function onLaunch(rules, charge) {
   rules.launchCharge = charge;
   rules.launchAt = rules.now;
 }
-
 export function onNudge(rules) {
   rules.nudgeTimes = rules.nudgeTimes.filter((at) => rules.now - at < 4);
   rules.nudgeTimes.push(rules.now);

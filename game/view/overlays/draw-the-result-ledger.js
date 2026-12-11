@@ -15,7 +15,8 @@ export function drawResultLedger(g, rules, x, y, w, h) {
   box(g, x + 16, y + 84, w - 32, 104, '#160b04', '#7a4a1e', 2);
   text(g, `AHEAD OF CAPT. AURELIA VOSS ${fmt(371803)}`, x + w / 2, y + 104, 12, INK.muted, 'center');
   drawDotScore(g, rules.score, x + w / 2, y + 142, 7.2);
-  text(g, 'GAME OVER', x + w / 2, y + 178, 15, INK.gold, 'center');
+  text(g, `QUAY ${rules.quay.quayNo} · WAREHOUSE ${rules.quay.damage}/5 · JACKPOT x${rules.quay.jackpotX}`,
+    x + w / 2, y + 178, 15, INK.gold, 'center');
   text(g, `BALL ${rules.ballNumber} OF 3`, x + 58, y + 216, 15, INK.cream, 'center');
   text(g, `NIGHT ${rules.meta.night} OF 5`, x + w / 2, y + 216, 15, INK.cream, 'center');
   text(g, 'EMBERMASTER', x + w - 66, y + 216, 15, INK.gold, 'center');

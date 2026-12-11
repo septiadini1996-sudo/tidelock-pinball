@@ -5,12 +5,9 @@ import { figure } from '../ink/draw-a-quay-figure.js';
 export function drawFerryShip(g, cx, cy, s = 1) {
   g.fillStyle = '#0d1b2a';
   g.beginPath();
-  g.moveTo(cx - 230 * s, cy);
-  g.lineTo(cx + 230 * s, cy);
-  g.lineTo(cx + 185 * s, cy + 44 * s);
-  g.lineTo(cx - 185 * s, cy + 44 * s);
-  g.closePath();
-  g.fill();
+  g.moveTo(cx - 230 * s, cy); g.lineTo(cx + 230 * s, cy);
+  g.lineTo(cx + 185 * s, cy + 44 * s); g.lineTo(cx - 185 * s, cy + 44 * s);
+  g.closePath(); g.fill();
   box(g, cx - 230 * s, cy - 6 * s, 460 * s, 8 * s, INK.panelEdge);
   box(g, cx - 195 * s, cy - 58 * s, 390 * s, 52 * s, '#3a2410', INK.panelEdge, 2);
   for (let i = 0; i < 9; i += 1) {

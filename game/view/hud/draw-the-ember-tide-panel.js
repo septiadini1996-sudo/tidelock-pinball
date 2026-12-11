@@ -17,4 +17,6 @@ export function drawTidePanel(g, rules, x, y) {
     ? `GATE CLOSES ${Math.max(0, rules.gateTimer).toFixed(1)}s`
     : 'FULL TIDE OPENS GATE';
   text(g, note, x + 84, y + 164, 14, INK.muted, 'center');
+  text(g, `JACKPOT x${rules.quay.jackpotX} · QUAY ${rules.quay.quayNo}`,
+    x + 84, y + 184, 13, INK.gold, 'center');
 }

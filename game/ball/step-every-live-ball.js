@@ -2,20 +2,16 @@ import { TABLE } from '../table.js';
 import { collideBalls, stepBall } from '../physics.js';
 import { BALL_MODE } from './ball-modes-and-serve.js';
 import { rampPointAt } from './point-along-the-ferry-ramp.js';
-
 function stepRampBall(ball, dt, events) {
   ball.rampT += 460 * dt;
   const point = rampPointAt(ball.rampT);
-  ball.x = point.x;
-  ball.y = point.y;
+  ball.x = point.x; ball.y = point.y;
   if (point.done) {
     ball.mode = BALL_MODE.PLAY;
-    ball.vx = 120 * point.dx;
-    ball.vy = 240;
+    ball.vx = 120 * point.dx; ball.vy = 240;
     events.push({ type: 'rampDone', ball });
   }
 }
-
 function stepFreeBall(ball, solids, sensors, dt, events) {
   stepBall(ball, solids, dt, events);
   if (ball.mode === BALL_MODE.PLUNGE && ball.y < 1040) ball.mode = BALL_MODE.PLAY;
@@ -30,7 +26,6 @@ function stepFreeBall(ball, solids, sensors, dt, events) {
     events.push({ type: 'drain', ball });
   }
 }
-
 export function stepBalls(balls, solids, sensors, dt, events) {
   for (const ball of balls) {
     if (ball.mode === BALL_MODE.GONE || ball.mode === BALL_MODE.LOCKED) continue;
@@ -39,9 +34,7 @@ export function stepBalls(balls, solids, sensors, dt, events) {
     ball.trail.push({ x: ball.x, y: ball.y });
     if (ball.trail.length > 9) ball.trail.shift();
   }
-  const live = balls.filter(
-    (ball) => ball.mode === BALL_MODE.PLAY || ball.mode === BALL_MODE.PLUNGE,
-  );
+  const live = balls.filter((b) => b.mode === BALL_MODE.PLAY || b.mode === BALL_MODE.PLUNGE);
   for (let i = 0; i < live.length; i += 1) {
     for (let j = i + 1; j < live.length; j += 1) collideBalls(live[i], live[j]);
   }

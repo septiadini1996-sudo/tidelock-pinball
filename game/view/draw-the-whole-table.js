@@ -12,11 +12,11 @@ import { drawCrew } from './hud/draw-the-quay-crew.js';
 import { drawSensorLamps } from './table/draw-sensor-lamps-on-table.js';
 import { drawBeacon, drawSpinner } from './table/draw-spinner-and-beacon.js';
 import { drawAim } from './aim/aim-line-from-ball-to-the-lit-target.js';
+import { drawQuayToys } from './table/draw-reacting-quay-toys.js';
 import { drawWarmLight } from './depth/warm-lantern-light-and-vignette.js';
 import { drawGoldTrim } from './depth/gold-trim-and-lantern-reflections.js';
-import {
-  drawCabinet, drawCabinetFront, drawSpotlights,
-} from './depth/draw-the-cabinet-in-deep-3d.js';
+import { drawCabinet, drawCabinetFront, drawSpotlights }
+  from './depth/draw-the-cabinet-in-deep-3d.js';
 export function drawTable(g, world, w, h) {
   const rules = world.rules;
   drawBackdrop(g, w, h);
@@ -31,6 +31,7 @@ export function drawTable(g, world, w, h) {
   drawBeacon(g, world.devices.beacon);
   drawCircles(g, world.table.circles, world.devices.bumperFlash);
   drawGate(g, world.devices.gate, rules.tide >= 100);
+  drawQuayToys(g, rules);
   drawFlippers(g, world.flippers, world.devices.plunger);
   if (w >= 1280) { drawWarmLight(g, w, h); drawGoldTrim(g, w, h); }
   drawSpotlights(g, w);

@@ -2,26 +2,18 @@ import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
 import { award } from './award-points-into-the-hold.js';
 import { raiseTide } from './raise-the-ember-tide.js';
 import { showBanner } from './create-the-rules-state.js';
-
 const LANE_LETTER = { laneT: 'T', laneI: 'I', laneD: 'D', laneE: 'E' };
 const LANE_NAME = { laneT: 'T-LANE', laneI: 'I-LANE', laneD: 'D-LANE', laneE: 'E-LANE' };
-
-export function isLaneSensor(id) {
-  return id in LANE_LETTER;
-}
-
+export function isLaneSensor(id) { return id in LANE_LETTER; }
 function skillShot(rules) {
   const inWindow = rules.launchCharge >= 0.42 && rules.launchCharge <= 0.58
     && rules.now - rules.launchAt < 3.5;
   if (!inWindow) return;
   award(rules, 'SKILL SHOT', POINTS.skillShot);
-  showBanner(
-    rules, 'SKILL SHOT!',
-    `+${fmtPoints(POINTS.skillShot)} INTO THE HOLD`, 1.8,
-  );
+  showBanner(rules, 'SKILL SHOT!',
+    `+${fmtPoints(POINTS.skillShot)} INTO THE HOLD`, 1.8);
   rules.launchCharge = -1;
 }
-
 export function applyLane(rules, sensorId) {
   skillShot(rules);
   const letter = LANE_LETTER[sensorId];

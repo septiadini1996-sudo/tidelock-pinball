@@ -6,10 +6,7 @@ export function drawBunting(g, x, y, w) {
     const sag = Math.sin((i / n) * Math.PI) * 10;
     g.fillStyle = FLAGS[i % FLAGS.length];
     g.beginPath();
-    g.moveTo(fx, y + sag);
-    g.lineTo(fx + 30, y + sag);
-    g.lineTo(fx + 15, y + sag + 24);
-    g.closePath();
-    g.fill();
+    g.moveTo(fx, y + sag); g.lineTo(fx + 30, y + sag);
+    g.lineTo(fx + 15, y + sag + 24); g.closePath(); g.fill();
   }
 }

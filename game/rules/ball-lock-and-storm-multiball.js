@@ -1,7 +1,6 @@
 import { POINTS } from './points-table-for-every-shot.js';
 import { award } from './award-points-into-the-hold.js';
 import { showBanner } from './create-the-rules-state.js';
-
 export function applyLock(rules, event, actions) {
   const speed = Math.hypot(event.ball.vx, event.ball.vy);
   if (rules.multiball || speed >= 320) return;

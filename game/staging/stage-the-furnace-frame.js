@@ -1,7 +1,6 @@
-import { GATE } from '../table.js';
+import { GATE, NAMED_SHOTS } from '../table.js';
 import { createBall } from '../ball.js';
 import { SCREEN } from '../render.js';
-import { slimPlayPanels } from '../view/hud/slim-play-panels.js';
 export function stageFurnace(world, stepFrames) {
   const rules = world.rules;
   world.screen = SCREEN.PLAY;
@@ -10,15 +9,11 @@ export function stageFurnace(world, stepFrames) {
     serveAt: -99, banner: null,
     letters: { T: true, I: true, D: true, E: false },
   });
-  Object.assign(rules.meta, {
-    night: 3, passengersTonight: 41, passengersTotal: 176,
-    career: {
-      'BUOY BUMPERS': 240, SLINGSHOTS: 132, 'HARBOUR BEACON': 31, PROPELLER: 104,
-      'FERRY RAMP': 8, 'TIDE WORD': 3, 'WHARF TARGETS': 16, 'T-LANE': 35,
-      'I-LANE': 28, 'D-LANE': 40, 'E-LANE': 24, 'BALL LOCK': 2, 'SKILL SHOT': 3,
-      'WHARF INLANES': 64, 'GOLD LANE': 29,
-    },
-  });
+  Object.assign(rules.quay, { damage: 5, bridge: 1.5, magnet: 1,
+    mission: 27, hits: 2, jackpotX: 3, quayNo: 3 });
+  const counts = [3, 35, 28, 40, 24, 104, 8, 29, 2, 1, 64, 240, 16, 31];
+  Object.assign(rules.meta, { night: 3, passengersTonight: 41, passengersTotal: 176,
+    career: Object.fromEntries(NAMED_SHOTS.map((s, i) => [s, counts[i]])) });
   world.devices.gate.angle = GATE.openAngle;
   world.devices.gate.target = GATE.openAngle;
   const ball = createBall();
@@ -28,6 +23,5 @@ export function stageFurnace(world, stepFrames) {
   ball.big = true;
   ball.gold = true;
   world.balls = [ball];
-  world.sidePanels = slimPlayPanels();
   stepFrames(2);
 }

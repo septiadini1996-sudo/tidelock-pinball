@@ -1,5 +1,6 @@
 import { createMeta } from '../meta.js';
 import { createLastFerry } from '../ferry.js';
+import { createQuayToys } from './reacting-quay-toys.js';
 
 export function createRules(best = 0, meta = null) {
   return {
@@ -40,6 +41,7 @@ export function createRules(best = 0, meta = null) {
     drainLog: [],
     missions: { tideWords: 0, ramps: 0, locks: 0, multiballs: 0, jackpots: 0 },
     ordersDone: 0,
+    quay: createQuayToys(),
     lastFerry: createLastFerry(7),
   };
 }

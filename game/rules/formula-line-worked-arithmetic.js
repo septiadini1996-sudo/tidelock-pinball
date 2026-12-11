@@ -2,7 +2,6 @@ import { FERRY, ferryWager } from '../ferry.js';
 import { DRAIN_KEEP } from '../hold.js';
 import { tideMult, tideTier } from '../tide.js';
 import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
-
 export function formulaLine(rules) {
   const ferry = rules.lastFerry;
   if (ferry.phase === FERRY.BOARDING || ferry.phase === FERRY.DEPARTING) {
@@ -11,9 +10,9 @@ export function formulaLine(rules) {
       + ` = ${fmtPoints(wager.bonus)} · ${fmtPoints(wager.atRisk)} LEFT BEHIND`;
   }
   if (rules.gateTimer > 0) {
-    const paid = POINTS.jackpot * tideMult(rules);
+    const paid = POINTS.jackpot * tideMult(rules) * rules.quay.jackpotX;
     return `GOLD LANE ${fmtPoints(POINTS.jackpot)} × TIDE FULL x${tideMult(rules)}`
-      + ` = ${fmtPoints(paid)} · INTO THE HOLD`;
+      + ` × JACKPOT x${rules.quay.jackpotX} = ${fmtPoints(paid)} · INTO THE HOLD`;
   }
   if (rules.hold > 0) {
     return `FERRY RAMP BANKS ${fmtPoints(rules.hold)} → SCORE`

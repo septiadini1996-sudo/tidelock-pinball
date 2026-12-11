@@ -1,4 +1,4 @@
-import { GATE } from '../table.js';
+import { GATE, NAMED_SHOTS } from '../table.js';
 import { createBall } from '../ball.js';
 import { updateFlipper } from '../flippers.js';
 import { SCREEN } from '../render.js';
@@ -11,15 +11,11 @@ export function stageFerryFrame(world, stepFrames) {
     serveAt: -99, ordersDone: 3, banner: null,
     letters: { T: true, I: true, D: false, E: false },
   });
-  Object.assign(rules.meta, {
-    night: 5, passengersTonight: 56, passengersTotal: 213,
-    career: {
-      'BUOY BUMPERS': 268, SLINGSHOTS: 150, 'HARBOUR BEACON': 38, PROPELLER: 120,
-      'FERRY RAMP': 9, 'TIDE WORD': 4, 'WHARF TARGETS': 18, 'T-LANE': 38,
-      'I-LANE': 30, 'D-LANE': 44, 'E-LANE': 27, 'BALL LOCK': 3, 'SKILL SHOT': 3,
-      'WHARF INLANES': 76, 'GOLD LANE': 33,
-    },
-  });
+  Object.assign(rules.quay, { damage: 5, bridge: 1, magnet: 1,
+    mission: 18, hits: 2, jackpotX: 4, quayNo: 4 });
+  const counts = [3, 38, 30, 44, 27, 120, 9, 33, 3, 1, 76, 268, 18, 38];
+  Object.assign(rules.meta, { night: 5, passengersTonight: 56, passengersTotal: 213,
+    career: Object.fromEntries(NAMED_SHOTS.map((s, i) => [s, counts[i]])) });
   stageLastFerry(rules.lastFerry, { hold: 48300, aboard: 6, boardingSecond: 12 });
   world.devices.gate.angle = GATE.openAngle;
   world.devices.gate.target = GATE.openAngle;

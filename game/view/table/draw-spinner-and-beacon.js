@@ -3,9 +3,7 @@ import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { project } from './project-table-to-screen.js';
 export function drawSpinner(g, angle) {
   const p = project(74, 512);
-  g.strokeStyle = INK.gold;
-  g.lineWidth = 5;
-  g.lineCap = 'round';
+  g.strokeStyle = INK.gold; g.lineWidth = 5; g.lineCap = 'round';
   for (let i = 0; i < 3; i += 1) {
     const a = angle + (i / 3) * Math.PI * 2;
     g.beginPath();
@@ -18,12 +16,7 @@ export function drawSpinner(g, angle) {
 export function drawBeacon(g, beacon) {
   const a = project(beacon.segment.x1, beacon.segment.y1);
   const b = project(beacon.segment.x2, beacon.segment.y2);
-  g.strokeStyle = '#c9962e';
-  g.lineWidth = 9;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(a.x, a.y);
-  g.lineTo(b.x, b.y);
-  g.stroke();
+  g.strokeStyle = '#c9962e'; g.lineWidth = 9; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
   lamp(g, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8, 7, INK.tide, 0.95);
 }

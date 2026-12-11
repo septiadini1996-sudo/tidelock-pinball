@@ -11,6 +11,9 @@ function drainWhere(ball) {
   if (ball.x > 560) return 'RIGHT DRAIN';
   return 'CENTRE DRAIN';
 }
+function banner(rules, text, sub, seconds) {
+  rules.banner = { text, sub, until: rules.now + seconds };
+}
 export function settleDrainedBall(world, ball, sfx, statusEl) {
   const rules = world.rules;
   world.balls = world.balls.filter((b) => b !== ball);
@@ -21,33 +24,24 @@ export function settleDrainedBall(world, ball, sfx, statusEl) {
   if (locked) {
     locked.mode = 'plunge';
     locked.x = 672; locked.y = 1108; locked.vx = 0; locked.vy = 0; locked.trail = [];
-    rules.lockCount = 0;
-    onServe(rules);
+    rules.lockCount = 0; onServe(rules);
     return;
   }
   const ferry = rules.tilted ? null : ferryDrain(rules.lastFerry);
   if (ferry === 'saved') {
-    rules.banner = { text: 'THE FERRY SAVES YOU', sub: 'BACK TO THE PLUNGER — KEEP BOARDING', until: rules.now + 1.6 };
-    serveBall(world);
-    return;
+    banner(rules, 'THE FERRY SAVES YOU', 'BACK TO THE PLUNGER — KEEP BOARDING', 1.6);
+    serveBall(world); return;
   }
-  if (ferry === 'early') {
-    rules.banner = { text: 'SHE SAILS EARLY', sub: 'THE DRAIN CASTS HER OFF', until: rules.now + 2 };
-  }
+  if (ferry === 'early') banner(rules, 'SHE SAILS EARLY', 'THE DRAIN CASTS HER OFF', 2);
   if (!rules.saveUsed && rules.now - rules.serveAt < ballSaveFor(rules) && !rules.tilted) {
     rules.saveUsed = true;
-    rules.banner = { text: 'BALL SAVED', sub: 'BACK TO THE PLUNGER', until: rules.now + 1.6 };
-    serveBall(world);
-    return;
+    banner(rules, 'BALL SAVED', 'BACK TO THE PLUNGER', 1.6);
+    serveBall(world); return;
   }
   const entry = settleDrain(rules, rules.tilted ? 'TILT' : drainWhere(ball));
   if (rules.ballNumber >= rules.ballsTotal) {
-    rules.over = true;
-    world.screen = SCREEN.OVER;
-    if (rules.score > rules.best) {
-      rules.best = rules.score;
-      saveBest(rules.best);
-    }
+    rules.over = true; world.screen = SCREEN.OVER;
+    if (rules.score > rules.best) { rules.best = rules.score; saveBest(rules.best); }
     if (nightTargetMet(rules)) rules.meta.pendingAdvance = true;
     saveMeta(rules.meta);
     world.overlay = endOverlay(recordScore(rules.score));
@@ -56,7 +50,6 @@ export function settleDrainedBall(world, ball, sfx, statusEl) {
     rules.ballNumber += 1;
     world.overlay = drainOverlay(entry);
     world.overlayUntil = rules.now + 1.2;
-    world.pendingServe = true;
-    world.pendingOrders = true;
+    world.pendingServe = true; world.pendingOrders = true;
   }
 }

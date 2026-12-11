@@ -10,9 +10,8 @@ function poly(g, pts, fill, stroke, width = 2) {
 const shift = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
 export function drawCabinet(g) {
   const c = tableCorners();
-  const drop = 30;
   const outer = [shift(c[0], -34, -20), shift(c[1], 34, -20),
-    shift(c[2], 54, drop), shift(c[3], -54, drop)];
+    shift(c[2], 54, 30), shift(c[3], -54, 30)];
   poly(g, outer.map((p) => shift(p, 0, 16)), 'rgba(0,0,8,0.55)');
   const wood = g.createLinearGradient(0, outer[0].y, 0, outer[2].y);
   wood.addColorStop(0, '#5a2c10'); wood.addColorStop(0.55, '#2a1408');
@@ -21,16 +20,14 @@ export function drawCabinet(g) {
   poly(g, [outer[0], c[0], c[3], outer[3]], '#3d1e0a');
   poly(g, [c[1], outer[1], outer[2], c[2]], '#241105');
   poly(g, [outer[0], outer[1], c[1], c[0]], '#6b3a16');
-  for (const side of [0, 1]) {
-    for (let i = 0; i < 9; i += 1) {
-      const t = i / 8;
-      const top = side ? c[1] : c[0];
-      const bot = side ? c[2] : c[3];
-      const x = top.x + (bot.x - top.x) * t + (side ? 22 : -22);
-      const y = top.y + (bot.y - top.y) * t;
-      g.fillStyle = i % 2 ? INK.ember : INK.tide;
-      g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill();
-    }
+  for (const side of [0, 1]) for (let i = 0; i < 9; i += 1) {
+    const t = i / 8;
+    const top = side ? c[1] : c[0]; const bot = side ? c[2] : c[3];
+    g.fillStyle = i % 2 ? INK.ember : INK.tide;
+    g.beginPath();
+    g.arc(top.x + (bot.x - top.x) * t + (side ? 22 : -22),
+      top.y + (bot.y - top.y) * t, 3.2, 0, Math.PI * 2);
+    g.fill();
   }
 }
 export function drawCabinetFront(g) {
@@ -48,8 +45,7 @@ export function drawCabinetFront(g) {
   }
 }
 export function drawSpotlights(g, w) {
-  g.save();
-  g.globalCompositeOperation = 'lighter';
+  g.save(); g.globalCompositeOperation = 'lighter';
   for (const x of [w / 2 - 210, w / 2, w / 2 + 210]) {
     const cone = g.createLinearGradient(0, 58, 0, 640);
     cone.addColorStop(0, 'rgba(255,214,140,0.16)');

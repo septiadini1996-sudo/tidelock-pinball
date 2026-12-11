@@ -28,12 +28,14 @@ export function drawGiantScorePanel(g, rules) {
     x + w / 2, y + 142, 16, INK.cream, 'center');
   const gateOpen = rules.tide >= 100 && rules.gateTimer > 0;
   const formula = gateOpen
-    ? 'GOLD LANE 50,000 x3 = 150,000 INTO HOLD'
+    ? `GOLD LANE 50,000 x3 x${rules.quay.jackpotX} = ${fmt(150000 * rules.quay.jackpotX)} INTO HOLD`
     : `BANK ${fmt(bankValue(rules))} = HOLD ${fmt(rules.hold)} x${rules.cargoArmed ? '1.5' : '1'}`;
   fitText(g, formula, x + w / 2, y + 164, w - 24, 16, INK.tide);
-  fitText(g, `${CARGO_CATEGORIES.length} CARGO KINDS · ${PIECES_TOTAL} PIECES`
-    + ` · ${MARKS_TOTAL} MARKS · 5 MISSIONS`,
-  x + w / 2, y + 184, w - 20, 13, INK.muted);
+  const q = rules.quay;
+  fitText(g, q.mission > 0
+    ? `QUAY ${q.quayNo} · WAREHOUSE ${q.damage}/5 · RIVAL ${Math.ceil(q.mission)}s ${q.hits}/3 · JACKPOT x${q.jackpotX}`
+    : `${CARGO_CATEGORIES.length} CARGO KINDS · ${PIECES_TOTAL} PIECES · ${MARKS_TOTAL} MARKS · WAREHOUSE ${q.damage}/5`,
+  x + w / 2, y + 184, w - 20, 13, q.mission > 0 ? INK.ember : INK.muted);
   text(g, 'QUAY DECISION — WEIGH ALL FOUR', x + w / 2, y + 204, 14, INK.gold, 'center');
   [...threeChoices(rules), fourthChoice(rules)].forEach((choice, i) => {
     drawChoiceRow(g, choice, x + 12, y + 214 + i * 45, w - 24);

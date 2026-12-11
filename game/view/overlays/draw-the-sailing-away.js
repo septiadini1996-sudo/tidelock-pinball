@@ -1,6 +1,6 @@
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box, roundBox } from '../ink/draw-a-filled-box.js';
-import { fitText, text } from '../ink/write-one-line-of-text.js';
+import { fitText } from '../ink/write-one-line-of-text.js';
 import { drawFerryShip } from '../ferry/draw-the-last-ferry-ship.js';
 import { aboardCount } from '../../ferry.js';
 export function drawSailingAway(g, rules, x, y, w, h) {
@@ -19,13 +19,13 @@ export function drawSailingAway(g, rules, x, y, w, h) {
     g.beginPath();
     for (let px = x + 14; px < x + w - 14; px += 18) {
       const py = y + 368 + r * 26 + Math.sin(px / 34 + r * 1.7) * 4;
-      if (px === x + 14) g.moveTo(px, py);
-      else g.lineTo(px, py);
+      if (px === x + 14) g.moveTo(px, py); else g.lineTo(px, py);
     }
     g.stroke();
   }
   roundBox(g, x + 14, y + h - 92, w - 28, 78, 9, 'rgba(4,28,46,0.94)', INK.panelEdge, 2);
   fitText(g, `THE LAST FERRY SAILS — ${aboardCount(rules.lastFerry)} OF 12 ABOARD`,
     x + w / 2, y + h - 64, w - 44, 16, INK.cream);
-  text(g, 'PLAY AGAIN · SPACE', x + w / 2, y + h - 36, 15, INK.tide, 'center');
+  fitText(g, `QUAY ${rules.quay.quayNo} · JACKPOT x${rules.quay.jackpotX} · PLAY AGAIN`,
+    x + w / 2, y + h - 36, w - 44, 15, INK.tide);
 }

@@ -1,7 +1,6 @@
 import { INK } from '../ink/harbour-ink-palette.js';
 import { panel } from '../ink/draw-a-panel-frame.js';
 import { text } from '../ink/write-one-line-of-text.js';
-import { fmt } from '../ink/format-a-score-with-commas.js';
 import { FERRY_ROSTER, aboardCount, boardingLeft } from '../../ferry.js';
 import { drawWagerBox } from './draw-the-wager-box.js';
 export function drawFerryPanels(g, rules) {

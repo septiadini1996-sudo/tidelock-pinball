@@ -2,9 +2,7 @@ import { INK } from '../ink/harbour-ink-palette.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { text } from '../ink/write-one-line-of-text.js';
 import { project } from './project-table-to-screen.js';
-const LANES = [
-  ['T', 84, 478], ['I', 186, 472], ['D', 278, 472], ['E', 370, 478],
-];
+const LANES = [['T', 84, 478], ['I', 186, 472], ['D', 278, 472], ['E', 370, 478]];
 export function drawLaneLamps(g, letters) {
   for (const [ch, x, y] of LANES) {
     const p = project(x, y);

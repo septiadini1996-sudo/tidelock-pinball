@@ -10,8 +10,8 @@ export function coverOverlay() {
     text(g, 'EMBERTIDE', w / 2, 190, 72, INK.gold, 'center');
     text(g, STAKE, w / 2, 242, 24, INK.cream, 'center');
     drawFerryShip(g, w / 2, 372, 0.92);
-    text(g, 'Bank the hold on the ferry ramp — or ride the tide', w / 2, 452, 20, INK.muted, 'center');
-    text(g, 'and shoot the gold lane when the furnace gate opens.', w / 2, 480, 20, INK.muted, 'center');
+    text(g, 'Breach the warehouse, drop the bridge, ride the magnet', w / 2, 452, 20, INK.muted, 'center');
+    text(g, 'beat the rival in 60s — the jackpot grows forever.', w / 2, 480, 20, INK.muted, 'center');
     text(g, 'SPACE / TAP TO PLAY · Z M FLIP · SPACE PLUNGE', w / 2, 526, 18, INK.tide, 'center');
     if (world.rules.best > 0) {
       text(g, `BEST ${world.rules.best.toLocaleString('en-US')}`, w / 2, 300, 18, INK.muted, 'center');

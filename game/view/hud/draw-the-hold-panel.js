@@ -7,8 +7,11 @@ export function bankValue(rules) {
 }
 export function drawHoldPanel(g, rules, x, y) {
   panel(g, x, y, 168, 176, 'IN THE HOLD');
-  text(g, fmt(rules.hold), x + 84, y + 72, 42, INK.gold, 'center');
-  text(g, 'AT RISK', x + 84, y + 102, 15, INK.bad, 'center');
-  text(g, `RAMP BANKS ${fmt(bankValue(rules))}`, x + 84, y + 130, 15, INK.cream, 'center');
-  text(g, `DRAIN KEEPS ${fmt(rules.hold * 0.1)}`, x + 84, y + 152, 15, INK.muted, 'center');
+  text(g, fmt(rules.hold), x + 84, y + 66, 42, INK.gold, 'center');
+  text(g, 'AT RISK', x + 84, y + 94, 15, INK.bad, 'center');
+  text(g, `RAMP BANKS ${fmt(bankValue(rules))}`, x + 84, y + 120, 15, INK.cream, 'center');
+  text(g, `DRAIN KEEPS ${fmt(rules.hold * 0.1)}`, x + 84, y + 142, 15, INK.muted, 'center');
+  text(g, rules.quay.mission > 0
+    ? `RIVAL ${Math.ceil(rules.quay.mission)}s · ${rules.quay.hits}/3`
+    : `WAREHOUSE ${rules.quay.damage}/5`, x + 84, y + 164, 14, INK.ember, 'center');
 }

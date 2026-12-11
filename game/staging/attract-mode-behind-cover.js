@@ -14,13 +14,10 @@ export function attract(world, dt) {
   updateFlipper(world.flippers.right, dt);
   world.spinnerAngle += 1.5 * dt;
   const events = [];
-  stepBalls(world.balls, {
-    segments: world.table.segments,
+  stepBalls(world.balls, { segments: world.table.segments,
     circles: world.table.circles,
     flippers: [world.flippers.left, world.flippers.right],
-    gate: world.devices.gate,
-    beacon: world.devices.beacon,
-  }, [], dt, events);
+    gate: world.devices.gate, beacon: world.devices.beacon }, [], dt, events);
   for (const event of events) {
     if (event.type === 'drain') {
       world.balls = world.balls.filter((b) => b !== event.ball);

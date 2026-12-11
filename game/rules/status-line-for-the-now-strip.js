@@ -1,7 +1,6 @@
 import { FERRY, aboardCount, boardingLeft } from '../ferry.js';
 import { fmtPoints } from './points-table-for-every-shot.js';
 import { ballSaveFor } from './serve-launch-and-nudge.js';
-
 export function statusLine(rules) {
   const ferry = rules.lastFerry;
   if (ferry.phase === FERRY.BOARDING) {
@@ -12,6 +11,10 @@ export function statusLine(rules) {
   if (ferry.phase === FERRY.DEPARTING) return 'THE LAST FERRY SAILS — COUNT HER SOULS';
   if (rules.over) return 'GAME OVER — THE EMBERS SLEEP';
   if (rules.tilted) return 'TILT — TABLE DARK, BALL LOST';
+  if (rules.quay.mission > 0) {
+    return `RIVAL MISSION ${Math.ceil(rules.quay.mission)}s — HIT THE WAREHOUSE`
+      + ` ${rules.quay.hits}/3 · JACKPOT x${rules.quay.jackpotX}`;
+  }
   if (rules.gateTimer > 0) {
     return `FURNACE GATE OPEN ${Math.ceil(rules.gateTimer)}s — GOLD LANE LIT`;
   }

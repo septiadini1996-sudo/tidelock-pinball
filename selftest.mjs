@@ -116,10 +116,10 @@ function stepWorld(W, dt) {
   const earned = r.hold;
   check('points accumulate in the hold, not the score', earned > 0 && r.score === 0);
   applyEvent(r, { type: 'rampDone', ball: createBall() }, []);
-  check('ferry ramp banks the hold at full value', r.hold === 0 && r.score === earned + 1000);
+  check('ferry ramp banks the hold at full value', r.hold === 0 && r.score === earned + 1000 + 2500);
   applyEvent(r, { type: 'bumper', id: 'bumperB' }, []);
   const entry = settleDrain(r, 'CENTRE DRAIN');
-  check('drain keeps 10% and drifts 90%', entry.kept === 10 && entry.drifted === 90 && r.score === earned + 1000 + 10);
+  check('drain keeps 10% and drifts 90%', entry.kept === 10 && entry.drifted === 90 && r.score === earned + 1000 + 2500 + 10);
 }
 
 // 5. Lock captures a slow ball, serves another; second lock starts multiball.
@@ -414,6 +414,28 @@ function stepWorld(W, dt) {
     });
   };
   check('scripted Last Ferry boarding replays identically', run() === run());
+}
+
+// 25. Reacting quay toys: warehouse breach, bridge, magnet, timed rival.
+{
+  const r = createRules(0);
+  const acts = [];
+  for (let i = 0; i < 5; i += 1) applyEvent(r, { type: 'target' }, acts);
+  check('five target hits breach the warehouse 5/5', r.quay.damage === 5);
+  applyEvent(r, { type: 'rampDone' }, acts);
+  check('ramp drops the quay bridge', r.quay.bridge > 0);
+  const ball = createBall(); ball.vx = 10; ball.vy = 10;
+  applyEvent(r, { type: 'sensor', id: 'goldLane', ball }, acts);
+  check('gold lane magnet grabs and throws the ball up-left',
+    r.quay.magnet > 0 && ball.vx < 0 && ball.vy < -400);
+  applyEvent(r, { type: 'sensor', id: 'lock', ball }, acts);
+  check('lock starts the 60s rival mission', r.quay.mission === 60);
+  for (let i = 0; i < 3; i += 1) applyEvent(r, { type: 'target' }, acts);
+  check('three breaches beat the rival: jackpot x2, next quay',
+    r.quay.jackpotX === 2 && r.quay.quayNo === 2 && r.quay.mission === 0);
+  applyEvent(r, { type: 'sensor', id: 'lock', ball }, acts);
+  for (let i = 0; i < 61 * 60; i += 1) updateRules(r, STEP);
+  check('an unfinished mission expires at 60s', r.quay.mission === 0);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

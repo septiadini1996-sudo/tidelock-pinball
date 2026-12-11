@@ -1,25 +1,16 @@
 import { TABLE } from '../table.js';
 import { collideSegment } from './ball-against-a-wall-segment.js';
 import { collideCircle } from './ball-against-bumpers-and-posts.js';
-
 export const SUBSTEPS = 4;
 export const PHYSICS_HZ = 240;
-
 function clampToTable(ball) {
-  if (ball.x < TABLE.ballRadius) {
-    ball.x = TABLE.ballRadius;
-    ball.vx = 0.4 * Math.abs(ball.vx);
+  const r = TABLE.ballRadius;
+  if (ball.x < r) { ball.x = r; ball.vx = 0.4 * Math.abs(ball.vx); }
+  if (ball.x > TABLE.width - r) {
+    ball.x = TABLE.width - r; ball.vx = -0.4 * Math.abs(ball.vx);
   }
-  if (ball.x > TABLE.width - TABLE.ballRadius) {
-    ball.x = TABLE.width - TABLE.ballRadius;
-    ball.vx = -0.4 * Math.abs(ball.vx);
-  }
-  if (ball.y < TABLE.ballRadius) {
-    ball.y = TABLE.ballRadius;
-    ball.vy = 0.4 * Math.abs(ball.vy);
-  }
+  if (ball.y < r) { ball.y = r; ball.vy = 0.4 * Math.abs(ball.vy); }
 }
-
 export function stepBall(ball, solids, dt, events) {
   const step = dt / SUBSTEPS;
   for (let i = 0; i < SUBSTEPS; i += 1) {
@@ -35,9 +26,7 @@ export function stepBall(ball, solids, dt, events) {
       collideSegment(ball, flipper.segment, events, flipper);
     }
     if (solids.gate) collideSegment(ball, solids.gate.segment, events, solids.gate);
-    if (solids.beacon) {
-      collideSegment(ball, solids.beacon.segment, events, solids.beacon);
-    }
+    if (solids.beacon) collideSegment(ball, solids.beacon.segment, events, solids.beacon);
     clampToTable(ball);
   }
 }

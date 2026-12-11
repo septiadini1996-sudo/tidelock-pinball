@@ -12,8 +12,7 @@ export { INK, SCREEN, VIEW, fmt } from './render/palette.js';
 export function createRenderer(canvas) {
   const g = canvas.getContext('2d');
   function draw(world) {
-    const w = VIEW.width;
-    const h = VIEW.height;
+    const w = VIEW.width; const h = VIEW.height;
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     const shake = world.devices.shake || 0;
