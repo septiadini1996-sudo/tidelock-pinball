@@ -1,0 +1,33 @@
+// Whole table in one pass: backdrop, floor, pieces, balls, crew.
+import { drawBackdrop } from './table/draw-the-harbour-backdrop.js';
+import { drawFloor } from './table/draw-the-indigo-table-floor.js';
+import { drawWalls } from './table/draw-table-walls-and-rails.js';
+import { drawCircles } from './table/draw-bumpers-posts-and-targets.js';
+import { drawRamp } from './table/draw-the-ferry-ramp.js';
+import { drawMedallions } from './table/draw-compass-and-anchor-medallions.js';
+import { drawLaneLamps } from './table/draw-lane-lamps-and-letters.js';
+import { drawGate } from './table/draw-the-furnace-gate.js';
+import { drawFlippers } from './table/draw-flippers-and-plunger.js';
+import { drawBalls } from './table/draw-every-live-ball.js';
+import { drawCrew } from './hud/draw-the-quay-crew.js';
+import { drawSensorLamps } from './table/draw-sensor-lamps-on-table.js';
+import { drawBeacon, drawSpinner } from './table/draw-spinner-and-beacon.js';
+export function drawTable(g, world, w, h) {
+  const rules = world.rules;
+  drawBackdrop(g, w, h);
+  drawFloor(g, rules.tide);
+  drawMedallions(g);
+  drawRamp(g, world.rampActive);
+  drawWalls(g, world.table.segments);
+  drawLaneLamps(g, rules.letters);
+  drawSensorLamps(g, world.table.sensors);
+  drawSpinner(g, world.spinnerAngle);
+  drawBeacon(g, world.devices.beacon);
+  drawCircles(g, world.table.circles, world.devices.bumperFlash);
+  drawGate(g, world.devices.gate, rules.tide >= 100);
+  drawFlippers(g, world.flippers, world.devices.plunger);
+  drawBalls(g, world.balls);
+  if (w >= 1280 && world.screen === 'play') {
+    drawCrew(g, rules.lastFerry.phase === 'boarding');
+  }
+}

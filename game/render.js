@@ -1,52 +1,37 @@
-// EMBERTIDE renderer: WebGL table plus screen-space HUD overlay.
-import { SCREEN, STAGE } from './render/palette.js';
-import { createHud } from './render/hud.js';
-import { createScene3D } from './render3d/render3d.js';
-import { drawLastFerry } from './render/ferryview.js';
+// EMBERTIDE renderer: table, slim HUD, decision panel, overlays.
+import { SCREEN, STAGE, VIEW } from './render/palette.js';
 import { FERRY } from './ferry.js';
-import { createOverlay } from './render/renderer/overlay-canvas-and-text.js';
-import {
-  drawCrewLabels, drawShotBadges,
-} from './render/renderer/numbered-shot-badges.js';
-
+import { drawTable } from './view/draw-the-whole-table.js';
+import { drawTopStrip } from './view/hud/draw-the-top-strip.js';
+import { drawNowLine } from './view/hud/draw-the-now-line.js';
+import { drawFooter } from './view/hud/draw-the-catalogue-footer.js';
+import { drawBanner } from './view/hud/draw-a-moment-banner.js';
+import { slimPlayPanels } from './view/hud/slim-play-panels.js';
+import { drawBoarding } from './view/ferry/draw-the-boarding-scene.js';
 export { INK, SCREEN, VIEW, fmt } from './render/palette.js';
-
-export function createRenderer(glCanvas) {
-  const scene = createScene3D(glCanvas);
-  const overlay = createOverlay();
-  const { ctx, text } = overlay;
-  const hud = createHud({ ctx, text });
+export function createRenderer(canvas) {
+  const g = canvas.getContext('2d');
   function draw(world) {
-    scene.draw(world);
-    overlay.fitTo(glCanvas);
-    hud.drawHud(world.rules);
-    hud.drawNowLine(world.rules);
+    const w = VIEW.width;
+    const h = VIEW.height;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    const shake = world.devices.shake || 0;
+    g.save();
+    if (shake > 0) g.translate(Math.sin(world.rules.now * 90) * shake * 0.4, 0);
+    drawTable(g, world, w, h);
+    g.restore();
+    drawTopStrip(g, world.rules, w);
+    drawNowLine(g, world.rules, w);
+    const ferry = world.rules.lastFerry;
+    const boarding = ferry && ferry.phase !== FERRY.IDLE && ferry.phase !== FERRY.RESULT;
     if (world.screen === SCREEN.PLAY && !world.overlay) {
-      if (!STAGE.hud) {
-        hud.drawChip(world.rules);
-        hud.drawBanner(world.rules);
-      }
-      if (!STAGE.landscape) hud.drawCallouts(world.rules);
-      drawShotBadges(ctx, text, world);
-      const ferry = world.rules.lastFerry;
-      if (ferry && ferry.phase !== FERRY.IDLE && ferry.phase !== FERRY.RESULT) {
-        drawLastFerry(ctx, text, world);
-      } else if (STAGE.landscape) {
-        if (world.sidePanels) world.sidePanels(ctx, text, world);
-      } else {
-        hud.drawShotIndex();
-      }
-      if (!STAGE.hud) {
-        hud.drawActionCallout(world.rules);
-        hud.drawProofPanels(world.rules);
-      }
+      if (boarding && STAGE.landscape) drawBoarding(g, world.rules, w, h);
+      else if (STAGE.landscape) slimPlayPanels()(g, null, world);
+      else drawBanner(g, world.rules.banner, w);
     }
-    if (world.screen === SCREEN.OVER && STAGE.hud === 'A' && world.sidePanels) {
-      world.sidePanels(ctx, text, world);
-    }
-    drawCrewLabels(ctx, text, world);
-    if (world.overlay) world.overlay(ctx, text, world);
-    hud.drawFooter(world.screen);
+    if (world.overlay) world.overlay(g, null, world);
+    drawFooter(g, w, h);
   }
-  return { draw, text };
+  return { draw, text: null };
 }
