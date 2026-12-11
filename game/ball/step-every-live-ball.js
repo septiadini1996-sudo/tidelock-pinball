@@ -11,9 +11,23 @@ function stepRampBall(ball, dt, events) {
     events.push({ type: 'rampDone', ball });
   }
 }
+export const inPlungerLane = (b) => b.x > 655 && b.y > 1060;
+export function recoverBall(b, dt, events) {
+  if (b.mode !== BALL_MODE.PLAY) return;
+  if (inPlungerLane(b)) {
+    Object.assign(b, { mode: BALL_MODE.PLUNGE, x: 672, y: 1108, vx: 0, vy: 0, stillT: 0 });
+    events.push({ type: 'rePlunge', ball: b }); return;
+  }
+  b.stillT = Math.hypot(b.vx, b.vy) < 30 ? (b.stillT || 0) + dt : 0;
+  if (b.stillT > 2.5) {
+    b.stillT = 0; b.vx += b.x < 360 ? 190 : -190; b.vy = -280;
+    events.push({ type: 'unstuck', ball: b });
+  }
+}
 function stepFreeBall(ball, solids, sensors, dt, events) {
   stepBall(ball, solids, dt, events);
   if (ball.mode === BALL_MODE.PLUNGE && ball.y < 1040) ball.mode = BALL_MODE.PLAY;
+  recoverBall(ball, dt, events);
   for (const sensor of sensors) {
     const inside = Math.hypot(ball.x - sensor.x, ball.y - sensor.y) < sensor.r;
     const flag = `in_${sensor.id}`;

@@ -8,10 +8,8 @@ export function drawSensorLamps(g, sensors) {
     const colour = COLOURS[sensor.id];
     if (!colour) continue;
     const p = project(sensor.x, sensor.y);
-    g.strokeStyle = colour; g.lineWidth = 2.4;
-    g.beginPath();
-    g.ellipse(p.x, p.y, 15 * p.s + 4, 9 * p.s + 3, 0, 0, 7);
-    g.stroke();
-    lamp(g, p.x, p.y, 7 * p.s + 2.5, colour, 0.9);
+    g.strokeStyle = colour; g.lineWidth = 2.4; g.beginPath();
+    g.ellipse(p.x, p.y, 15 * p.s + 4, 9 * p.s + 3, 0, 0, 7); g.stroke();
+    lamp(g, p.x, p.y, 7 * p.s + 2.5, colour, .9);
   }
 }

@@ -39,6 +39,12 @@ export function stepWorld(w, dt, input, sfx, statusEl) {
   w.rampActive = w.balls.some((b) => b.mode === 'ramp');
   for (const e of events) {
     if (e.type === 'drain') { settleDrainedBall(w, e.ball, sfx, statusEl); continue; }
+    if (e.type === 'rePlunge' || e.type === 'unstuck') {
+      r.banner = e.type === 'rePlunge'
+        ? { text: 'BALL BACK IN THE LANE', sub: 'HOLD AND RELEASE TO LAUNCH AGAIN', until: r.now + 2 }
+        : { text: 'BALL FREED', sub: 'THE QUAY SHAKES IT LOOSE', until: r.now + 2 };
+      sfx.sling(); continue;
+    }
     if (e.type === 'sensor' && e.id === 'rampEntry' && e.ball.mode === 'play') {
       e.ball.mode = 'ramp'; e.ball.rampT = 0; sfx.ramp(); continue;
     }

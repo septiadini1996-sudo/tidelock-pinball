@@ -17,7 +17,10 @@ export function chooseOrder(w, n) {
 }
 export function nudge(w, vx, sfx) {
   if (onNudge(w.rules)) { sfx.tilt(); w.devices.shake = 8; return; }
-  for (const ball of w.balls) if (ball.mode === 'play') ball.vx += vx;
+  for (const ball of w.balls) if (ball.mode === 'play') {
+    ball.vx += vx;
+    if (Math.hypot(ball.vx, ball.vy) < 220) { ball.vy -= 240; ball.stillT = 0; }
+  }
   w.devices.shake = 5; sfx.nudge();
 }
 function pickRow(acts, bits, rows, tap) {

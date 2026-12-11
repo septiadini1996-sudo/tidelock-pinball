@@ -4,7 +4,7 @@
 // stroke timing, and full determinism of a scripted game. Run: node selftest.mjs
 
 import { GATE, buildTable } from './game/table.js';
-import { BALL_MODE, createBall, stepBalls } from './game/ball.js';
+import { BALL_MODE, createBall, inPlungerLane, recoverBall, stepBalls } from './game/ball.js';
 import { createFlippers, flipperStrokeMs, updateFlipper } from './game/flippers.js';
 import { createDevices, updateDevices } from './game/devices.js';
 import {
@@ -539,6 +539,27 @@ function stepWorld(W, dt) {
   check('swing glow grows with bat speed either way',
     swingGlow(-13) === .5 && swingGlow(13) === .5);
   check('swing glow caps at full stroke speed', swingGlow(-26) === 1 && swingGlow(99) === 1);
+}
+
+// 32. I.31 feel (Cio playtest): stuck ball frees, lane ball re-plunges.
+{
+  const lane = createBall();
+  lane.mode = BALL_MODE.PLAY; lane.x = 672; lane.y = 1140; lane.vx = 5; lane.vy = 40;
+  const ev1 = []; recoverBall(lane, STEP, ev1);
+  check('ball back in the plunger lane can launch again',
+    inPlungerLane({ x: 672, y: 1140 }) && lane.mode === BALL_MODE.PLUNGE
+    && lane.x === 672 && lane.y === 1108 && lane.vy === 0 && ev1[0].type === 'rePlunge');
+  const stuck = createBall();
+  stuck.mode = BALL_MODE.PLAY; stuck.x = 120; stuck.y = 700; stuck.vx = 0; stuck.vy = 0;
+  const ev2 = [];
+  for (let i = 0; i < 200 && !ev2.length; i += 1) recoverBall(stuck, STEP, ev2);
+  check('stuck ball is shaken loose toward the table',
+    ev2[0].type === 'unstuck' && stuck.vx === 190 && stuck.vy === -280);
+  const moving = createBall();
+  moving.mode = BALL_MODE.PLAY; moving.x = 360; moving.y = 600; moving.vx = 300; moving.vy = -200;
+  const ev3 = [];
+  for (let i = 0; i < 200; i += 1) recoverBall(moving, STEP, ev3);
+  check('moving ball is never disturbed', ev3.length === 0 && moving.vx === 300);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

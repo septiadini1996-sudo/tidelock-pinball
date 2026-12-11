@@ -27,9 +27,8 @@ export function drawCabinetFront(g) {
 }
 export function drawSpotlights(g, w) {
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (const x of [w / 2 - 230, w / 2, w / 2 + 230]) {
-    poly(g, [{ x: x - 14, y: 54 }, { x: x + 14, y: 54 }, { x: x + 175, y: 660 }, { x: x - 175, y: 660 }],
-      grad(g, 54, 660, [[0, 'rgba(255,220,150,.20)'], [.6, 'rgba(255,180,80,.06)'], [1, 'rgba(255,180,80,0)']]));
-  }
+  poly(g, [{ x: w / 2 - 14, y: 54 }, { x: w / 2 + 14, y: 54 },
+    { x: w / 2 + 175, y: 660 }, { x: w / 2 - 175, y: 660 }],
+  grad(g, 54, 660, [[0, '#ffdc9633'], [1, '#ffb45000']]));
   g.restore();
 }

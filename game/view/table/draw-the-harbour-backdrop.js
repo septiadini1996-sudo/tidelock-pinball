@@ -18,6 +18,5 @@ export function drawBackdrop(g, w, h, dim = 0) {
   g.fillStyle = sky; g.fillRect(0, 0, w, h);
   stringLights(g, w, 60, 96, 54, 16, 3.4, 1);
   building(g, 118, 58, 118, 300, 3); building(g, w - 236, 58, 118, 300, 11);
-  building(g, 30, 150, 84, 330, 7); building(g, w - 114, 150, 84, 330, 5);
   if (dim) { g.fillStyle = `rgba(2,6,18,${dim})`; g.fillRect(0, 0, w, h); }
 }

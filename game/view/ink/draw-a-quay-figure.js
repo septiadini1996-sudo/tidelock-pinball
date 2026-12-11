@@ -15,5 +15,4 @@ export function figureLabel(g, s, x, y) {
   g.fillStyle = 'rgba(2,16,26,.88)';
   const w = s.length * 7.4 + 14;
   g.beginPath(); g.roundRect(x - w / 2, y - 11, w, 22, 5); g.fill();
-  g.strokeStyle = INK.panelEdge; g.lineWidth = 1; g.stroke();
 }

@@ -9,8 +9,8 @@ export function drawMedallions(g) {
     const a = i / 8 * 7;
     g.fillStyle = i % 2 ? '#c9962e' : '#2e6b4f'; g.beginPath();
     g.moveTo(c.x, c.y);
-    g.lineTo(c.x + Math.cos(a - .2) * r * .92, c.y + Math.sin(a - .2) * r * .54);
-    g.lineTo(c.x + Math.cos(a + .2) * r * .92, c.y + Math.sin(a + .2) * r * .54);
+    g.lineTo(c.x + Math.cos(a) * r * .92, c.y + Math.sin(a) * r * .54);
+    g.lineTo(c.x + Math.cos(a + .4) * r * .92, c.y + Math.sin(a + .4) * r * .54);
     g.closePath(); g.fill();
   }
 }

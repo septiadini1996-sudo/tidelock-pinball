@@ -31,17 +31,16 @@ export function drawCircles(g, circles, flash) {
         g.stroke(); g.globalAlpha = 1;
       }
     } else if (c.kind === 'target') {
-      for (const [dx, dy, fill] of [[.12, -.2, 'rgba(0,0,10,.5)'], [.14, -.5, '#241105'], [0, -.72, c.id === 'targetA' ? INK.bad : INK.tide]]) {
+      for (const [dx, dy, fill] of [[.14, -.5, '#241105'], [0, -.72, c.id === 'targetA' ? INK.bad : INK.tide]]) {
         g.fillStyle = fill; g.beginPath(); g.roundRect(p.x - r * .82 + r * dx, p.y + r * dy - r, r * 1.64, r * 2.2, 4); g.fill();
       }
-      g.strokeStyle = INK.cream; g.lineWidth = 2; g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(p.x - r * .62, p.y - r * 1.58, r * .24, r * 1.8);
+      g.fillStyle = '#ffffffbf'; g.fillRect(p.x - r * .62, p.y - r * 1.58, r * .24, r * 1.8);
     } else {
       ellipse(g, p.x + 6, p.y + r * .72, r * 1.4, r * .54, 'rgba(0,0,10,.55)');
       ellipse(g, p.x, p.y + r * .22, r * 1.34, r * .88, '#7a4a10', INK.gold);
       ellipse(g, p.x, p.y - r * .12, r * 1.3, r * .85, '#c9962e', INK.cream);
       ellipse(g, p.x - r * .12, p.y - r * .46, r * .82, r * .48, '#ffe9b0');
-      ellipse(g, p.x - r * .3, p.y - r * .58, r * .34, r * .18, 'rgba(255,255,255,.9)');
+      ellipse(g, p.x - r * .3, p.y - r * .58, r * .34, r * .18, '#ffffffe6');
       lamp(g, p.x, p.y - r * .52, r * .44, INK.gold, .65);
     }
   }
