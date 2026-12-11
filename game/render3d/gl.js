@@ -1,370 +1,42 @@
-// gl.js — tiny hand-written WebGL core for the gen3d renderer: mat4 math,
-// one flat-shaded vertex-colour shader (optional texture, fog, one sun),
-// and a mesh builder (box / cylinder / sphere / segment prism / ribbon).
-// No library, no network. Math and shader shape adapted from the team's
-// Goldwake render3d.js; everything here is written for TIDELOCK's scene.
-
-export function m4Perspective(out, fovy, aspect, near, far) {
-  const f = 1 / Math.tan(fovy / 2);
-  out.fill(0);
-  out[0] = f / aspect; out[5] = f;
-  out[10] = (far + near) / (near - far); out[11] = -1;
-  out[14] = (2 * far * near) / (near - far);
-  return out;
-}
-
-export function m4LookAt(out, eye, center, up) {
-  let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
-  const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
-  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
-  const xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
-  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-  out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
-  out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
-  out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
-  out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
-  out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
-  out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
-  out[15] = 1;
-  return out;
-}
-
-const _t = new Float32Array(16);
-export function m4Multiply(out, a, b) {
-  for (let c = 0; c < 4; c += 1) {
-    for (let r = 0; r < 4; r += 1) {
-      _t[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-    }
-  }
-  out.set(_t);
-  return out;
-}
-
-/** Model matrix: translate, rotY, rotX, rotZ, uniform scale. */
-export function m4Model(out, tx, ty, tz, ry = 0, rx = 0, rz = 0, s = 1) {
-  const cy = Math.cos(ry), sy = Math.sin(ry);
-  const cx = Math.cos(rx), sx = Math.sin(rx);
-  const cz = Math.cos(rz), sz = Math.sin(rz);
-  out[0] = (cy * cz + sy * sx * sz) * s; out[1] = (cx * sz) * s; out[2] = (-sy * cz + cy * sx * sz) * s; out[3] = 0;
-  out[4] = (-cy * sz + sy * sx * cz) * s; out[5] = (cx * cz) * s; out[6] = (sy * sz + cy * sx * cz) * s; out[7] = 0;
-  out[8] = (sy * cx) * s; out[9] = (-sx) * s; out[10] = (cy * cx) * s; out[11] = 0;
-  out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
-  return out;
-}
-
-export function m4Identity(out) { out.fill(0); out[0] = out[5] = out[10] = out[15] = 1; return out; }
-
-/** Normal matrix (inverse transpose of the model upper 3x3), as 9 floats. */
-export function m3Normal(out, m) {
-  const a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
-  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  const id = det === 0 ? 0 : 1 / det;
-  out[0] = (e * i - f * h) * id; out[1] = (c * h - b * i) * id; out[2] = (b * f - c * e) * id;
-  out[3] = (f * g - d * i) * id; out[4] = (a * i - c * g) * id; out[5] = (c * d - a * f) * id;
-  out[6] = (d * h - e * g) * id; out[7] = (b * g - a * h) * id; out[8] = (a * e - b * d) * id;
-  return out;
-}
-
-const VERT_SRC = `
-  attribute vec3 aPos;
-  attribute vec3 aNormal;
-  attribute vec3 aColor;
-  attribute vec2 aUv;
-  uniform mat4 uMVP;
-  uniform mat4 uModel;
-  uniform mat3 uNormal;
-  uniform vec3 uCamPos;
-  varying vec3 vColor;
-  varying vec3 vNormal;
-  varying vec2 vUv;
-  varying float vDist;
-  varying vec3 vWorld;
-  void main() {
-    vec4 world = uModel * vec4(aPos, 1.0);
-    vColor = aColor;
-    vNormal = uNormal * aNormal;
-    vUv = aUv;
-    vWorld = world.xyz;
-    vDist = length(world.xyz - uCamPos);
-    gl_Position = uMVP * vec4(aPos, 1.0);
-  }
-`;
-
-const FRAG_SRC = `
-  precision mediump float;
-  varying vec3 vColor;
-  varying vec3 vNormal;
-  varying vec2 vUv;
-  varying float vDist;
-  varying vec3 vWorld;
-  uniform vec3 uSun;
-  uniform highp vec3 uCamPos;
-  uniform vec3 uFogColor;
-  uniform float uFogNear;
-  uniform float uFogFar;
-  uniform float uAlpha;
-  uniform float uUnlit;
-  uniform float uTexOn;
-  uniform sampler2D uTex;
-  uniform highp vec3 uTint;
-  uniform float uTide;
-  uniform float uTime;
-  uniform float uFloor;
-  float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-  float vnoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-  }
-  vec3 tideFloor(vec2 uv, vec3 tex) {
-    float t = clamp(uTide, 0.0, 1.0);
-    vec3 night = vec3(0.03, 0.075, 0.12);
-    vec3 mid = vec3(0.045, 0.13, 0.175);
-    vec3 base = mix(night, mid, smoothstep(0.0, 0.5, t));
-    float detail = 0.80 + 0.45 * dot(tex, vec3(0.299, 0.587, 0.114));
-    base *= detail;
-    // Ember veins: ridged deterministic noise, widening with tide.
-    float n = vnoise(uv * vec2(14.0, 22.0)) * 0.65
-            + vnoise(uv * vec2(34.0, 52.0)) * 0.35;
-    float ridge = 1.0 - abs(n * 2.0 - 1.0);
-    float veinSpread = smoothstep(0.0, 0.76, t);
-    float width = mix(0.985, 0.88, veinSpread);
-    float vein = smoothstep(width, 1.0, ridge);
-    float pulse = 0.85 + 0.15 * sin(uTime * 2.0);
-    float veinBase = mix(0.30, 0.65, smoothstep(0.0, 0.5, t));
-    float veinAlpha = veinBase * pulse;
-    vec3 ember = vec3(1.0, 0.478, 0.180);     // #FF7A2E
-    base = mix(base, ember, vein * veinAlpha);
-    // Orange pools around drain + inlanes from 76% up.
-    float poolAmt = smoothstep(0.60, 0.85, t);
-    float dDrain = length((uv - vec2(0.50, 0.97)) * vec2(1.0, 1.6));
-    float dInL = length((uv - vec2(0.16, 0.88)) * vec2(1.0, 1.6));
-    float dInR = length((uv - vec2(0.84, 0.88)) * vec2(1.0, 1.6));
-    float pool = max(smoothstep(0.30, 0.02, dDrain),
-                 max(smoothstep(0.22, 0.02, dInL), smoothstep(0.22, 0.02, dInR)));
-    base = mix(base, ember * 0.9, pool * poolAmt * (0.35 + 0.4 * n));
-    // Liquid gold at full tide: #E08A2A with flowing #FFD36B noise.
-    float goldAmt = smoothstep(0.76, 1.0, t);
-    float flow = vnoise(uv * vec2(9.0, 14.0) + vec2(0.0, -uTime * 0.05));
-    vec3 gold = mix(vec3(0.878, 0.541, 0.165), vec3(1.0, 0.827, 0.420),
-                    smoothstep(0.35, 0.85, flow));
-    gold *= 0.85 + 0.30 * detail;
-    base = mix(base, gold, goldAmt);
-    // Veins keep burning through the gold.
-    base = mix(base, vec3(1.0, 0.90, 0.55), vein * goldAmt * 0.5);
-    return base;
-  }
-  void main() {
-    vec3 col = uTint * vColor;
-    vec3 tex = texture2D(uTex, vUv).rgb;
-    if (uFloor > 0.5) col = tideFloor(vUv, tex);
-    else if (uTexOn > 0.5) col *= tex;
-    if (uUnlit < 0.5) {
-      // v1.0.5 relight: one warm lantern-gold key light, a warm
-      // hemisphere ambient (lit decks bounce gold, shadowed hulls
-      // fall to warm umber — never flat blue), and a hot specular
-      // core so brass, lamps and wet rails burn at thumbnail size.
-      vec3 n = normalize(vNormal);
-      vec3 sunDir = normalize(uSun);
-      float diff = max(dot(n, sunDir), 0.0);
-      vec3 amb = mix(vec3(0.32, 0.27, 0.24), vec3(0.56, 0.47, 0.34), n.y * 0.5 + 0.5);
-      col *= amb + vec3(1.22, 0.98, 0.63) * diff;
-      vec3 vdir = normalize(uCamPos - vWorld);
-      vec3 hv = normalize(sunDir + vdir);
-      float spec = pow(max(dot(n, hv), 0.0), 28.0);
-      col += vec3(1.0, 0.78, 0.44) * spec * 0.38;
-      float rim = pow(1.0 - abs(dot(n, vdir)), 2.0);
-      col += vec3(1.0, 0.84, 0.58) * rim * 0.10;
-      // Filmic exposure: highlights roll off to hot cores instead
-      // of clipping flat, shadows keep their warmth.
-      col = 1.0 - exp(-col * 1.75);
-      float lum = dot(col, vec3(0.299, 0.587, 0.114));
-      col = mix(vec3(lum), col, 1.12);
-    }
-    float f = smoothstep(uFogNear, uFogFar, vDist);
-    col = mix(col, uFogColor, f * 0.65);
-    gl_FragColor = vec4(col, uAlpha);
-  }
-`;
-
-function compile(gl, type, src) {
-  const sh = gl.createShader(type);
-  gl.shaderSource(sh, src);
-  gl.compileShader(sh);
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    throw new Error('shader compile: ' + gl.getShaderInfoLog(sh));
-  }
-  return sh;
-}
-
-export function createGL(canvas) {
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true })
-    || canvas.getContext('experimental-webgl');
-  if (!gl) return null;
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT_SRC));
-  gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    throw new Error('program link: ' + gl.getProgramInfoLog(prog));
-  }
-  gl.useProgram(prog);
-  const attrib = (name) => gl.getAttribLocation(prog, name);
-  const uniform = (name) => gl.getUniformLocation(prog, name);
-  const loc = {
-    aPos: attrib('aPos'),
-    aNormal: attrib('aNormal'),
-    aColor: attrib('aColor'),
-    aUv: attrib('aUv'),
-    uMVP: uniform('uMVP'),
-    uModel: uniform('uModel'),
-    uNormal: uniform('uNormal'),
-    uCamPos: uniform('uCamPos'),
-    uSun: uniform('uSun'),
-    uFogColor: uniform('uFogColor'),
-    uFogNear: uniform('uFogNear'),
-    uFogFar: uniform('uFogFar'),
-    uAlpha: uniform('uAlpha'),
-    uUnlit: uniform('uUnlit'),
-    uTexOn: uniform('uTexOn'),
-    uTint: uniform('uTint'),
-    uTex: uniform('uTex'),
-    uTide: uniform('uTide'),
-    uTime: uniform('uTime'),
-    uFloor: uniform('uFloor'),
-  };
-  // 1x1 white texture as the default binding.
-  const white = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, white);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-  gl.enable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  return { gl, prog, loc, white };
-}
-
-/** Re-upload a repainted canvas into an existing texture —
- * the floor is repainted as the tide moves. */
-export function updateTexture(gl, tex, canvas) {
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-}
-
-export function makeTexture(gl, canvas) {
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  return tex;
-}
-
-/** Accumulates non-indexed triangles with per-face normals (flat shading).
- * Vertex layout: pos3, normal3, color3, uv2 = 11 floats. */
-export class MeshBuilder {
-  constructor() { this.data = []; }
-  tri(p1, p2, p3, color, uv1 = [0, 0], uv2 = [1, 0], uv3 = [0, 1]) {
-    const ux = p2[0] - p1[0], uy = p2[1] - p1[1], uz = p2[2] - p1[2];
-    const vx = p3[0] - p1[0], vy = p3[1] - p1[1], vz = p3[2] - p1[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const push = (p, uv) => { this.data.push(p[0], p[1], p[2], nx, ny, nz, color[0], color[1], color[2], uv[0], uv[1]); };
-    push(p1, uv1); push(p2, uv2); push(p3, uv3);
-  }
-  quad(p1, p2, p3, p4, color, uv = null) {
-    // p1..p4 counter-clockwise seen from the normal side.
-    const u = uv || [[0, 0], [1, 0], [1, 1], [0, 1]];
-    this.tri(p1, p2, p3, color, u[0], u[1], u[2]);
-    this.tri(p1, p3, p4, color, u[0], u[2], u[3]);
-  }
-  /** Axis-aligned box centred at (cx,cy,cz). top/side/bottom colours. */
-  box(cx, cy, cz, sx, sy, sz, col, colTop = null, colBot = null) {
-    const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
-    const ct = colTop || col, cb = colBot || col;
-    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], ct); // top
-    this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], cb); // bottom
-    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col); // front (+z)
-    this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col); // back
-    this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col); // right
-    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col); // left
-  }
-  /** Box stretched between two floor points (a, b in world xz), height h, thickness t, base y0. */
-  prism(ax, az, bx, bz, y0, h, t, col, colTop = null) {
-    const dx = bx - ax, dz = bz - az;
-    const len = Math.hypot(dx, dz) || 1;
-    const nx = (-dz / len) * (t / 2), nz = (dx / len) * (t / 2);
-    const y1 = y0 + h;
-    const A = [ax + nx, y0, az + nz], B = [bx + nx, y0, bz + nz], C = [bx - nx, y0, bz - nz], D = [ax - nx, y0, az - nz];
-    const At = [ax + nx, y1, az + nz], Bt = [bx + nx, y1, bz + nz], Ct = [bx - nx, y1, bz - nz], Dt = [ax - nx, y1, az - nz];
-    this.quad(At, Bt, Ct, Dt, colTop || col);
-    this.quad(B, C, Ct, Bt, col);
-    this.quad(A, At, Dt, D, col);
-    this.quad(D, Dt, Ct, C, col);
-    this.quad(A, B, Bt, At, col);
-  }
-  /** Vertical cylinder (open ends optional), centred x/z, base y0. */
-  cylinder(cx, cz, r, y0, h, col, colTop = null, sides = 18) {
-    const ct = colTop || col;
-    for (let i = 0; i < sides; i += 1) {
-      const a1 = (i / sides) * Math.PI * 2, a2 = ((i + 1) / sides) * Math.PI * 2;
-      const p1 = [cx + r * Math.cos(a1), y0, cz + r * Math.sin(a1)];
-      const p2 = [cx + r * Math.cos(a2), y0, cz + r * Math.sin(a2)];
-      const p1t = [p1[0], y0 + h, p1[2]], p2t = [p2[0], y0 + h, p2[2]];
-      this.quad(p2, p1, p1t, p2t, col);
-      this.tri([cx, y0 + h, cz], p2t, p1t, ct, [0.5, 0.5],
-        [0.5 + 0.5 * Math.cos(a2), 0.5 + 0.5 * Math.sin(a2)],
-        [0.5 + 0.5 * Math.cos(a1), 0.5 + 0.5 * Math.sin(a1)]);
-    }
-  }
-  /** UV sphere via latitude bands. */
-  sphere(cx, cy, cz, r, col, bands = 10, segs = 14) {
-    for (let i = 0; i < bands; i += 1) {
-      const t1 = (i / bands) * Math.PI, t2 = ((i + 1) / bands) * Math.PI;
-      for (let j = 0; j < segs; j += 1) {
-        const p1 = (j / segs) * Math.PI * 2, p2 = ((j + 1) / segs) * Math.PI * 2;
-        const pt = (t, p) => [cx + r * Math.sin(t) * Math.cos(p), cy + r * Math.cos(t), cz + r * Math.sin(t) * Math.sin(p)];
-        this.quad(pt(t1, p1), pt(t1, p2), pt(t2, p2), pt(t2, p1), col);
-      }
-    }
-  }
-  build(gl) {
-    const arr = new Float32Array(this.data);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
-    return { buf, count: arr.length / 11 };
-  }
-}
-
-export function drawMesh(G3, mesh, opts = {}) {
-  const { gl, loc } = G3;
-  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
-  const stride = 11 * 4;
-  gl.enableVertexAttribArray(loc.aPos);
-  gl.enableVertexAttribArray(loc.aNormal);
-  gl.enableVertexAttribArray(loc.aColor);
-  gl.enableVertexAttribArray(loc.aUv);
-  gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
-  gl.vertexAttribPointer(loc.aNormal, 3, gl.FLOAT, false, stride, 12);
-  gl.vertexAttribPointer(loc.aColor, 3, gl.FLOAT, false, stride, 24);
-  gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, stride, 36);
-  gl.uniformMatrix4fv(loc.uModel, false, opts.model || G3.identity);
-  gl.uniformMatrix3fv(loc.uNormal, false, opts.normal || G3.identity3);
-  gl.uniform1f(loc.uAlpha, opts.alpha ?? 1);
-  gl.uniform1f(loc.uUnlit, opts.unlit ? 1 : 0);
-  gl.uniform1f(loc.uTexOn, opts.texture ? 1 : 0);
-  const floorFlag = opts.floor ? 1 : 0;
-  gl.uniform1f(loc.uFloor, floorFlag);
-  const tint = opts.tint ? opts.tint : [1, 1, 1];
-  gl.uniform3f(loc.uTint, ...tint);
-  gl.bindTexture(gl.TEXTURE_2D, opts.texture || G3.white);
-  gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
-}
+// EMBERTIDE WebGL core: shaders, tide floor, meshes, textures.
+export function m4Perspective(e,t,n,o,r){const a=1/Math.tan(t/2);return e.fill(0),e[0]=a/n,e[5]=a,e[10]=(r+o)/(o-r),e[11]=-1,e[14]=2*r*o/(o-r),e}export function m4LookAt(e,t,n,o){
+let r=t[0]-n[0],a=t[1]-n[1],i=t[2]-n[2];const l=Math.hypot(r,a,i)||1;r/=l,a/=l,i/=l;let u=o[1]*i-o[2]*a,s=o[2]*r-o[0]*i,c=o[0]*a-o[1]*r;const m=Math.hypot(u,s,c)||1;u/=m,s/=m,c/=m
+;const v=a*c-i*s,h=i*u-r*c,f=r*s-a*u;return e[0]=u,e[1]=v,e[2]=r,e[3]=0,e[4]=s,e[5]=h,e[6]=a,e[7]=0,e[8]=c,e[9]=f,e[10]=i,e[11]=0,e[12]=-(u*t[0]+s*t[1]+c*t[2]),
+e[13]=-(v*t[0]+h*t[1]+f*t[2]),e[14]=-(r*t[0]+a*t[1]+i*t[2]),e[15]=1,e}const e=new Float32Array(16);export function m4Multiply(t,n,o){
+for(let t=0;t<4;t+=1)for(let r=0;r<4;r+=1)e[4*t+r]=n[r]*o[4*t]+n[4+r]*o[4*t+1]+n[8+r]*o[4*t+2]+n[12+r]*o[4*t+3];return t.set(e),t}export function m4Model(e,t,n,o,r=0,a=0,i=0,l=1){
+const u=Math.cos(r),s=Math.sin(r),c=Math.cos(a),m=Math.sin(a),v=Math.cos(i),h=Math.sin(i);return e[0]=(u*v+s*m*h)*l,e[1]=c*h*l,e[2]=(-s*v+u*m*h)*l,e[3]=0,e[4]=(-u*h+s*m*v)*l,
+e[5]=c*v*l,e[6]=(s*h+u*m*v)*l,e[7]=0,e[8]=s*c*l,e[9]=-m*l,e[10]=u*c*l,e[11]=0,e[12]=t,e[13]=n,e[14]=o,e[15]=1,e}export function m4Identity(e){return e.fill(0),
+e[0]=e[5]=e[10]=e[15]=1,e}export function m3Normal(e,t){const n=t[0],o=t[4],r=t[8],a=t[1],i=t[5],l=t[9],u=t[2],s=t[6],c=t[10],m=n*(i*c-l*s)-o*(a*c-l*u)+r*(a*s-i*u),v=0===m?0:1/m
+;return e[0]=(i*c-l*s)*v,e[1]=(r*s-o*c)*v,e[2]=(o*l-r*i)*v,e[3]=(l*u-a*c)*v,e[4]=(n*c-r*u)*v,e[5]=(r*a-n*l)*v,e[6]=(a*s-i*u)*v,e[7]=(o*u-n*s)*v,e[8]=(n*i-o*a)*v,e}
+function t(e,t,n){const o=e.createShader(t);if(e.shaderSource(o,n),e.compileShader(o),
+!e.getShaderParameter(o,e.COMPILE_STATUS))throw new Error("shader compile: "+e.getShaderInfoLog(o));return o}export function createGL(e){const n=e.getContext("webgl",{antialias:!0,
+alpha:!1,preserveDrawingBuffer:!0})||e.getContext("experimental-webgl");if(!n)return null;const o=n.createProgram()
+;if(n.attachShader(o,t(n,n.VERTEX_SHADER,"\n  attribute vec3 aPos;\n  attribute vec3 aNormal;\n  attribute vec3 aColor;\n  attribute vec2 aUv;\n  uniform mat4 uMVP;\n  uniform mat4 uModel;\n  uniform mat3 uNormal;\n  uniform vec3 uCamPos;\n  varying vec3 vColor;\n  varying vec3 vNormal;\n  varying vec2 vUv;\n  varying float vDist;\n  varying vec3 vWorld;\n  void main() {\n    vec4 world = uModel * vec4(aPos, 1.0);\n    vColor = aColor;\n    vNormal = uNormal * aNormal;\n    vUv = aUv;\n    vWorld = world.xyz;\n    vDist = length(world.xyz - uCamPos);\n    gl_Position = uMVP * vec4(aPos, 1.0);\n  }\n")),
+n.attachShader(o,t(n,n.FRAGMENT_SHADER,"\n  precision mediump float;\n  varying vec3 vColor;\n  varying vec3 vNormal;\n  varying vec2 vUv;\n  varying float vDist;\n  varying vec3 vWorld;\n  uniform vec3 uSun;\n  uniform highp vec3 uCamPos;\n  uniform vec3 uFogColor;\n  uniform float uFogNear;\n  uniform float uFogFar;\n  uniform float uAlpha;\n  uniform float uUnlit;\n  uniform float uTexOn;\n  uniform sampler2D uTex;\n  uniform highp vec3 uTint;\n  uniform float uTide;\n  uniform float uTime;\n  uniform float uFloor;\n  float hash21(vec2 p) {\n    p = fract(p * vec2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n  }\n  float vnoise(vec2 p) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),\n               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);\n  }\n  vec3 tideFloor(vec2 uv, vec3 tex) {\n    float t = clamp(uTide, 0.0, 1.0);\n    vec3 night = vec3(0.035, 0.015, 0.27);\n    vec3 mid = vec3(0.055, 0.022, 0.44);\n    vec3 base = mix(night, mid, smoothstep(0.0, 0.5, t));\n    float detail = 0.94 + 0.14 * dot(tex, vec3(0.299, 0.587, 0.114));\n    base *= detail;\n    // Ember veins: ridged deterministic noise, widening with tide.\n    float n = vnoise(uv * vec2(14.0, 22.0)) * 0.65\n            + vnoise(uv * vec2(34.0, 52.0)) * 0.35;\n    float ridge = 1.0 - abs(n * 2.0 - 1.0);\n    float veinSpread = smoothstep(0.0, 0.76, t);\n    float width = mix(0.996, 0.968, veinSpread);\n    float vein = smoothstep(width, 1.0, ridge);\n    float pulse = 0.85 + 0.15 * sin(uTime * 2.0);\n    float veinBase = mix(0.05, 0.13, smoothstep(0.0, 0.5, t));\n    float veinAlpha = veinBase * pulse;\n    vec3 ember = vec3(1.0, 0.478, 0.180);     // #FF7A2E\n    base = mix(base, ember, vein * veinAlpha);\n    // Orange pools around drain + inlanes from 76% up.\n    float poolAmt = smoothstep(0.60, 0.85, t);\n    float dDrain = length((uv - vec2(0.50, 0.97)) * vec2(1.0, 1.6));\n    float dInL = length((uv - vec2(0.16, 0.88)) * vec2(1.0, 1.6));\n    float dInR = length((uv - vec2(0.84, 0.88)) * vec2(1.0, 1.6));\n    float pool = max(smoothstep(0.30, 0.02, dDrain),\n                 max(smoothstep(0.22, 0.02, dInL), smoothstep(0.22, 0.02, dInR)));\n    base = mix(base, ember * 0.9, pool * poolAmt * (0.08 + 0.1 * n));\n    // Liquid gold at full tide: #E08A2A with flowing #FFD36B noise.\n    float goldAmt = smoothstep(0.76, 1.0, t);\n    float flow = vnoise(uv * vec2(9.0, 14.0) + vec2(0.0, -uTime * 0.05));\n    vec3 gold = mix(vec3(0.878, 0.541, 0.165), vec3(1.0, 0.827, 0.420),\n                    smoothstep(0.35, 0.85, flow));\n    gold *= 0.85 + 0.30 * detail;\n    base = mix(base, gold, goldAmt * 0.04);\n    // Veins keep burning through the gold.\n    base = mix(base, vec3(1.0, 0.90, 0.55), vein * goldAmt * 0.22);\n    return base;\n  }\n  void main() {\n    vec3 col = uTint * vColor;\n    vec3 tex = texture2D(uTex, vUv).rgb;\n    if (uFloor > 0.5) col = tideFloor(vUv, tex);\n    else if (uTexOn > 0.5) col *= tex;\n    if (uUnlit < 0.5) {\n      // v1.0.5 relight: one warm lantern-gold key light, a warm\n      // hemisphere ambient (lit decks bounce gold, shadowed hulls\n      // fall to warm umber — never flat blue), and a hot specular\n      // core so brass, lamps and wet rails burn at thumbnail size.\n      vec3 n = normalize(vNormal);\n      vec3 sunDir = normalize(uSun);\n      float diff = max(dot(n, sunDir), 0.0);\n      vec3 amb = mix(vec3(0.32, 0.27, 0.24), vec3(0.56, 0.47, 0.34), n.y * 0.5 + 0.5);\n      col *= amb + vec3(1.22, 0.98, 0.63) * diff;\n      vec3 vdir = normalize(uCamPos - vWorld);\n      vec3 hv = normalize(sunDir + vdir);\n      float spec = pow(max(dot(n, hv), 0.0), 28.0);\n      col += vec3(1.0, 0.78, 0.44) * spec * 0.38;\n      float rim = pow(1.0 - abs(dot(n, vdir)), 2.0);\n      col += vec3(1.0, 0.84, 0.58) * rim * 0.10;\n      // Filmic exposure: highlights roll off to hot cores instead\n      // of clipping flat, shadows keep their warmth.\n      col = 1.0 - exp(-col * 1.75);\n      float lum = dot(col, vec3(0.299, 0.587, 0.114));\n      col = mix(vec3(lum), col, 1.12);\n    }\n    float f = smoothstep(uFogNear, uFogFar, vDist);\n    col = mix(col, uFogColor, f * 0.65);\n    gl_FragColor = vec4(col, uAlpha);\n  }\n")),
+n.linkProgram(o),!n.getProgramParameter(o,n.LINK_STATUS))throw new Error("program link: "+n.getProgramInfoLog(o));n.useProgram(o)
+;const r=e=>n.getAttribLocation(o,e),a=e=>n.getUniformLocation(o,e),i={aPos:r("aPos"),aNormal:r("aNormal"),aColor:r("aColor"),aUv:r("aUv"),uMVP:a("uMVP"),uModel:a("uModel"),
+uNormal:a("uNormal"),uCamPos:a("uCamPos"),uSun:a("uSun"),uFogColor:a("uFogColor"),uFogNear:a("uFogNear"),uFogFar:a("uFogFar"),uAlpha:a("uAlpha"),uUnlit:a("uUnlit"),
+uTexOn:a("uTexOn"),uTint:a("uTint"),uTex:a("uTex"),uTide:a("uTide"),uTime:a("uTime"),uFloor:a("uFloor")},l=n.createTexture();return n.bindTexture(n.TEXTURE_2D,l),
+n.texImage2D(n.TEXTURE_2D,0,n.RGBA,1,1,0,n.RGBA,n.UNSIGNED_BYTE,new Uint8Array([255,255,255,255])),n.enable(n.DEPTH_TEST),n.enable(n.BLEND),
+n.blendFunc(n.SRC_ALPHA,n.ONE_MINUS_SRC_ALPHA),{gl:n,prog:o,loc:i,white:l}}export function updateTexture(e,t,n){e.bindTexture(e.TEXTURE_2D,t),
+e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,n)}export function makeTexture(e,t){const n=e.createTexture();return e.bindTexture(e.TEXTURE_2D,n),
+e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,t),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),
+e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR),
+e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.LINEAR),n}export class MeshBuilder{constructor(){this.data=[]}tri(e,t,n,o,r=[0,0],a=[1,0],i=[0,1]){
+const l=t[0]-e[0],u=t[1]-e[1],s=t[2]-e[2],c=n[0]-e[0],m=n[1]-e[1],v=n[2]-e[2];let h=u*v-s*m,f=s*c-l*v,d=l*m-u*c;const p=Math.hypot(h,f,d)||1;h/=p,f/=p,d/=p;const T=(e,t)=>{
+this.data.push(e[0],e[1],e[2],h,f,d,o[0],o[1],o[2],t[0],t[1])};T(e,r),T(t,a),T(n,i)}quad(e,t,n,o,r,a=null){const i=a||[[0,0],[1,0],[1,1],[0,1]];this.tri(e,t,n,r,i[0],i[1],i[2]),
+this.tri(e,n,o,r,i[0],i[2],i[3])}box(e,t,n,o,r,a,i,l=null,u=null){const s=e-o/2,c=e+o/2,m=t-r/2,v=t+r/2,h=n-a/2,f=n+a/2,d=l||i,p=u||i;this.quad([s,v,f],[c,v,f],[c,v,h],[s,v,h],d),
+this.quad([s,m,h],[c,m,h],[c,m,f],[s,m,f],p),this.quad([s,m,f],[c,m,f],[c,v,f],[s,v,f],i),this.quad([c,m,h],[s,m,h],[s,v,h],[c,v,h],i),this.quad([c,m,f],[c,m,h],[c,v,h],[c,v,f],i),
+this.quad([s,m,h],[s,m,f],[s,v,f],[s,v,h],i)}prism(e,t,n,o,r,a,i,l,u=null){
+const s=n-e,c=o-t,m=Math.hypot(s,c)||1,v=-c/m*(i/2),h=s/m*(i/2),f=r+a,d=[e+v,r,t+h],p=[n+v,r,o+h],T=[n-v,r,o-h],g=[e-v,r,t-h],x=[e+v,f,t+h],A=[n+v,f,o+h],E=[n-v,f,o-h],b=[e-v,f,t-h]
+;this.quad(x,A,E,b,u||l),this.quad(p,T,E,A,l),this.quad(d,x,b,g,l),this.quad(g,b,E,T,l),this.quad(d,p,A,x,l)}cylinder(e,t,n,o,r,a,i=null,l=18){const u=i||a;for(let i=0;i<l;i+=1){
+const s=i/l*Math.PI*2,c=(i+1)/l*Math.PI*2,m=[e+n*Math.cos(s),o,t+n*Math.sin(s)],v=[e+n*Math.cos(c),o,t+n*Math.sin(c)],h=[m[0],o+r,m[2]],f=[v[0],o+r,v[2]];this.quad(v,m,h,f,a),
+this.tri([e,o+r,t],f,h,u,[.5,.5],[.5+.5*Math.cos(c),.5+.5*Math.sin(c)],[.5+.5*Math.cos(s),.5+.5*Math.sin(s)])}}sphere(e,t,n,o,r,a=10,i=14){for(let l=0;l<a;l+=1){
+const u=l/a*Math.PI,s=(l+1)/a*Math.PI;for(let a=0;a<i;a+=1){
+const l=a/i*Math.PI*2,c=(a+1)/i*Math.PI*2,m=(r,a)=>[e+o*Math.sin(r)*Math.cos(a),t+o*Math.cos(r),n+o*Math.sin(r)*Math.sin(a)];this.quad(m(u,l),m(u,c),m(s,c),m(s,l),r)}}}build(e){
+const t=new Float32Array(this.data),n=e.createBuffer();return e.bindBuffer(e.ARRAY_BUFFER,n),e.bufferData(e.ARRAY_BUFFER,t,e.STATIC_DRAW),{buf:n,count:t.length/11}}}
+export function drawMesh(e,t,n={}){const{gl:o,loc:r}=e;o.bindBuffer(o.ARRAY_BUFFER,t.buf),o.enableVertexAttribArray(r.aPos),o.enableVertexAttribArray(r.aNormal),
+o.enableVertexAttribArray(r.aColor),o.enableVertexAttribArray(r.aUv),o.vertexAttribPointer(r.aPos,3,o.FLOAT,!1,44,0),o.vertexAttribPointer(r.aNormal,3,o.FLOAT,!1,44,12),
+o.vertexAttribPointer(r.aColor,3,o.FLOAT,!1,44,24),o.vertexAttribPointer(r.aUv,2,o.FLOAT,!1,44,36),o.uniformMatrix4fv(r.uModel,!1,n.model||e.identity),
+o.uniformMatrix3fv(r.uNormal,!1,n.normal||e.identity3),o.uniform1f(r.uAlpha,n.alpha??1),o.uniform1f(r.uUnlit,n.unlit?1:0),o.uniform1f(r.uTexOn,n.texture?1:0);const a=n.floor?1:0
+;o.uniform1f(r.uFloor,a);const i=n.tint?n.tint:[1,1,1];o.uniform3f(r.uTint,...i),o.bindTexture(o.TEXTURE_2D,n.texture||e.white),o.drawArrays(o.TRIANGLES,0,t.count)}

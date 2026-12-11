@@ -1,368 +1,44 @@
-// TIDELOCK rules. Two counters run the game: SCORE (banked, safe) and
-// IN THE HOLD (points earned since the last bank, at risk). A FERRY RAMP shot
-// banks the hold at full value; a drain keeps only 10% of it — the rest has
-// DRIFTED. The tide gauge is the build-up meter: at full tide the gate
-// opens for 20 s and the gold lane pays the jackpot. applyEvent turns
-// physics events into points and returns hardware actions for game.js.
-
-import { createMeta } from './meta.js';
-import {
-  FERRY, aboardCount, boardingLeft, createLastFerry,
-  ferryObserve, ferryShot, ferryWager, updateLastFerry,
-} from './ferry.js';
-import { GATE_WINDOW, gateIsOpen, tideMult } from './tide.js';
-import { bankHold } from './hold.js';
-
-export { GATE_WINDOW, gateIsOpen, tideMult, tideTier }
-  from './tide.js';
-export { DRAIN_KEEP, bankHold, settleDrain }
-  from './hold.js';
-
-export const POINTS = {
-  bumper: 100,
-  sling: 50,
-  laneNew: 250,
-  laneLit: 100,
-  tideWord: 2500,
-  spinnerPass: 60,
-  ramp: 1000,
-  lock: 500,
-  goldLane: 300,
-  jackpot: 50000,
-  inlane: 150,
-  skillShot: 5000,
-  target: 200,
-  beacon: 40,
-};
-
-export const BALL_SAVE = 8; // seconds of drain protection after each serve
-
-export function createRules(best = 0, savedMeta = null) {
-  return {
-    score: 0, // banked and safe
-    hold: 0, // earned since the last bank, at risk
-    best,
-    meta: savedMeta ?? createMeta(), // campaign layer (game/meta.js)
-    ballNumber: 1,
-    ballsTotal: 3,
-    over: false,
-    tide: 0,
-    tidePeak: 0,
-    tideFullAt: null, // run-clock second the tide first ran molten (Captain's Log)
-    ebbAcc: 0, // seconds accumulated toward the next -1 ebb tick
-    ballTierPeak: 0, // best tide tier rank reached this ball (0 SLACK, 1 RISING, 2 FULL)
-    wordBonus: 0, // end-of-ball bonus earned by T-I-D-E completions this ball
-    order: null, // HARBOUR ORDER chosen for this ball, or null on ball 1
-    cargoArmed: false, // LOAD CARGO: the next bank pays x1.5
-    ballSaveOverride: null, // LIGHT THE LAMP: ball save seconds for this ball
-    nudgeLimit: 3, // RIDE THE STORM: 2 nudges tilt this ball
-    stormRide: false, // RIDE THE STORM: a locked ball carries to the next ball
-    letters: { T: false, I: false, D: false, E: false },
-    gateTimer: 0,
-    multiball: false,
-    lockCount: 0,
-    now: 0,
-    serveAt: -99,
-    saveUsed: false,
-    launchCharge: -1,
-    launchAt: -99,
-    tilted: false,
-    nudgeTimes: [],
-    spinsSinceKick: 0,
-    banner: null, // { text, sub, until }
-    ballBanked: 0, // hold banked during the current ball (for the drain log)
-    shotPoints: {}, // display name -> gross points earned (into the hold)
-    shotCounts: {}, // display name -> times hit
-    drainLog: [], // newest first: { ball, where, banked, hold, kept, drifted }
-    missions: { tideWords: 0, ramps: 0, locks: 0, multiballs: 0, jackpots: 0 },
-    ordersDone: 0, // harbour orders worked off (a bank while an order stands)
-    lastFerry: createLastFerry(7),
-  };
-}
-
-function fmt(n) {
-  return Math.round(n).toLocaleString('en-US');
-}
-
-/** Base shot values are multiplied by the tide tier at the moment of the shot. */
-function addPoints(state, source, base) {
-  const n = base * tideMult(state);
-  state.hold += n;
-  state.shotPoints[source] = (state.shotPoints[source] || 0) + n;
-  state.shotCounts[source] = (state.shotCounts[source] || 0) + 1;
-  // The same hit counts toward the career CARGO MANIFEST (game/meta.js).
-  state.meta.career[source] = (state.meta.career[source] || 0) + 1;
-  // While THE LAST FERRY boards, a named shot puts its soul aboard;
-  // a shot lit by the open gate or a standing letter brings two.
-  const lit = state.gateTimer > 0
-    || (source.endsWith('-LANE') && state.letters[source[0]]);
-  ferryShot(state.lastFerry, source, lit);
-}
-
-function carryPassengers(state, n) {
-  state.meta.passengersTonight += n;
-  state.meta.passengersTotal += n;
-}
-
-function noteTier(state) {
-  state.ballTierPeak = Math.max(state.ballTierPeak, tideMult(state) - 1);
-}
-
-function showBanner(state, text, sub, seconds = 2.2) {
-  state.banner = { text, sub, until: state.now + seconds };
-}
-
-function raiseTide(state, amount) {
-  if (state.gateTimer > 0) return; // already full while the gate is open
-  state.tide = Math.min(100, state.tide + amount);
-  state.tidePeak = Math.max(state.tidePeak, state.tide);
-  noteTier(state);
-  if (state.tide >= 100) {
-    if (state.tideFullAt == null) state.tideFullAt = state.now;
-    state.gateTimer = GATE_WINDOW;
-    const gateSub = 'THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE';
-    showBanner(state, 'FULL TIDE!', gateSub, 2.6);
-  }
-}
-
-export function updateRules(state, dt) {
-  state.now += dt;
-  // THE LAST FERRY rides the same fixed-step clock: watch for the
-  // priming conditions, advance the mode, and pay the settled bonus
-  // into the safe score exactly once.
-  const lf = state.lastFerry;
-  if (ferryObserve(lf, {
-    night: state.meta.night, tide: state.tide,
-    ordersDone: state.ordersDone, hold: state.hold,
-  })) {
-    showBanner(state, 'THE LAST FERRY!', 'THE TIDE RUNS MOLTEN — BOARD HER SOULS', 3);
-  }
-  const ferryEvent = updateLastFerry(lf, dt);
-  if (ferryEvent === 'boarding') {
-    showBanner(state, 'BOARD THE LAST FERRY', 'EVERY NAMED SHOT PUTS A SOUL ABOARD', 2.6);
-  } else if (ferryEvent === 'result' && !lf.settled) {
-    lf.settled = true;
-    state.score += lf.result.bonus;
-    carryPassengers(state, lf.result.aboard);
-    showBanner(state, 'THE LAST FERRY SAILED',
-      `${lf.result.aboard} OF 12 ABOARD · FERRY BONUS +${fmt(lf.result.bonus)}`, 3.4);
-  }
-  if (state.gateTimer > 0) {
-    state.gateTimer -= dt;
-    if (state.gateTimer <= 0) {
-      state.gateTimer = 0;
-      state.tide = 55; // the tide falls once the ferry has gone
-    }
-  } else if (state.tide > 0) {
-    // The tide ebbs while the gate is shut: -1 per 3 seconds of play.
-    state.ebbAcc += dt;
-    while (state.ebbAcc >= 3) {
-      state.ebbAcc -= 3;
-      state.tide = Math.max(0, state.tide - 1);
-    }
-  }
-  if (state.banner && state.now > state.banner.until) state.banner = null;
-}
-
-/** Effective ball-save seconds for the current ball (LIGHT THE LAMP: 14;
- * the ledger's LONGER LAMPLIGHT upgrade raises the base 8 s to 11 s). */
-export function ballSaveFor(state) {
-  if (state.ballSaveOverride != null) return state.ballSaveOverride;
-  return state.meta.upgrades.lamplight ? BALL_SAVE + 3 : BALL_SAVE;
-}
-
-export function onServe(state) {
-  state.serveAt = state.now;
-  state.saveUsed = false;
-  state.tilted = false;
-  state.nudgeTimes = [];
-  state.launchCharge = -1;
-}
-
-export function onLaunch(state, charge) {
-  state.launchCharge = charge;
-  state.launchAt = state.now;
-}
-
-/** A TILT is the Nth hard nudge inside 4 s (3, or 2 on RIDE THE STORM). */
-export function onNudge(state) {
-  state.nudgeTimes = state.nudgeTimes.filter((t) => state.now - t < 4);
-  state.nudgeTimes.push(state.now);
-  if (state.nudgeTimes.length >= state.nudgeLimit) {
-    state.tilted = true;
-    showBanner(state, 'TILT!', 'THE TABLE GOES DARK — BALL LOST', 2);
-    return true;
-  }
-  return false;
-}
-
-/** The cyan NOW line: the single most urgent true fact about the table. */
-export function statusLine(state) {
-  const lf = state.lastFerry;
-  if (lf.phase === FERRY.BOARDING) {
-    const aboard = aboardCount(lf);
-    const left = Math.ceil(boardingLeft(lf));
-    return `BOARD THE LAST FERRY — ${aboard} OF 12 ABOARD · ${left}s`;
-  }
-  const phaseLines = {
-    [FERRY.RISING]: 'THE MOLTEN TIDE RISES — THE LAST FERRY COMES',
-    [FERRY.DEPARTING]: 'THE LAST FERRY SAILS — COUNT HER SOULS',
-  };
-  if (phaseLines[lf.phase]) return phaseLines[lf.phase];
-  if (state.over) return ['GAME OVER', 'THE EMBERS SLEEP'].join(' — ');
-  if (state.tilted) return 'TILT — TABLE DARK, BALL LOST';
-  if (state.gateTimer > 0) {
-    const gateLeft = Math.ceil(state.gateTimer);
-    return `FURNACE GATE OPEN ${gateLeft}s — GOLD LANE LIT`;
-  }
-  if (state.multiball) return 'STORM MULTIBALL — TWO BALLS LIVE';
-  const save = ballSaveFor(state);
-  if (state.now - state.serveAt < save && state.ballNumber > 0) {
-    return `BALL SAVE ${Math.ceil(save - (state.now - state.serveAt))}s`;
-  }
-  if (state.lockCount === 1) return 'ONE BALL LOCKED — ONE MORE FOR STORM MULTIBALL';
-  if (state.hold > 0) return `HOLD AT RISK — FERRY RAMP BANKS ${fmt(state.hold)}`;
-  return 'RAISE THE TIDE — BUMPERS +6 · LANES +8';
-}
-
-/** The live arithmetic chip: what the lit shot pays, from current state. */
-export function formulaLine(state) {
-  const lf = state.lastFerry;
-  if (lf.phase === FERRY.BOARDING || lf.phase === FERRY.DEPARTING) {
-    const w = ferryWager(lf);
-    return `${w.aboard} PASSENGERS × HOLD ${fmt(w.hold)} = ${fmt(w.bonus)} · ${fmt(w.atRisk)} LEFT BEHIND`;
-  }
-  if (state.gateTimer > 0) {
-    const pay = POINTS.jackpot * tideMult(state);
-    return `GOLD LANE ${fmt(POINTS.jackpot)} × TIDE FULL x${tideMult(state)} = ${fmt(pay)} · INTO THE HOLD`;
-  }
-  if (state.hold > 0) {
-    return `FERRY RAMP BANKS ${fmt(state.hold)} → SCORE · A DRAIN KEEPS ONLY ${fmt(state.hold * DRAIN_KEEP)}`;
-  }
-  const t = tideTier(state);
-  return `SHOTS PAY BASE × TIDE TIER — NOW ${t.label} x${t.mult} · BUOY ${fmt(POINTS.bumper * t.mult)}`;
-}
-
-const LANE_LETTER = { laneT: 'T', laneI: 'I', laneD: 'D', laneE: 'E' };
-const LANE_NAME = { laneT: 'T-LANE', laneI: 'I-LANE', laneD: 'D-LANE', laneE: 'E-LANE' };
-
-export function applyEvent(state, ev, actions) {
-  if (state.over) return;
-  switch (ev.type) {
-    case 'bumper':
-      addPoints(state, 'BUOY BUMPERS', POINTS.bumper);
-      raiseTide(state, 6);
-      break;
-    case 'slingL':
-    case 'slingR':
-      addPoints(state, 'SLINGSHOTS', POINTS.sling);
-      raiseTide(state, 1);
-      break;
-    case 'target':
-      addPoints(state, 'WHARF TARGETS', POINTS.target);
-      raiseTide(state, 5);
-      break;
-    case 'beacon':
-      addPoints(state, 'HARBOUR BEACON', POINTS.beacon);
-      raiseTide(state, 1);
-      break;
-    case 'sensor':
-      applySensor(state, ev, actions);
-      break;
-    case 'rampDone': {
-      addPoints(state, 'FERRY RAMP', POINTS.ramp);
-      state.missions.ramps += 1;
-      if (state.order) state.ordersDone += 1; // the standing order is worked off
-      carryPassengers(state, 5); // a banked hold sends the ferry out loaded
-      raiseTide(state, 10);
-      const banked = bankHold(state);
-      showBanner(state, 'HOLD BANKED!', `FERRY RAMP BANKED +${fmt(banked)}`, 1.8);
-      break;
-    }
-    default:
-      break;
-  }
-}
-
-function applySensor(state, ev, actions) {
-  const letter = LANE_LETTER[ev.id];
-  if (letter) {
-    if (state.launchCharge >= 0.42 && state.launchCharge <= 0.58 && state.now - state.launchAt < 3.5) {
-      addPoints(state, 'SKILL SHOT', POINTS.skillShot);
-      showBanner(state, 'SKILL SHOT!', `+${fmt(POINTS.skillShot)} INTO THE HOLD`, 1.8);
-      state.launchCharge = -1;
-    }
-    if (!state.letters[letter]) {
-      state.letters[letter] = true;
-      // GILDED LANES (harbour ledger): new letters pay 400 instead of 250.
-      addPoints(state, LANE_NAME[ev.id], state.meta.upgrades.gilded ? 400 : POINTS.laneNew);
-      raiseTide(state, 8);
-      if (Object.values(state.letters).every(Boolean)) {
-        state.letters = { T: false, I: false, D: false, E: false };
-        addPoints(state, 'TIDE WORD', POINTS.tideWord);
-        state.wordBonus += 5000; // a TIDE completion banks a fixed end-of-ball bonus
-        state.missions.tideWords += 1;
-        raiseTide(state, 25);
-        showBanner(state, 'TIDE COMPLETE!', '+5,000 END-OF-BALL BONUS', 2);
-      }
-    } else {
-      addPoints(state, LANE_NAME[ev.id], POINTS.laneLit);
-      raiseTide(state, 3);
-    }
-    return;
-  }
-  switch (ev.id) {
-    case 'spinner':
-      addPoints(state, 'PROPELLER', POINTS.spinnerPass);
-      state.spinsSinceKick += 6;
-      raiseTide(state, 2);
-      if (state.spinsSinceKick >= 10) actions.push({ action: 'armKickback' });
-      break;
-    case 'goldLane':
-      if (gateIsOpen(state)) {
-        const pay = POINTS.jackpot * tideMult(state);
-        const jackpotName = 'FURNACE JACKPOT';
-        addPoints(state, jackpotName, pay);
-        state.missions.jackpots += 1;
-        carryPassengers(state, 15); // the jackpot sailing takes a full deck
-        state.gateTimer = 0;
-        state.tide = 35;
-        const jackpotSub = `+${fmt(pay)} INTO THE HOLD`;
-        showBanner(state, 'FURNACE JACKPOT!', jackpotSub, 3.2);
-      } else {
-        addPoints(state, 'GOLD LANE', POINTS.goldLane);
-        raiseTide(state, 4);
-      }
-      break;
-    case 'lock': {
-      const speed = Math.hypot(ev.ball.vx, ev.ball.vy);
-      if (!state.multiball && speed < 320) {
-        addPoints(state, 'BALL LOCK', POINTS.lock);
-        state.missions.locks += 1;
-        if (state.lockCount === 0) {
-          state.lockCount = 1;
-          actions.push({ action: 'holdBall', ball: ev.ball }, { action: 'serve' });
-          showBanner(state, 'BALL LOCKED', 'ONE MORE LOCK STARTS STORM MULTIBALL', 2);
-        } else {
-          state.lockCount = 0;
-          state.multiball = true;
-          state.missions.multiballs += 1;
-          actions.push({ action: 'startMultiball', ball: ev.ball });
-          showBanner(state, 'STORM MULTIBALL!', 'TWO BALLS ON THE TABLE', 2.4);
-        }
-      }
-      break;
-    }
-    case 'kickback':
-      state.shotCounts['HARBOUR WALL'] = (state.shotCounts['HARBOUR WALL'] || 0) + 1;
-      state.meta.career['HARBOUR WALL'] = (state.meta.career['HARBOUR WALL'] || 0) + 1;
-      actions.push({ action: 'kickback', ball: ev.ball });
-      break;
-    case 'inlaneL':
-    case 'inlaneR':
-      addPoints(state, 'WHARF INLANES', POINTS.inlane);
-      break;
-    default:
-      break;
-  }
-}
+// EMBERTIDE rules: scoring, tide, gate, hold, orders, drains.
+import{createMeta as e}from"./meta.js"
+;import{FERRY as t,aboardCount as n,boardingLeft as a,createLastFerry as r,ferryObserve as l,ferryShot as o,ferryWager as s,updateLastFerry as i}from"./ferry.js"
+;import{GATE_WINDOW as T,gateIsOpen as E,tideMult as L}from"./tide.js";import{bankHold as c}from"./hold.js";export{GATE_WINDOW,gateIsOpen,tideMult,tideTier}from"./tide.js"
+;export{DRAIN_KEEP,bankHold,settleDrain}from"./hold.js";export const POINTS={bumper:100,sling:50,laneNew:250,laneLit:100,tideWord:2500,spinnerPass:60,ramp:1e3,lock:500,
+goldLane:300,jackpot:5e4,inlane:150,skillShot:5e3,target:200,beacon:40};export const BALL_SAVE=8;export function createRules(t=0,n=null){return{score:0,hold:0,best:t,meta:n??e(),
+ballNumber:1,ballsTotal:3,over:!1,tide:0,tidePeak:0,tideFullAt:null,ebbAcc:0,ballTierPeak:0,wordBonus:0,order:null,cargoArmed:!1,ballSaveOverride:null,nudgeLimit:3,stormRide:!1,
+letters:{T:!1,I:!1,D:!1,E:!1},gateTimer:0,multiball:!1,lockCount:0,now:0,serveAt:-99,saveUsed:!1,launchCharge:-1,launchAt:-99,tilted:!1,nudgeTimes:[],spinsSinceKick:0,banner:null,
+ballBanked:0,shotPoints:{},shotCounts:{},drainLog:[],missions:{tideWords:0,ramps:0,locks:0,multiballs:0,jackpots:0},ordersDone:0,lastFerry:r(7)}}function u(e){
+return Math.round(e).toLocaleString("en-US")}function A(e,t,n){const a=n*L(e);e.hold+=a,e.shotPoints[t]=(e.shotPoints[t]||0)+a,e.shotCounts[t]=(e.shotCounts[t]||0)+1,
+e.meta.career[t]=(e.meta.career[t]||0)+1;const r=e.gateTimer>0||t.endsWith("-LANE")&&e.letters[t[0]];o(e.lastFerry,t,r)}function O(e,t){e.meta.passengersTonight+=t,
+e.meta.passengersTotal+=t}function S(e,t,n,a=2.2){e.banner={text:t,sub:n,until:e.now+a}}function d(e,t){!(e.gateTimer>0)&&(e.tide=Math.min(100,e.tide+t),
+e.tidePeak=Math.max(e.tidePeak,e.tide),function(e){e.ballTierPeak=Math.max(e.ballTierPeak,L(e)-1)}(e),e.tide>=100)&&(null==e.tideFullAt&&(e.tideFullAt=e.now),e.gateTimer=T,
+S(e,"FULL TIDE!","THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE",2.6))}export function updateRules(e,t){e.now+=t;const n=e.lastFerry;l(n,{night:e.meta.night,tide:e.tide,
+ordersDone:e.ordersDone,hold:e.hold})&&S(e,"THE LAST FERRY!","THE TIDE RUNS MOLTEN — BOARD HER SOULS",3);const a=i(n,t)
+;if("boarding"===a?S(e,"BOARD THE LAST FERRY","EVERY NAMED SHOT PUTS A SOUL ABOARD",2.6):"result"!==a||n.settled||(n.settled=!0,e.score+=n.result.bonus,O(e,n.result.aboard),
+S(e,"THE LAST FERRY SAILED",`${n.result.aboard} OF 12 ABOARD · FERRY BONUS +${u(n.result.bonus)}`,3.4)),e.gateTimer>0)e.gateTimer-=t,e.gateTimer<=0&&(e.gateTimer=0,
+e.tide=55);else if(e.tide>0)for(e.ebbAcc+=t;e.ebbAcc>=3;)e.ebbAcc-=3,e.tide=Math.max(0,e.tide-1);e.banner&&e.now>e.banner.until&&(e.banner=null)}export function ballSaveFor(e){
+return null!=e.ballSaveOverride?e.ballSaveOverride:e.meta.upgrades.lamplight?11:8}export function onServe(e){e.serveAt=e.now,e.saveUsed=!1,e.tilted=!1,e.nudgeTimes=[],
+e.launchCharge=-1}export function onLaunch(e,t){e.launchCharge=t,e.launchAt=e.now}export function onNudge(e){return e.nudgeTimes=e.nudgeTimes.filter(t=>e.now-t<4),
+e.nudgeTimes.push(e.now),e.nudgeTimes.length>=e.nudgeLimit&&(e.tilted=!0,S(e,"TILT!","THE TABLE GOES DARK — BALL LOST",2),!0)}export function statusLine(e){const r=e.lastFerry
+;if(r.phase===t.BOARDING)return`BOARD THE LAST FERRY — ${n(r)} OF 12 ABOARD · ${Math.ceil(a(r))}s`;const l={[t.RISING]:"THE MOLTEN TIDE RISES — THE LAST FERRY COMES",
+[t.DEPARTING]:"THE LAST FERRY SAILS — COUNT HER SOULS"};if(l[r.phase])return l[r.phase];if(e.over)return["GAME OVER","THE EMBERS SLEEP"].join(" — ")
+;if(e.tilted)return"TILT — TABLE DARK, BALL LOST";if(e.gateTimer>0)return`FURNACE GATE OPEN ${Math.ceil(e.gateTimer)}s — GOLD LANE LIT`
+;if(e.multiball)return"STORM MULTIBALL — TWO BALLS LIVE";const o=ballSaveFor(e)
+;return e.now-e.serveAt<o&&e.ballNumber>0?`BALL SAVE ${Math.ceil(o-(e.now-e.serveAt))}s`:1===e.lockCount?"ONE BALL LOCKED — ONE MORE FOR STORM MULTIBALL":e.hold>0?`HOLD AT RISK — FERRY RAMP BANKS ${u(e.hold)}`:"RAISE THE TIDE — BUMPERS +6 · LANES +8"
+}export function formulaLine(e){const n=e.lastFerry;if(n.phase===t.BOARDING||n.phase===t.DEPARTING){const e=s(n)
+;return`${e.aboard} PASSENGERS × HOLD ${u(e.hold)} = ${u(e.bonus)} · ${u(e.atRisk)} LEFT BEHIND`}if(e.gateTimer>0){const t=POINTS.jackpot*L(e)
+;return`GOLD LANE ${u(POINTS.jackpot)} × TIDE FULL x${L(e)} = ${u(t)} · INTO THE HOLD`}
+if(e.hold>0)return`FERRY RAMP BANKS ${u(e.hold)} → SCORE · A DRAIN KEEPS ONLY ${u(e.hold*DRAIN_KEEP)}`;const a=tideTier(e)
+;return`SHOTS PAY BASE × TIDE TIER — NOW ${a.label} x${a.mult} · BUOY ${u(POINTS.bumper*a.mult)}`}const R={laneT:"T",laneI:"I",laneD:"D",laneE:"E"},N={laneT:"T-LANE",
+laneI:"I-LANE",laneD:"D-LANE",laneE:"E-LANE"};export function applyEvent(e,t,n){if(!e.over)switch(t.type){case"bumper":A(e,"BUOY BUMPERS",POINTS.bumper),d(e,6);break;case"slingL":
+case"slingR":A(e,"SLINGSHOTS",POINTS.sling),d(e,1);break;case"target":A(e,"WHARF TARGETS",POINTS.target),d(e,5);break;case"beacon":A(e,"HARBOUR BEACON",POINTS.beacon),d(e,1);break
+;case"sensor":!function(e,t,n){const a=R[t.id];if(a)return e.launchCharge>=.42&&e.launchCharge<=.58&&e.now-e.launchAt<3.5&&(A(e,"SKILL SHOT",POINTS.skillShot),
+S(e,"SKILL SHOT!",`+${u(POINTS.skillShot)} INTO THE HOLD`,1.8),e.launchCharge=-1),void(e.letters[a]?(A(e,N[t.id],POINTS.laneLit),d(e,3)):(e.letters[a]=!0,
+A(e,N[t.id],e.meta.upgrades.gilded?400:POINTS.laneNew),d(e,8),Object.values(e.letters).every(Boolean)&&(e.letters={T:!1,I:!1,D:!1,E:!1},A(e,"TIDE WORD",POINTS.tideWord),
+e.wordBonus+=5e3,e.missions.tideWords+=1,d(e,25),S(e,"TIDE COMPLETE!","+5,000 END-OF-BALL BONUS",2))));switch(t.id){case"spinner":A(e,"PROPELLER",POINTS.spinnerPass),
+e.spinsSinceKick+=6,d(e,2),e.spinsSinceKick>=10&&n.push({action:"armKickback"});break;case"goldLane":if(E(e)){const t=POINTS.jackpot*L(e);A(e,"FURNACE JACKPOT",t),
+e.missions.jackpots+=1,O(e,15),e.gateTimer=0,e.tide=35,S(e,"FURNACE JACKPOT!",`+${u(t)} INTO THE HOLD`,3.2)}else A(e,"GOLD LANE",POINTS.goldLane),d(e,4);break;case"lock":{
+const a=Math.hypot(t.ball.vx,t.ball.vy);!e.multiball&&a<320&&(A(e,"BALL LOCK",POINTS.lock),e.missions.locks+=1,0===e.lockCount?(e.lockCount=1,n.push({action:"holdBall",ball:t.ball
+},{action:"serve"}),S(e,"BALL LOCKED","ONE MORE LOCK STARTS STORM MULTIBALL",2)):(e.lockCount=0,e.multiball=!0,e.missions.multiballs+=1,n.push({action:"startMultiball",ball:t.ball
+}),S(e,"STORM MULTIBALL!","TWO BALLS ON THE TABLE",2.4)));break}case"kickback":e.shotCounts["HARBOUR WALL"]=(e.shotCounts["HARBOUR WALL"]||0)+1,
+e.meta.career["HARBOUR WALL"]=(e.meta.career["HARBOUR WALL"]||0)+1,n.push({action:"kickback",ball:t.ball});break;case"inlaneL":case"inlaneR":A(e,"WHARF INLANES",POINTS.inlane)}
+}(e,t,n);break;case"rampDone":A(e,"FERRY RAMP",POINTS.ramp),e.missions.ramps+=1,e.order&&(e.ordersDone+=1),O(e,5),d(e,10),S(e,"HOLD BANKED!",`FERRY RAMP BANKED +${u(c(e))}`,1.8)}}

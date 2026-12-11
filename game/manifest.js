@@ -1,30 +1,5 @@
-// manifest.js — the Cargo Manifest meta layer: career hit counters
-// load 48 cargo pieces and stamp 144 harbour marks across categories.
-// Progress is derived from counters, never stored twice. No DOM.
-
-import { CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL } from './meta.js';
-
-function categoryHits(career, category) {
-  return category.sources.reduce((n, s) => n + (career[s] || 0), 0);
-}
-
-/** The full manifest state derived from career hit counters. */
-export function manifestProgress(career) {
-  let piecesGot = 0;
-  let marksGot = 0;
-  const categories = CARGO_CATEGORIES.map((c) => {
-    const hits = categoryHits(career, c);
-    const pieces = c.pieces.map((p) => ({ ...p, got: hits >= p.need }));
-    const got = pieces.filter((p) => p.got).length;
-    const marks = pieces.filter((p) => p.got).reduce((m, p) => m + p.marks, 0);
-    piecesGot += got;
-    marksGot += marks;
-    return { name: c.name, sources: c.sources, hits, pieces, got, marksGot: marks };
-  });
-  return { categories, piecesGot, piecesTotal: PIECES_TOTAL, marksGot, marksTotal: MARKS_TOTAL };
-}
-
-/** Spendable harbour marks: earned by loaded pieces, minus ledger spend. */
-export function marksBalance(state) {
-  return manifestProgress(state.meta.career).marksGot - state.meta.marksSpent;
-}
+// EMBERTIDE manifest: cargo pieces and marks derived from career.
+import{CARGO_CATEGORIES as e,MARKS_TOTAL as t,PIECES_TOTAL as r}from"./meta.js";export function manifestProgress(s){let o=0,a=0;const n=e.map(e=>{const t=function(e,t){
+return t.sources.reduce((t,r)=>t+(e[r]||0),0)}(s,e),r=e.pieces.map(e=>({...e,got:t>=e.need})),n=r.filter(e=>e.got).length,m=r.filter(e=>e.got).reduce((e,t)=>e+t.marks,0)
+;return o+=n,a+=m,{name:e.name,sources:e.sources,hits:t,pieces:r,got:n,marksGot:m}});return{categories:n,piecesGot:o,piecesTotal:r,marksGot:a,marksTotal:t}}
+export function marksBalance(e){return manifestProgress(e.meta.career).marksGot-e.meta.marksSpent}

@@ -1,46 +1,5 @@
-// hold.js — IN THE HOLD: points earned since the last bank, at risk.
-// A Ferry Ramp shot banks the hold into the safe score; a drain keeps
-// only a tenth and the rest drifts. Pure state edits, no DOM.
-
-import { tideMult } from './tide.js';
-
-export const DRAIN_KEEP = 0.1; // fraction of an unbanked hold kept at a drain
-
-/** Bank the whole hold into the safe score. Returns the banked amount. */
-export function bankHold(state) {
-  const banked = state.cargoArmed ? Math.round(state.hold * 1.5) : state.hold;
-  state.cargoArmed = false; // LOAD CARGO pays on the next bank only
-  state.score += banked;
-  state.ballBanked += banked;
-  state.hold = 0;
-  return banked;
-}
-
-/** Settle the hold at a drain: the TIDE WORD bonus is paid, 10% of the
- * hold is kept, the rest drifts, and the tide itself costs 25. Logs the ball. */
-export function settleDrain(state, where) {
-  const kept = Math.round(state.hold * DRAIN_KEEP);
-  const drifted = state.hold - kept;
-  const wordBonus = state.wordBonus;
-  state.score += kept + wordBonus;
-  const entry = {
-    ball: state.ballNumber, where, banked: state.ballBanked, hold: state.hold,
-    kept, drifted, wordBonus,
-    tier: ['SLACK', 'RISING', 'FULL'][state.ballTierPeak],
-    order: state.order ?? '—',
-  };
-  state.drainLog.unshift(entry);
-  state.hold = 0;
-  state.ballBanked = 0;
-  state.wordBonus = 0;
-  state.multiball = false;
-  state.tide = Math.max(0, state.tide - 25);
-  state.ballTierPeak = tideMult(state) - 1;
-  // Per-ball order effects expire with the ball.
-  state.cargoArmed = false;
-  state.ballSaveOverride = null;
-  state.nudgeLimit = 3;
-  state.stormRide = false;
-  state.order = null;
-  return entry;
-}
+// EMBERTIDE hold economy: bank the hold or keep 10% on a drain.
+import{tideMult as r}from"./tide.js";export const DRAIN_KEEP=.1;export function bankHold(r){const o=r.cargoArmed?Math.round(1.5*r.hold):r.hold;return r.cargoArmed=!1,r.score+=o,
+r.ballBanked+=o,r.hold=0,o}export function settleDrain(o,e){const d=Math.round(.1*o.hold),l=o.hold-d,t=o.wordBonus;o.score+=d+t;const a={ball:o.ballNumber,where:e,
+banked:o.ballBanked,hold:o.hold,kept:d,drifted:l,wordBonus:t,tier:["SLACK","RISING","FULL"][o.ballTierPeak],order:o.order??"—"};return o.drainLog.unshift(a),o.hold=0,
+o.ballBanked=0,o.wordBonus=0,o.multiball=!1,o.tide=Math.max(0,o.tide-25),o.ballTierPeak=r(o)-1,o.cargoArmed=!1,o.ballSaveOverride=null,o.nudgeLimit=3,o.stormRide=!1,o.order=null,a}

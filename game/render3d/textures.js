@@ -1,466 +1,72 @@
-// textures.js — procedural canvas textures for the gen3d scene: the
-// playfield floor (water + chart scallops + lane print + gauge panel),
-// the city facade (lit windows), and the two medallion faces. All drawn
-// once at boot from the same palette; deterministic (seeded LCG).
-
-import {
-  DISCIPLINE_INK, TIDE_INK, disciplineRamp, pixelRamp, tideRamp,
-} from '../render/tidepalette.js';
-
-function stops(grad, list) {
-  for (const [at, colour] of list) grad.addColorStop(at, colour);
-  return grad;
-}
-
-function lcg(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-
-function canvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  return [c, c.getContext('2d')];
-}
-
-/** Floor texture: canvas pixels map 1:1 onto table coordinates via k.
- * Variant E passes the live tide percentage and gets Cio's tide
- * palette painted from the ramp; every other variant passes null
- * and keeps the v1.0.8 violet-indigo field byte-for-byte. */
-export function makeFloorTexture(tidePct = null, disciplined = false, pixel = false) {
-  const W = 1024;
-  const H = 1670;
-  const k = W / 720;
-  const [c, g] = canvas(W, H);
-  if (tidePct !== null) {
-    paintTideFloor(g, W, H, k, tidePct, disciplined, pixel);
-    return c;
-  }
-  const X = (x) => x * k, Y = (y) => y * k;
-  // v1.0.8 TABLE COLOUR (Cio's order: colour in kiencx's class,
-  // EMBERTIDE fiction). The v1.0.7 table measured monochrome —
-  // 2 active hue bins, top hue 94.6% of colourful pixels — against
-  // TEMPER's 8 bins / 37.8%. The fix is complementary contrast on
-  // a deep violet-indigo field: ember-orange water on the left
-  // (the molten side), teal water on the right (the cold side),
-  // violet depth between, so every lamp and ramp burns against a
-  // different ground. Luminance already beat his; hue diversity
-  // was the whole gap.
-  const grad = stops(g.createLinearGradient(0, 0, 0, H),
-    [[0, '#241254'], [0.45, '#1e0f4a'], [1, '#170b38']]);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  // Ember side (left): molten wash rising from the furnace quay.
-  const ember = stops(g.createRadialGradient(X(60), Y(760), 40, X(60), Y(760), X(560)),
-    [[0, 'rgba(255,92,12,0.66)'], [0.55, 'rgba(220,64,16,0.30)'], [1, 'rgba(214,70,24,0)']]);
-  g.fillStyle = ember;
-  g.fillRect(0, 0, W, H);
-  // Cold side (right): teal water where the tide has not yet run molten.
-  const cold = stops(g.createRadialGradient(X(700), Y(620), 40, X(700), Y(620), X(440)),
-    [[0, 'rgba(6,168,200,0.64)'], [0.55, 'rgba(8,120,160,0.28)'], [1, 'rgba(12,110,140,0)']]);
-  g.fillStyle = cold;
-  g.fillRect(0, 0, W, H);
-  // Rivet-dot texture across the whole field (the playfield is a
-  // riveted iron deck, not a flat wash): offset rows of dim dots,
-  // warmer on the ember side, cooler on the cold side.
-  for (let row = 0; row < 46; row += 1) {
-    for (let col = 0; col < 20; col += 1) {
-      const dx = col * 54 + (row % 2 ? 27 : 0);
-      const dy = row * 37 + 18;
-      const warmSide = dx < W * 0.42;
-      g.fillStyle = warmSide ? 'rgba(255,150,70,0.16)' : 'rgba(120,190,230,0.13)';
-      g.beginPath(); g.arc(dx, dy, 5.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(10,6,24,0.20)';
-      g.beginPath(); g.arc(dx, dy + 2.4, 5.2, 0, Math.PI * 2); g.fill();
-    }
-  }
-  // Chart scallops (two-tone wave pattern, large scale).
-  g.lineWidth = 3;
-  for (let row = 0; row < 12; row += 1) {
-    for (let col = 0; col < 7; col += 1) {
-      const cx = col * 170 + (row % 2 ? 85 : 0);
-      const cy = row * 150 + 40;
-      g.strokeStyle = row % 2 ? 'rgba(245,234,210,0.13)' : 'rgba(80,200,210,0.10)';
-      g.beginPath();
-      g.arc(cx, cy, 78, Math.PI * 0.08, Math.PI * 0.92);
-      g.stroke();
-    }
-  }
-  // Chart ring under the compass medallion (the 2D build's central print).
-  g.strokeStyle = 'rgba(255,210,87,0.28)';
-  g.lineWidth = 5;
-  g.beginPath(); g.arc(X(330), Y(890), X(118), 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = 'rgba(245,234,210,0.16)';
-  g.lineWidth = 2;
-  g.beginPath(); g.arc(X(330), Y(890), X(100), 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.arc(X(330), Y(890), X(136), 0, Math.PI * 2); g.stroke();
-  // Deck tints under the 3D dressing: lane plates, jetty, docks, quay.
-  const deckTint = 'rgba(70,40,130,0.40)';
-  g.fillStyle = deckTint;
-  g.fillRect(X(40), Y(424), X(412), Y(96));
-  g.fillRect(X(112), Y(688), X(196), Y(160));
-  g.fillRect(X(560), Y(790), X(92), Y(150));
-  const quayTint = 'rgba(90,44,140,0.42)';
-  g.fillStyle = quayTint;
-  g.fillRect(X(40), Y(1096), X(206), Y(70));
-  g.fillRect(X(474), Y(1096), X(172), Y(70));
-  // Centre light pool. v1.0.5: the lantern light actually lands on
-  // the water now — a strong warm pool mid-table and a second spill
-  // over the lower playfield where the flippers work.
-  const lanternPools = [
-    [360, 700, 40, 430, '255,214,130', 0.16],
-    [360, 1020, 30, 300, '255,196,110', 0.10],
-    [280, 480, 30, 280, '255,205,120', 0.09],
-  ];
-  for (const [px, py, inner, outer, rgb, peak] of lanternPools) {
-    const pool = stops(g.createRadialGradient(X(px), Y(py), inner, X(px), Y(py), X(outer)),
-      [[0, `rgba(${rgb},${peak})`], [1, `rgba(${rgb},0)`]]);
-    g.fillStyle = pool;
-    g.fillRect(0, 0, W, H);
-  }
-  // Gold-lane corridor: v1.0.8 the corridor is the TEAL-WATER ramp
-  // counterpart to the ember ferry ramp — saturated teal channel
-  // with cream chevrons and gold edge lines, so the two great
-  // routes read as complementary colours across the violet field.
-  const corridorTeal = 'rgba(4,150,180,0.72)';
-  g.fillStyle = corridorTeal;
-  g.fillRect(X(452), Y(424), X(104), Y(640));
-  g.fillStyle = 'rgba(24,200,220,0.35)';
-  g.fillRect(X(466), Y(424), X(76), Y(640));
-  g.fillStyle = 'rgba(255,210,87,0.85)';
-  g.fillRect(X(452), Y(424), X(5), Y(640));
-  g.fillRect(X(551), Y(424), X(5), Y(640));
-  g.fillStyle = 'rgba(245,234,210,0.75)';
-  for (let i = 0; i < 4; i += 1) {
-    const y = 560 + i * 120;
-    g.beginPath();
-    g.moveTo(X(478), Y(y)); g.lineTo(X(504), Y(y - 22)); g.lineTo(X(530), Y(y));
-    g.lineTo(X(530), Y(y + 12)); g.lineTo(X(504), Y(y - 8)); g.lineTo(X(478), Y(y + 12));
-    g.closePath(); g.fill();
-  }
-  // Coloured lane plates under T-I-D-E: each rollover lane wears
-  // its own enamel colour (ember, amber, gold, teal).
-  ['rgba(255,90,26,0.34)', 'rgba(255,150,40,0.32)', 'rgba(255,210,87,0.30)', 'rgba(18,181,165,0.34)']
-    .forEach((col, i) => {
-      g.fillStyle = col;
-      g.fillRect(X(44 + i * 104), Y(412), X(96), Y(114));
-    });
-  // Rollover lane print: letters + lane floor shading.
-  g.fillStyle = 'rgba(245,234,210,0.06)';
-  g.fillRect(X(40), Y(408), X(412), Y(122));
-  g.font = `800 ${Math.round(44 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(245,234,210,0.68)';
-  [['T', 87], ['I', 186], ['D', 278], ['E', 372]].forEach(([ch, x]) => g.fillText(ch, X(x), Y(472)));
-  // Diamond gem inserts (v1.0.8): a column of cut-gem lamps down
-  // the centre spine between the lanes and the compass — red,
-  // amber, gold, cream, teal — each a faceted diamond with a hot
-  // core, the table's jewellery. Painted print; the 3D scene adds
-  // unlit gem discs on top so they burn at judge size.
-  const gems = ['#ff3b30', '#ff7a1a', '#ffb340', '#ffd257', '#fff3c4', '#37e0ff', '#12b5a5'];
-  gems.forEach((col, i) => {
-    const gx = X(360), gy = Y(560 + i * 44), r = X(17);
-    g.fillStyle = 'rgba(8,5,20,0.55)';
-    g.beginPath();
-    g.moveTo(gx, gy - r); g.lineTo(gx + r * 0.72, gy); g.lineTo(gx, gy + r); g.lineTo(gx - r * 0.72, gy);
-    g.closePath(); g.fill();
-    g.fillStyle = col;
-    g.beginPath();
-    g.moveTo(gx, gy - r * 0.86); g.lineTo(gx + r * 0.6, gy); g.lineTo(gx, gy + r * 0.86); g.lineTo(gx - r * 0.6, gy);
-    g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.85)';
-    g.beginPath();
-    g.moveTo(gx, gy - r * 0.86); g.lineTo(gx + r * 0.6, gy); g.lineTo(gx, gy);
-    g.closePath(); g.fill();
-  });
-  // Lock saucer ring.
-  g.strokeStyle = 'rgba(255,210,87,0.55)';
-  g.lineWidth = 4;
-  g.beginPath(); g.arc(X(178), Y(876), X(27), 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'rgba(255,210,87,0.10)';
-  g.beginPath(); g.arc(X(178), Y(876), X(27), 0, Math.PI * 2); g.fill();
-  // Tide gauge panel (the dynamic fill bar is a 3D box on top).
-  g.fillStyle = 'rgba(14,10,6,0.88)';
-  g.fillRect(X(26), Y(584), X(46), Y(402));
-  g.strokeStyle = 'rgba(255,210,87,0.8)';
-  g.lineWidth = 2;
-  g.strokeRect(X(26), Y(584), X(46), Y(402));
-  g.font = `800 ${Math.round(11 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
-  g.fillStyle = '#ffd257';
-  g.fillText('TIDE', X(49), Y(602));
-  g.fillStyle = 'rgba(255,210,87,0.30)';
-  for (let i = 0; i < 10; i += 1) {
-    const y = 620 + 340 - (i + 0.5) * 34;
-    g.fillRect(X(35), Y(y - 2), X(28), Y(4));
-  }
-  // Quay planks in the quiet lower corners (echo of the 2D dressing).
-  const quayTeal = 'rgba(8,140,160,0.34)';
-  g.fillStyle = quayTeal;
-  for (let i = 0; i < 4; i += 1) g.fillRect(X(560), Y(880 + i * 34), X(120), Y(24));
-  for (let i = 0; i < 3; i += 1) g.fillRect(X(52), Y(1060 + i * 30), X(110), Y(20));
-  // Plank seams on the quay bands.
-  g.fillStyle = 'rgba(20,12,4,0.35)';
-  for (let i = 0; i < 5; i += 1) g.fillRect(X(56 + i * 40), Y(1100), X(3), Y(62));
-  for (let i = 0; i < 4; i += 1) g.fillRect(X(490 + i * 40), Y(1100), X(3), Y(62));
-  return c;
-}
-
-/** City facade: dark tower face with a deterministic lit-window grid —
- * dense and warm, so the city reads lit from the celebration camera. */
-export function makeFacadeTexture(seed = 7, pixel = false) {
-  const [c, g] = canvas(256, 256);
-  const rnd = lcg(seed);
-  // Pixel-law towers are midnight sea-blue silhouettes; only the
-  // lit windows stay warm, so the skyline joins the floor family.
-  const towerFace = pixel ? '#102636' : '#201409';
-  g.fillStyle = towerFace;
-  g.fillRect(0, 0, 256, 256);
-  for (let row = 0; row < 14; row += 1) {
-    for (let col = 0; col < 9; col += 1) {
-      const x = 10 + col * 27, y = 8 + row * 17.5;
-      const r = rnd();
-      if (r < 0.76) {
-        g.fillStyle = r < 0.34 ? 'rgba(255,190,80,0.98)' : 'rgba(245,234,210,0.95)';
-      } else {
-        const darkPane = pixel ? '#16303f' : '#241a12';
-        g.fillStyle = darkPane;
-      }
-      g.fillRect(x, y, 14, 10);
-    }
-  }
-  return c;
-}
-
-/** Compass-rose medallion face. */
-export function makeCompassTexture(pixel = false) {
-  const [c, g] = canvas(256, 256);
-  const faceTone = pixel ? '#122c3e' : '#23150a';
-  g.fillStyle = faceTone;
-  g.fillRect(0, 0, 256, 256);
-  const cx = 128;
-  const cy = 128;
-  const facetTones = pixel ? ['#2a4a5e', '#8a6a30'] : ['#f5ead2', '#c9a227'];
-  for (let i = 0; i < 16; i += 1) {
-    const a1 = (i / 16) * Math.PI * 2;
-    const a2 = ((i + 1) / 16) * Math.PI * 2;
-    g.fillStyle = facetTones[i % 2];
-    g.beginPath();
-    g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(a1) * 108, cy + Math.sin(a1) * 108);
-    g.lineTo(cx + Math.cos(a2) * 108, cy + Math.sin(a2) * 108);
-    g.closePath(); g.fill();
-  }
-  g.strokeStyle = '#7d5f1e'; g.lineWidth = 10;
-  g.beginPath(); g.arc(cx, cy, 112, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = faceTone;
-  g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#ffd257';
-  g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2); g.fill();
-  return c;
-}
-
-/** Anchor medallion face. */
-export function makeAnchorTexture(pixel = false) {
-  const [c, g] = canvas(128, 128);
-  const anchorFace = pixel ? '#122c3e' : '#23150a';
-  g.fillStyle = anchorFace;
-  g.fillRect(0, 0, 128, 128);
-  const cx = 64;
-  g.strokeStyle = '#7d5f1e'; g.lineWidth = 6;
-  g.beginPath(); g.arc(cx, 64, 56, 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = '#ffd257'; g.fillStyle = '#ffd257'; g.lineWidth = 7;
-  g.beginPath(); g.arc(cx, 34, 9, 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.moveTo(cx, 43); g.lineTo(cx, 98); g.stroke();
-  g.beginPath(); g.moveTo(cx - 20, 56); g.lineTo(cx + 20, 56); g.stroke();
-  g.beginPath();
-  g.moveTo(cx - 30, 78); g.quadraticCurveTo(cx - 28, 102, cx, 100);
-  g.quadraticCurveTo(cx + 28, 102, cx + 30, 78); g.stroke();
-  for (const s of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(cx + s * 30, 66); g.lineTo(cx + s * 30, 84); g.lineTo(cx + s * 16, 76);
-    g.closePath(); g.fill();
-  }
-  return c;
-}
-
-/**
- * Variant E floor: Cio's tide palette painted at a live tide
- * percentage. The same deck furniture as the v1.0.8 field —
- * rivets, chart scallops, compass ring, lane print, gauge panel —
- * recoloured by the ramp so the transformation never empties the
- * table: at 0% the night blue still carries every printed detail,
- * at 50% the ember side pulses, at 100% the field is liquid gold
- * with the teal lane glowing and the ferry over the arch.
- */
-function paintTideFloor(g, W, H, k, tidePct, disciplined = false, pixel = false) {
-  const rampFn = pixel ? pixelRamp : disciplined ? disciplineRamp : tideRamp;
-  const R = rampFn(tidePct);
-  const X = (x) => x * k;
-  const Y = (y) => y * k;
-  // The field itself: night blue warming through brown to liquid gold.
-  const grad = stops(g.createLinearGradient(0, 0, 0, H),
-    [[0, R.floorTop], [0.45, R.floorMid], [1, R.floorBot]]);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  // Ember side (left): the molten wash, pulsing hardest at half tide.
-  const ember = stops(g.createRadialGradient(X(20), Y(760), 40, X(20), Y(760), X(380)),
-    [[0, R.emberCore], [0.55, R.emberWash], [1, 'rgba(255,122,46,0)']]);
-  g.fillStyle = ember;
-  g.fillRect(0, 0, W, H);
-  // Cold side (right): teal water that never surrenders, even to gold.
-  const cold = stops(g.createRadialGradient(X(700), Y(620), 40, X(700), Y(620), X(440)),
-    [[0, R.tealWash], [1, 'rgba(63,224,197,0)']]);
-  g.fillStyle = cold;
-  g.fillRect(0, 0, W, H);
-  // Rivet-dot deck texture — the guard against an empty-dark slack
-  // table: the iron deck reads at every tide state.
-  for (let row = 0; row < 46; row += 1) {
-    for (let col = 0; col < 20; col += 1) {
-      const dx = col * 54 + (row % 2 ? 27 : 0);
-      const dy = row * 37 + 18;
-      g.fillStyle = dx < W * 0.42 ? R.rivetWarm : R.rivetCool;
-      g.beginPath(); g.arc(dx, dy, 5.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(10,14,20,0.20)';
-      g.beginPath(); g.arc(dx, dy + 2.4, 5.2, 0, Math.PI * 2); g.fill();
-    }
-  }
-  // Chart scallops in the ramp's own hue.
-  g.lineWidth = 3;
-  g.strokeStyle = R.scallop;
-  for (let row = 0; row < 12; row += 1) {
-    for (let col = 0; col < 7; col += 1) {
-      const cx = col * 170 + (row % 2 ? 85 : 0);
-      const cy = row * 150 + 40;
-      g.beginPath();
-      g.arc(cx, cy, 78, Math.PI * 0.08, Math.PI * 0.92);
-      g.stroke();
-    }
-  }
-  // Compass chart ring, gold line strengthening with the tide.
-  g.strokeStyle = R.goldLine;
-  g.lineWidth = 5;
-  g.beginPath(); g.arc(X(330), Y(890), X(118), 0, Math.PI * 2); g.stroke();
-  g.lineWidth = 2;
-  g.beginPath(); g.arc(X(330), Y(890), X(100), 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.arc(X(330), Y(890), X(136), 0, Math.PI * 2); g.stroke();
-  // Brown deck tints under the 3D dressing (Cio's #3A2618).
-  g.fillStyle = R.brownDeck;
-  g.fillRect(X(40), Y(424), X(412), Y(96));
-  g.fillRect(X(112), Y(688), X(196), Y(160));
-  g.fillRect(X(560), Y(790), X(92), Y(150));
-  g.fillRect(X(40), Y(1096), X(206), Y(70));
-  g.fillRect(X(474), Y(1096), X(172), Y(70));
-  // Lantern pools, warming as the tide climbs.
-  for (const [px, py, pr] of [[360, 700, 430], [360, 1020, 300], [280, 480, 280]]) {
-    const pool = g.createRadialGradient(X(px), Y(py), 30, X(px), Y(py), X(pr));
-    pool.addColorStop(0, R.poolWarm);
-    pool.addColorStop(1, 'rgba(255,211,107,0)');
-    g.fillStyle = pool;
-    g.fillRect(0, 0, W, H);
-  }
-  // The teal lane (right): Cio's glowing corridor, cream chevrons,
-  // gold edges — the complementary anchor against ember and gold.
-  g.fillStyle = R.tealDeep;
-  g.fillRect(X(452), Y(424), X(104), Y(640));
-  g.fillStyle = R.tealLane;
-  // Variant F: the bright teal is a narrow tide path inside the
-  // deep channel, not a glowing slab — lit accent stays under
-  // the 10% law while the lane still reads from across the room.
-  const tidePath = pixel ? [495, 18] : disciplined ? [486, 36] : [466, 76];
-  g.fillRect(X(tidePath[0]), Y(424), X(tidePath[1]), Y(640));
-  g.fillStyle = R.goldLine;
-  g.fillRect(X(452), Y(424), X(5), Y(640));
-  g.fillRect(X(551), Y(424), X(5), Y(640));
-  const chevronPaint = disciplined ? 'rgba(184,137,58,0.55)' : 'rgba(245,234,210,0.80)';
-  g.fillStyle = chevronPaint;
-  for (let i = 0; i < 4; i += 1) {
-    const y = 560 + i * 120;
-    g.beginPath();
-    g.moveTo(X(478), Y(y)); g.lineTo(X(504), Y(y - 22)); g.lineTo(X(530), Y(y));
-    g.lineTo(X(530), Y(y + 12)); g.lineTo(X(504), Y(y - 8)); g.lineTo(X(478), Y(y + 12));
-    g.closePath(); g.fill();
-  }
-  // T-I-D-E lane plates in palette enamel: ember, ember-gold, gold, teal.
-  const plateTones = pixel
-    ? ['rgba(18,44,62,0.72)', 'rgba(18,44,62,0.72)', 'rgba(18,44,62,0.72)', 'rgba(22,58,74,0.72)']
-    : disciplined
-      ? ['rgba(74,46,18,0.55)', 'rgba(74,46,18,0.55)', 'rgba(74,46,18,0.55)', 'rgba(22,58,74,0.65)']
-      : ['rgba(255,122,46,0.36)', 'rgba(255,160,60,0.34)', 'rgba(255,211,107,0.32)', 'rgba(63,224,197,0.36)'];
-  plateTones.forEach((col, i) => {
-    g.fillStyle = col;
-    g.fillRect(X(44 + i * 104), Y(412), X(96), Y(114));
-  });
-  g.font = `800 ${Math.round(44 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  const letterPaint = disciplined ? 'rgba(214,178,110,0.62)' : 'rgba(245,234,210,0.72)';
-  g.fillStyle = letterPaint;
-  [['T', 87], ['I', 186], ['D', 278], ['E', 372]].forEach(([ch, x]) => g.fillText(ch, X(x), Y(472)));
-  // The gold triangle column down the centre spine (Cio's sheet):
-  // inserts light in sequence as the tide climbs, so a still frame
-  // counts the tide by how many triangles burn.
-  const TRI = 7;
-  for (let i = 0; i < TRI; i += 1) {
-    const gx = X(360), gy = Y(560 + i * 44), r = X(16);
-    const lit = (i + 1) / TRI <= R.insertsLit + 0.001;
-    g.fillStyle = 'rgba(20,14,8,0.55)';
-    g.beginPath();
-    g.moveTo(gx, gy - r); g.lineTo(gx + r * 0.8, gy + r * 0.72); g.lineTo(gx - r * 0.8, gy + r * 0.72);
-    g.closePath(); g.fill();
-    g.fillStyle = lit ? R.insertLit : R.insertDim;
-    g.beginPath();
-    g.moveTo(gx, gy - r * 0.84); g.lineTo(gx + r * 0.66, gy + r * 0.58); g.lineTo(gx - r * 0.66, gy + r * 0.58);
-    g.closePath(); g.fill();
-    if (lit) {
-      g.fillStyle = 'rgba(255,255,255,0.75)';
-      g.beginPath();
-      g.moveTo(gx, gy - r * 0.84); g.lineTo(gx + r * 0.66, gy + r * 0.58); g.lineTo(gx, gy + r * 0.1);
-      g.closePath(); g.fill();
-    }
-  }
-  // Lock saucer ring.
-  g.strokeStyle = R.goldLine;
-  g.lineWidth = 4;
-  g.beginPath(); g.arc(X(178), Y(876), X(27), 0, Math.PI * 2); g.stroke();
-  // Tide gauge panel in deep brown with a gold frame.
-  g.fillStyle = R.brownDeep;
-  g.fillRect(X(26), Y(584), X(46), Y(402));
-  g.strokeStyle = R.goldLine;
-  g.lineWidth = 2;
-  g.strokeRect(X(26), Y(584), X(46), Y(402));
-  g.font = `800 ${Math.round(11 * k)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;
-  const gaugePaint = disciplined ? DISCIPLINE_INK.brass : TIDE_INK.gold;
-  g.fillStyle = gaugePaint;
-  g.fillText('TIDE', X(49), Y(602));
-  g.fillStyle = 'rgba(255,211,107,0.32)';
-  for (let i = 0; i < 10; i += 1) {
-    const y = 620 + 340 - (i + 0.5) * 34;
-    g.fillRect(X(35), Y(y - 2), X(28), Y(4));
-  }
-  // Quay planks: teal right, ember-brown left, seams in deep brown.
-  g.fillStyle = R.tealWash;
-  for (let i = 0; i < 4; i += 1) g.fillRect(X(560), Y(880 + i * 34), X(120), Y(24));
-  const leftQuayPaint = pixel ? 'rgba(22,58,74,0.55)' : 'rgba(255,122,46,0.30)';
-  g.fillStyle = leftQuayPaint;
-  for (let i = 0; i < 3; i += 1) g.fillRect(X(52), Y(1060 + i * 30), X(110), Y(20));
-  g.fillStyle = 'rgba(26,16,8,0.40)';
-  for (let i = 0; i < 5; i += 1) g.fillRect(X(56 + i * 40), Y(1100), X(3), Y(62));
-  for (let i = 0; i < 4; i += 1) g.fillRect(X(490 + i * 40), Y(1100), X(3), Y(62));
-  // The ferry silhouette over the arch (Cio's 100% panel): it sails
-  // in as the tide nears full, dark against the liquid gold.
-  if (R.ferryAlpha > 0.02) {
-    g.fillStyle = R.ferryInk;
-    const fx = X(360);
-    const fy = Y(398);
-    const s = k * 0.8;
-    g.beginPath(); // hull
-    g.moveTo(fx - 92 * s, fy);
-    g.lineTo(fx + 92 * s, fy);
-    g.lineTo(fx + 66 * s, fy + 30 * s);
-    g.lineTo(fx - 66 * s, fy + 30 * s);
-    g.closePath(); g.fill();
-    g.fillRect(fx - 30 * s, fy - 34 * s, 60 * s, 34 * s); // cabin
-    g.fillRect(fx - 6 * s, fy - 58 * s, 12 * s, 24 * s); // stack
-    g.fillStyle = `rgba(255,211,107,${0.9 * R.ferryAlpha})`;
-    g.fillRect(fx - 5 * s, fy - 26 * s, 10 * s, 12 * s); // lit cabin window
-  }
-}
+// EMBERTIDE procedural textures: floor, facades, medallions.
+import{DISCIPLINE_INK as l,TIDE_INK as e,disciplineRamp as t,pixelRamp as i,tideRamp as a}from"../render/tidepalette.js";function o(l,e){for(const[t,i]of e)l.addColorStop(t,i)
+;return l}function r(l,e){const t=document.createElement("canvas");return t.width=l,t.height=e,[t,t.getContext("2d")]}export function makeFloorTexture(f=null,n=!1,c=!1){
+const s=1024,g=1670,b=s/720,[h,y]=r(s,g);if(null!==f)return function(r,f,n,c,s,g=!1,b=!1){
+const h=(b?i:g?t:a)(s),y=l=>l*c,S=l=>l*c,P=o(r.createLinearGradient(0,0,0,n),[[0,h.floorTop],[.45,h.floorMid],[1,h.floorBot]]);r.fillStyle=P,r.fillRect(0,0,f,n)
+;const d=o(r.createRadialGradient(y(20),S(760),40,y(20),S(760),y(380)),[[0,h.emberCore],[.55,h.emberWash],[1,"rgba(255,122,46,0)"]]);r.fillStyle=d,r.fillRect(0,0,f,n)
+;const T=o(r.createRadialGradient(y(700),S(620),40,y(700),S(620),y(440)),[[0,h.tealWash],[1,"rgba(63,224,197,0)"]]);r.fillStyle=T,r.fillRect(0,0,f,n)
+;for(let l=0;l<46;l+=1)for(let e=0;e<20;e+=1){const t=54*e+(l%2?27:0),i=37*l+18;r.fillStyle=t<.42*f?h.rivetWarm:h.rivetCool,r.beginPath(),r.arc(t,i,5.2,0,2*Math.PI),r.fill(),
+r.fillStyle="rgba(10,14,20,0.20)",r.beginPath(),r.arc(t,i+2.4,5.2,0,2*Math.PI),r.fill()}r.lineWidth=3,r.strokeStyle=h.scallop;for(let l=0;l<12;l+=1)for(let e=0;e<7;e+=1){
+const t=170*e+(l%2?85:0),i=150*l+40;r.beginPath(),r.arc(t,i,78,.08*Math.PI,.92*Math.PI),r.stroke()}r.strokeStyle=h.goldLine,r.lineWidth=5,r.beginPath(),
+r.arc(y(330),S(890),y(118),0,2*Math.PI),r.stroke(),r.lineWidth=2,r.beginPath(),r.arc(y(330),S(890),y(100),0,2*Math.PI),r.stroke(),r.beginPath(),
+r.arc(y(330),S(890),y(136),0,2*Math.PI),r.stroke(),r.fillStyle=h.brownDeck,r.fillRect(y(40),S(424),y(412),S(96)),r.fillRect(y(112),S(688),y(196),S(160)),
+r.fillRect(y(560),S(790),y(92),S(150)),r.fillRect(y(40),S(1096),y(206),S(70)),r.fillRect(y(474),S(1096),y(172),S(70))
+;for(const[l,e,t]of[[360,700,430],[360,1020,300],[280,480,280]]){const i=r.createRadialGradient(y(l),S(e),30,y(l),S(e),y(t));i.addColorStop(0,h.poolWarm),
+i.addColorStop(1,"rgba(255,211,107,0)"),r.fillStyle=i,r.fillRect(0,0,f,n)}r.fillStyle=h.tealDeep,r.fillRect(y(452),S(424),y(104),S(640)),r.fillStyle=h.tealLane
+;const R=b?[495,18]:g?[486,36]:[466,76];r.fillRect(y(R[0]),S(424),y(R[1]),S(640)),r.fillStyle=h.goldLine,r.fillRect(y(452),S(424),y(5),S(640)),r.fillRect(y(551),S(424),y(5),S(640))
+;const k=g?"rgba(184,137,58,0.55)":"rgba(245,234,210,0.80)";r.fillStyle=k;for(let l=0;l<4;l+=1){const e=560+120*l;r.beginPath(),r.moveTo(y(478),S(e)),r.lineTo(y(504),S(e-22)),
+r.lineTo(y(530),S(e)),r.lineTo(y(530),S(e+12)),r.lineTo(y(504),S(e-8)),r.lineTo(y(478),S(e+12)),r.closePath(),r.fill()}
+(b?["rgba(18,44,62,0.72)","rgba(18,44,62,0.72)","rgba(18,44,62,0.72)","rgba(22,58,74,0.72)"]:g?["rgba(74,46,18,0.55)","rgba(74,46,18,0.55)","rgba(74,46,18,0.55)","rgba(22,58,74,0.65)"]:["rgba(255,122,46,0.36)","rgba(255,160,60,0.34)","rgba(255,211,107,0.32)","rgba(63,224,197,0.36)"]).forEach((l,e)=>{
+r.fillStyle=l,r.fillRect(y(44+104*e),S(412),y(96),S(114))}),r.font=`800 ${Math.round(44*c)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`,r.textAlign="center",
+r.textBaseline="middle";const u=g?"rgba(214,178,110,0.62)":"rgba(245,234,210,0.72)";r.fillStyle=u,
+[["T",87],["I",186],["D",278],["E",372]].forEach(([l,e])=>r.fillText(l,y(e),S(472)));for(let l=0;l<7;l+=1){const e=y(360),t=S(560+44*l),i=y(16),a=(l+1)/7<=h.insertsLit+.001
+;r.fillStyle="rgba(20,14,8,0.55)",r.beginPath(),r.moveTo(e,t-i),r.lineTo(e+.8*i,t+.72*i),r.lineTo(e-.8*i,t+.72*i),r.closePath(),r.fill(),r.fillStyle=a?h.insertLit:h.insertDim,
+r.beginPath(),r.moveTo(e,t-.84*i),r.lineTo(e+.66*i,t+.58*i),r.lineTo(e-.66*i,t+.58*i),r.closePath(),r.fill(),a&&(r.fillStyle="rgba(255,255,255,0.75)",r.beginPath(),
+r.moveTo(e,t-.84*i),r.lineTo(e+.66*i,t+.58*i),r.lineTo(e,t+.1*i),r.closePath(),r.fill())}r.strokeStyle=h.goldLine,r.lineWidth=4,r.beginPath(),
+r.arc(y(178),S(876),y(27),0,2*Math.PI),r.stroke(),r.fillStyle=h.brownDeep,r.fillRect(y(26),S(584),y(46),S(402)),r.strokeStyle=h.goldLine,r.lineWidth=2,
+r.strokeRect(y(26),S(584),y(46),S(402)),r.font=`800 ${Math.round(11*c)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`;const m=g?l.brass:e.gold;r.fillStyle=m,
+r.fillText("TIDE",y(49),S(602)),r.fillStyle="rgba(255,211,107,0.32)";for(let l=0;l<10;l+=1){const e=960-34*(l+.5);r.fillRect(y(35),S(e-2),y(28),S(4))}r.fillStyle=h.tealWash
+;for(let l=0;l<4;l+=1)r.fillRect(y(560),S(880+34*l),y(120),S(24));const I=b?"rgba(22,58,74,0.55)":"rgba(255,122,46,0.30)";r.fillStyle=I
+;for(let l=0;l<3;l+=1)r.fillRect(y(52),S(1060+30*l),y(110),S(20));r.fillStyle="rgba(26,16,8,0.40)";for(let l=0;l<5;l+=1)r.fillRect(y(56+40*l),S(1100),y(3),S(62))
+;for(let l=0;l<4;l+=1)r.fillRect(y(490+40*l),S(1100),y(3),S(62));if(h.ferryAlpha>.02){r.fillStyle=h.ferryInk;const l=y(360),e=S(398),t=.8*c;r.beginPath(),r.moveTo(l-92*t,e),
+r.lineTo(l+92*t,e),r.lineTo(l+66*t,e+30*t),r.lineTo(l-66*t,e+30*t),r.closePath(),r.fill(),r.fillRect(l-30*t,e-34*t,60*t,34*t),r.fillRect(l-6*t,e-58*t,12*t,24*t),
+r.fillStyle=`rgba(255,211,107,${.9*h.ferryAlpha})`,r.fillRect(l-5*t,e-26*t,10*t,12*t)}}(y,s,g,b,f,n,c),h
+;const S=l=>l*b,P=l=>l*b,d=o(y.createLinearGradient(0,0,0,g),[[0,"#241254"],[.45,"#1e0f4a"],[1,"#170b38"]]);y.fillStyle=d,y.fillRect(0,0,s,g)
+;const T=o(y.createRadialGradient(S(60),P(760),40,S(60),P(760),S(560)),[[0,"rgba(255,92,12,0.66)"],[.55,"rgba(220,64,16,0.30)"],[1,"rgba(214,70,24,0)"]]);y.fillStyle=T,
+y.fillRect(0,0,s,g);const R=o(y.createRadialGradient(S(700),P(620),40,S(700),P(620),S(440)),[[0,"rgba(6,168,200,0.64)"],[.55,"rgba(8,120,160,0.28)"],[1,"rgba(12,110,140,0)"]])
+;y.fillStyle=R,y.fillRect(0,0,s,g);for(let l=0;l<46;l+=1)for(let e=0;e<20;e+=1){const t=54*e+(l%2?27:0),i=37*l+18,a=t<430.08
+;y.fillStyle=a?"rgba(255,150,70,0.16)":"rgba(120,190,230,0.13)",y.beginPath(),y.arc(t,i,5.2,0,2*Math.PI),y.fill(),y.fillStyle="rgba(10,6,24,0.20)",y.beginPath(),
+y.arc(t,i+2.4,5.2,0,2*Math.PI),y.fill()}y.lineWidth=3;for(let l=0;l<12;l+=1)for(let e=0;e<7;e+=1){const t=170*e+(l%2?85:0),i=150*l+40
+;y.strokeStyle=l%2?"rgba(245,234,210,0.13)":"rgba(80,200,210,0.10)",y.beginPath(),y.arc(t,i,78,.08*Math.PI,.92*Math.PI),y.stroke()}y.strokeStyle="rgba(255,210,87,0.28)",
+y.lineWidth=5,y.beginPath(),y.arc(S(330),P(890),S(118),0,2*Math.PI),y.stroke(),y.strokeStyle="rgba(245,234,210,0.16)",y.lineWidth=2,y.beginPath(),
+y.arc(S(330),P(890),S(100),0,2*Math.PI),y.stroke(),y.beginPath(),y.arc(S(330),P(890),S(136),0,2*Math.PI),y.stroke(),y.fillStyle="rgba(70,40,130,0.40)",
+y.fillRect(S(40),P(424),S(412),P(96)),y.fillRect(S(112),P(688),S(196),P(160)),y.fillRect(S(560),P(790),S(92),P(150)),y.fillStyle="rgba(90,44,140,0.42)",
+y.fillRect(S(40),P(1096),S(206),P(70)),y.fillRect(S(474),P(1096),S(172),P(70))
+;const k=[[360,700,40,430,"255,214,130",.16],[360,1020,30,300,"255,196,110",.1],[280,480,30,280,"255,205,120",.09]];for(const[l,e,t,i,a,r]of k){
+const f=o(y.createRadialGradient(S(l),P(e),t,S(l),P(e),S(i)),[[0,`rgba(${a},${r})`],[1,`rgba(${a},0)`]]);y.fillStyle=f,y.fillRect(0,0,s,g)}y.fillStyle="rgba(4,150,180,0.72)",
+y.fillRect(S(452),P(424),S(104),P(640)),y.fillStyle="rgba(24,200,220,0.35)",y.fillRect(S(466),P(424),S(76),P(640)),y.fillStyle="rgba(255,210,87,0.85)",
+y.fillRect(S(452),P(424),S(5),P(640)),y.fillRect(S(551),P(424),S(5),P(640)),y.fillStyle="rgba(245,234,210,0.75)";for(let l=0;l<4;l+=1){const e=560+120*l;y.beginPath(),
+y.moveTo(S(478),P(e)),y.lineTo(S(504),P(e-22)),y.lineTo(S(530),P(e)),y.lineTo(S(530),P(e+12)),y.lineTo(S(504),P(e-8)),y.lineTo(S(478),P(e+12)),y.closePath(),y.fill()}
+["rgba(255,90,26,0.34)","rgba(255,150,40,0.32)","rgba(255,210,87,0.30)","rgba(18,181,165,0.34)"].forEach((l,e)=>{y.fillStyle=l,y.fillRect(S(44+104*e),P(412),S(96),P(114))}),
+y.fillStyle="rgba(245,234,210,0.06)",y.fillRect(S(40),P(408),S(412),P(122)),y.font=`800 ${Math.round(44*b)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`,
+y.textAlign="center",y.textBaseline="middle",y.fillStyle="rgba(245,234,210,0.68)",[["T",87],["I",186],["D",278],["E",372]].forEach(([l,e])=>y.fillText(l,S(e),P(472))),
+["#ff3b30","#ff7a1a","#ffb340","#ffd257","#fff3c4","#37e0ff","#12b5a5"].forEach((l,e)=>{const t=S(360),i=P(560+44*e),a=S(17);y.fillStyle="rgba(8,5,20,0.55)",y.beginPath(),
+y.moveTo(t,i-a),y.lineTo(t+.72*a,i),y.lineTo(t,i+a),y.lineTo(t-.72*a,i),y.closePath(),y.fill(),y.fillStyle=l,y.beginPath(),y.moveTo(t,i-.86*a),y.lineTo(t+.6*a,i),
+y.lineTo(t,i+.86*a),y.lineTo(t-.6*a,i),y.closePath(),y.fill(),y.fillStyle="rgba(255,255,255,0.85)",y.beginPath(),y.moveTo(t,i-.86*a),y.lineTo(t+.6*a,i),y.lineTo(t,i),y.closePath(),
+y.fill()}),y.strokeStyle="rgba(255,210,87,0.55)",y.lineWidth=4,y.beginPath(),y.arc(S(178),P(876),S(27),0,2*Math.PI),y.stroke(),y.fillStyle="rgba(255,210,87,0.10)",y.beginPath(),
+y.arc(S(178),P(876),S(27),0,2*Math.PI),y.fill(),y.fillStyle="rgba(14,10,6,0.88)",y.fillRect(S(26),P(584),S(46),P(402)),y.strokeStyle="rgba(255,210,87,0.8)",y.lineWidth=2,
+y.strokeRect(S(26),P(584),S(46),P(402)),y.font=`800 ${Math.round(11*b)}px "Avenir Next", "Segoe UI", system-ui, sans-serif`,y.fillStyle="#ffd257",y.fillText("TIDE",S(49),P(602)),
+y.fillStyle="rgba(255,210,87,0.30)";for(let l=0;l<10;l+=1){const e=960-34*(l+.5);y.fillRect(S(35),P(e-2),S(28),P(4))}y.fillStyle="rgba(8,140,160,0.34)"
+;for(let l=0;l<4;l+=1)y.fillRect(S(560),P(880+34*l),S(120),P(24));for(let l=0;l<3;l+=1)y.fillRect(S(52),P(1060+30*l),S(110),P(20));y.fillStyle="rgba(20,12,4,0.35)"
+;for(let l=0;l<5;l+=1)y.fillRect(S(56+40*l),P(1100),S(3),P(62));for(let l=0;l<4;l+=1)y.fillRect(S(490+40*l),P(1100),S(3),P(62));return h}
+export function makeFacadeTexture(l=7,e=!1){const[t,i]=r(256,256),a=function(l){let e=l>>>0;return()=>(e=1664525*e+1013904223>>>0,e/4294967296)}(l),o=e?"#102636":"#201409"
+;i.fillStyle=o,i.fillRect(0,0,256,256);for(let l=0;l<14;l+=1)for(let t=0;t<9;t+=1){const o=10+27*t,r=8+17.5*l,f=a()
+;if(f<.76)i.fillStyle=f<.34?"rgba(255,190,80,0.98)":"rgba(245,234,210,0.95)";else{const l=e?"#16303f":"#241a12";i.fillStyle=l}i.fillRect(o,r,14,10)}return t}
+export function makeCompassTexture(l=!1){const[e,t]=r(256,256),i=l?"#122c3e":"#23150a";t.fillStyle=i,t.fillRect(0,0,256,256)
+;const a=128,o=128,f=l?["#2a4a5e","#8a6a30"]:["#f5ead2","#c9a227"];for(let l=0;l<16;l+=1){const e=l/16*Math.PI*2,i=(l+1)/16*Math.PI*2;t.fillStyle=f[l%2],t.beginPath(),
+t.moveTo(a,o),t.lineTo(a+108*Math.cos(e),o+108*Math.sin(e)),t.lineTo(a+108*Math.cos(i),o+108*Math.sin(i)),t.closePath(),t.fill()}return t.strokeStyle="#7d5f1e",t.lineWidth=10,
+t.beginPath(),t.arc(a,o,112,0,2*Math.PI),t.stroke(),t.fillStyle=i,t.beginPath(),t.arc(a,o,26,0,2*Math.PI),t.fill(),t.fillStyle="#ffd257",t.beginPath(),t.arc(a,o,12,0,2*Math.PI),
+t.fill(),e}export function makeAnchorTexture(l=!1){const[e,t]=r(128,128),i=l?"#122c3e":"#23150a";t.fillStyle=i,t.fillRect(0,0,128,128);const a=64;t.strokeStyle="#7d5f1e",
+t.lineWidth=6,t.beginPath(),t.arc(a,64,56,0,2*Math.PI),t.stroke(),t.strokeStyle="#ffd257",t.fillStyle="#ffd257",t.lineWidth=7,t.beginPath(),t.arc(a,34,9,0,2*Math.PI),t.stroke(),
+t.beginPath(),t.moveTo(a,43),t.lineTo(a,98),t.stroke(),t.beginPath(),t.moveTo(44,56),t.lineTo(84,56),t.stroke(),t.beginPath(),t.moveTo(34,78),t.quadraticCurveTo(36,102,a,100),
+t.quadraticCurveTo(92,102,94,78),t.stroke();for(const l of[-1,1])t.beginPath(),t.moveTo(a+30*l,66),t.lineTo(a+30*l,84),t.lineTo(a+16*l,76),t.closePath(),t.fill();return e}

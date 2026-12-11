@@ -129,8 +129,6 @@ async function main() {
 
     const shots = JSON.parse(fs.readFileSync(path.join(ROOT, 'shots.json'), 'utf8'));
     const jobs = shots.map((s) => ({ file: s.name, query: s.query, dest: 'screenshots' }));
-    jobs.push({ file: '5-manifest.jpg', query: '?shot=manifest&seed=7', dest: 'report' });
-    jobs.push({ file: '6-orders.jpg', query: '?shot=orders&seed=7', dest: 'report' });
 
     for (const job of jobs) {
       const url = `http://127.0.0.1:${PORT_HTTP}/index.html${job.query}`;
