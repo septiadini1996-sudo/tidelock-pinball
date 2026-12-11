@@ -1,4 +1,3 @@
-// Career state: create fresh or revive clamped.
 import { NIGHTS_TOTAL } from './five-nights-of-targets.js';
 import { UPGRADES } from './ledger-upgrades-for-marks.js';
 

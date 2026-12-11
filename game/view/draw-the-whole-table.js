@@ -1,4 +1,3 @@
-// Whole table in one pass: backdrop, floor, pieces, balls, crew.
 import { drawBackdrop } from './table/draw-the-harbour-backdrop.js';
 import { drawFloor } from './table/draw-the-indigo-table-floor.js';
 import { drawWalls } from './table/draw-table-walls-and-rails.js';
@@ -15,9 +14,13 @@ import { drawBeacon, drawSpinner } from './table/draw-spinner-and-beacon.js';
 import { drawAim } from './aim/aim-line-from-ball-to-the-lit-target.js';
 import { drawWarmLight } from './depth/warm-lantern-light-and-vignette.js';
 import { drawGoldTrim } from './depth/gold-trim-and-lantern-reflections.js';
+import {
+  drawCabinet, drawCabinetFront, drawSpotlights,
+} from './depth/draw-the-cabinet-in-deep-3d.js';
 export function drawTable(g, world, w, h) {
   const rules = world.rules;
   drawBackdrop(g, w, h);
+  drawCabinet(g);
   drawFloor(g, rules.tide);
   drawMedallions(g);
   drawRamp(g, world.rampActive);
@@ -30,8 +33,10 @@ export function drawTable(g, world, w, h) {
   drawGate(g, world.devices.gate, rules.tide >= 100);
   drawFlippers(g, world.flippers, world.devices.plunger);
   if (w >= 1280) { drawWarmLight(g, w, h); drawGoldTrim(g, w, h); }
+  drawSpotlights(g, w);
   drawAim(g, world);
   drawBalls(g, world.balls);
+  drawCabinetFront(g);
   if (w >= 1280 && world.screen === 'play') {
     drawCrew(g, rules.lastFerry.phase === 'boarding');
   }

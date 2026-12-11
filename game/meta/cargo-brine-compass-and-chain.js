@@ -1,4 +1,3 @@
-// Cargo for three more souls: brine barrels, compass parts
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_WHARF_GOODS = [

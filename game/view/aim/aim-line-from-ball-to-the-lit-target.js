@@ -51,7 +51,8 @@ export function drawAim(g, world) {
     g.stroke();
   }
   g.globalAlpha = 1;
-  const label = `LANDS HERE · ${target.name} ${fmt(target.value)}`;
+  const price = target.value > 0 ? ` ${fmt(target.value)}` : '';
+  const label = `LANDS HERE · ${target.name}${price}`;
   const w = label.length * 9.4 + 24;
   const lx = Math.max(230, Math.min(740, to.x));
   g.fillStyle = 'rgba(2,16,26,0.94)';

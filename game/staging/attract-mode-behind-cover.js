@@ -1,4 +1,3 @@
-// Attract mode behind the cover: tide breathing, letters cycling.
 import { GATE } from '../table.js';
 import { createBall, stepBalls } from '../ball.js';
 import { updateFlipper } from '../flippers.js';

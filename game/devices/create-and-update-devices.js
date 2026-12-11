@@ -1,4 +1,3 @@
-// Device assembly and per-step update: gate, beacon, bumper
 import { GATE } from '../table.js';
 import { updateGate } from './furnace-gate-swing.js';
 import { updateBeacon } from './harbour-beacon-rotation.js';

@@ -1,4 +1,3 @@
-// Cargo for the last three souls: signal flags, dried fish
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_LAST_GOODS = [

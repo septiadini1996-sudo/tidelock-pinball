@@ -1,4 +1,3 @@
-// One cargo category: the shots that load it and its four
 export function cargoCategory(name, sources, pieces) {
   return {
     name,

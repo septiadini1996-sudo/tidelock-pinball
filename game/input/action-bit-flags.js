@@ -1,4 +1,3 @@
-// One-shot action bits, drained once per step.
 export const ACTION_CONFIRM = 1;
 export const ACTION_NUDGE_L = 2;
 export const ACTION_NUDGE_R = 4;

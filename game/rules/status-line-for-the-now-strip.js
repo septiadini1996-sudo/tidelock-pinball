@@ -1,4 +1,3 @@
-// The NOW strip: one line naming what the table wants next,
 import { FERRY, aboardCount, boardingLeft } from '../ferry.js';
 import { fmtPoints } from './points-table-for-every-shot.js';
 import { ballSaveFor } from './serve-launch-and-nudge.js';

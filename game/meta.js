@@ -1,4 +1,3 @@
-// EMBERTIDE campaign: cargo catalogue, five nights, upgrades.
 export {
   CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL,
 } from './meta/cargo-catalogue-of-48-pieces.js';

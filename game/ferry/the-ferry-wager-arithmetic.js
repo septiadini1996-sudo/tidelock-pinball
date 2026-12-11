@@ -1,4 +1,3 @@
-// The ferry wager: every soul aboard pays the whole starting
 import { aboardCount } from './who-is-aboard-and-who-waits.js';
 import { BOARDING_SECONDS, FERRY } from './ferry-phases-and-clocks.js';
 

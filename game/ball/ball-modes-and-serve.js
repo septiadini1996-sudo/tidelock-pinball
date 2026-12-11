@@ -1,4 +1,3 @@
-// Ball modes: plunge, play, ramp, locked, drained.
 export const BALL_MODE = {
   PLUNGE: 'plunge',
   PLAY: 'play',

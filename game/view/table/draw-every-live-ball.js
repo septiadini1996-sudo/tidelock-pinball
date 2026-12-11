@@ -8,7 +8,7 @@ export function drawBalls(g, balls) {
     let lift = 0;
     if (ball.mode === 'ramp' && typeof ball.rampT === 'number') {
       pos = rampPoint(ball.rampT);
-      lift = Math.sin(ball.rampT * Math.PI) * 40;
+      lift = Math.sin(ball.rampT * Math.PI) * 52;
     }
     if (ball.trail && ball.trail.length) {
       const head = project(pos.x, pos.y);

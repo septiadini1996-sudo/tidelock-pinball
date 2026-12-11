@@ -1,4 +1,3 @@
-// The gold lane: a modest shot while the gate is shut, the
 import { gateIsOpen, tideMult } from '../tide.js';
 import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
 import { award, addPassengers } from './award-points-into-the-hold.js';

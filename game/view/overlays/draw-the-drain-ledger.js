@@ -1,4 +1,3 @@
-// Drain ledger: what the ball banked, kept and drifted away.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { roundBox } from '../ink/draw-a-filled-box.js';
 import { text } from '../ink/write-one-line-of-text.js';

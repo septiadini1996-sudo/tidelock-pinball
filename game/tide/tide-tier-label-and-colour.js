@@ -1,4 +1,3 @@
-// Tide tiers: label, colour and multiplier together.
 export function tideTier(rules) {
   if (rules.gateTimer > 0 || rules.tide >= 100) {
     return { label: 'FULL', color: '#37e0ff', mult: 3 };

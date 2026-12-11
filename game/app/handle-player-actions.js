@@ -1,4 +1,3 @@
-// Player actions: start, pause, nudge, orders, ledger, manifest.
 import {
   ACTION_CONFIRM, ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3,
   ACTION_MANIFEST, ACTION_NUDGE_L, ACTION_NUDGE_R, ACTION_ORDER_1,

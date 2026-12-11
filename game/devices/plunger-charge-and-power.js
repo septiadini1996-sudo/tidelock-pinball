@@ -1,4 +1,3 @@
-// Plunger: charge builds while held, launch power maps the
 export function plungerPower(charge) {
   return 1180 + 780 * charge;
 }

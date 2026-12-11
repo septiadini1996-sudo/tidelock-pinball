@@ -1,4 +1,3 @@
-// Passenger manifest: twelve souls, who sailed and who was left.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { panel } from '../ink/draw-a-panel-frame.js';
 import { roundBox } from '../ink/draw-a-filled-box.js';

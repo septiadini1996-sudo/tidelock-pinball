@@ -1,4 +1,3 @@
-// Stepping every live ball each fixed step.
 import { TABLE } from '../table.js';
 import { collideBalls, stepBall } from '../physics.js';
 import { BALL_MODE } from './ball-modes-and-serve.js';

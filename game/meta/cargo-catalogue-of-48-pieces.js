@@ -1,4 +1,3 @@
-// Cargo catalogue: 48 pieces, 144 marks, from the data.
 import { CARGO_HARBOUR_GOODS } from './cargo-tea-rope-and-lamp-oil.js';
 import { CARGO_FERRY_GOODS } from './cargo-charts-bells-and-sailcloth.js';
 import { CARGO_WHARF_GOODS } from './cargo-brine-compass-and-chain.js';

@@ -1,4 +1,3 @@
-// Applying one table event to the rules.
 import { bankHold } from '../hold.js';
 import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
 import { award, addPassengers } from './award-points-into-the-hold.js';

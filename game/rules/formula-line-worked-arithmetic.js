@@ -1,4 +1,3 @@
-// The formula line: worked arithmetic for the current bargain,
 import { FERRY, ferryWager } from '../ferry.js';
 import { DRAIN_KEEP } from '../hold.js';
 import { tideMult, tideTier } from '../tide.js';

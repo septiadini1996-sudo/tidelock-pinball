@@ -1,4 +1,3 @@
-// Fixed-step integration at 240 Hz: gravity, motion, then
 import { TABLE } from '../table.js';
 import { collideSegment } from './ball-against-a-wall-segment.js';
 import { collideCircle } from './ball-against-bumpers-and-posts.js';

@@ -1,4 +1,3 @@
-// A fresh world: table, devices, flippers, rules and no balls yet.
 import { buildTable } from '../table.js';
 import { createFlippers } from '../flippers.js';
 import { createDevices } from '../devices.js';

@@ -1,4 +1,3 @@
-// Serve, launch and nudge: ball save timing, skill-shot charge
 import { showBanner } from './create-the-rules-state.js';
 
 export function ballSaveFor(rules) {

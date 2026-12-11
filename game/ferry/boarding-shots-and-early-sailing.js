@@ -1,4 +1,3 @@
-// Boarding: a named shot puts its soul aboard, a lit shot
 import { FERRY, setPhase } from './ferry-phases-and-clocks.js';
 import { FERRY_ROSTER } from './twelve-souls-on-the-roster.js';
 import { nextSoul } from './who-is-aboard-and-who-waits.js';

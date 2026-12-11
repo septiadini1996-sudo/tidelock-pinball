@@ -1,4 +1,3 @@
-// The harbour beacon rotates steadily, sweeping its bar across
 import { BEACON } from '../table.js';
 
 export function updateBeacon(beacon, dt) {

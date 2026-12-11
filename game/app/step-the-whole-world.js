@@ -1,4 +1,3 @@
-// One fixed step: rules, gate, flippers, plunger, balls, events.
 import { GATE } from '../table.js';
 import { stepBalls } from '../ball.js';
 import { updateFlipper } from '../flippers.js';

@@ -1,4 +1,3 @@
-// Cargo for the next three souls: charts, ferry bells and
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_FERRY_GOODS = [

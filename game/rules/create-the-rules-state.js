@@ -1,4 +1,3 @@
-// The whole rules state in one object: score, hold, tide,
 import { createMeta } from '../meta.js';
 import { createLastFerry } from '../ferry.js';
 

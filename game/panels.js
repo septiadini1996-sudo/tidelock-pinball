@@ -1,4 +1,3 @@
-// Panels barrel: cover, orders, drain, manifest, result, ledger.
 export { STAKE, coverOverlay } from './view/overlays/draw-the-cover-board.js';
 export { ORDERS_ROWS, ordersOverlay } from './view/overlays/choose-a-furnace-order.js';
 export { drainOverlay } from './view/overlays/draw-the-drain-ledger.js';

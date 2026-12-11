@@ -1,4 +1,3 @@
-// Harbour ink colours, named once for every renderer.
 export const INK = {
   base: '#181209',
   panel: '#241505',

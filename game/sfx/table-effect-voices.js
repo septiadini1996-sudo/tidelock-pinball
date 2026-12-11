@@ -1,4 +1,3 @@
-// Table effect voices: flipper snap, bumper thock, lane chime,
 export function tableVoices(tone) {
   return {
     flipper: () => tone(220, 90, 0.06, 'square', 0.03),

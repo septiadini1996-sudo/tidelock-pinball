@@ -1,4 +1,3 @@
-// Synthesized tones, no audio assets: one oscillator sweep per
 export function createTonePlayer() {
   let context = null;
   function unlock() {

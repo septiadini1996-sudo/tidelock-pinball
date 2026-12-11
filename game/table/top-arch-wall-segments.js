@@ -1,4 +1,3 @@
-// The top arch wall segments.
 import { wall } from './table-dimensions-and-gravity.js';
 
 export function archSegments() {

@@ -1,4 +1,3 @@
-// Boarding scene over the table: ship, clock, floater, banner.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { roundBox } from '../ink/draw-a-filled-box.js';
 import { text } from '../ink/write-one-line-of-text.js';

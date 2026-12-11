@@ -1,4 +1,3 @@
-// EMBERTIDE rules: points, state, tide, events, status, formula.
 export { GATE_WINDOW, gateIsOpen, tideMult, tideTier } from './tide.js';
 export { DRAIN_KEEP, bankHold, settleDrain } from './hold.js';
 export { BALL_SAVE, POINTS } from './rules/points-table-for-every-shot.js';

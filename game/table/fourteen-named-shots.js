@@ -1,4 +1,3 @@
-// Fourteen named shots; footer counts the catalogue.
 import {
   CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL,
 } from '../meta/cargo-catalogue-of-48-pieces.js';

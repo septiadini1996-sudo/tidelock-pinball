@@ -1,4 +1,3 @@
-// Updating one flipper bat.
 import { FLIPPER, makeFlipper } from './flipper-geometry-and-stroke.js';
 
 export function updateFlipper(flipper, dt) {

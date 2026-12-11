@@ -1,4 +1,3 @@
-// EMBERTIDE table: walls, arch, circles, sensors, named shots.
 import { archSegments } from './table/top-arch-wall-segments.js';
 import {
   laneDividers, outerWalls,

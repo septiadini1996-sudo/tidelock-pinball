@@ -1,4 +1,3 @@
-// The ferry ramp path the ball rides when banking, the furnace
 export const RAMP_PATH = [
   { x: 120, y: 722 },
   { x: 72, y: 548 },

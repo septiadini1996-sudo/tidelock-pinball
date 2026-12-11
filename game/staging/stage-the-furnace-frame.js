@@ -1,4 +1,3 @@
-// Furnace frame: full tide, gate open, gold ball under the gate.
 import { GATE } from '../table.js';
 import { createBall } from '../ball.js';
 import { SCREEN } from '../render.js';

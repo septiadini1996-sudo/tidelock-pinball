@@ -1,4 +1,3 @@
-// EMBERTIDE Last Ferry: roster, phases, wager, boarding, result.
 export { FERRY_ROSTER, PASSENGER_TOTAL } from './ferry/twelve-souls-on-the-roster.js';
 export {
   BALL_SAVE_SECONDS, BOARDING_SECONDS, DEPARTING_SECONDS, FERRY,

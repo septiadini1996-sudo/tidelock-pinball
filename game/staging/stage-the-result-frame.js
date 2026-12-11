@@ -1,4 +1,3 @@
-// Result frame: nine sailed, bonus counted, manifest complete.
 import { createBall } from '../ball.js';
 import { SCREEN } from '../render.js';
 import { STAGE } from '../render/palette.js';

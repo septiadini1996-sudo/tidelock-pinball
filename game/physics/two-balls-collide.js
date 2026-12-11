@@ -1,4 +1,3 @@
-// Two live balls in multiball: separate the overlap and swap
 import { TABLE } from '../table.js';
 
 export function collideBalls(a, b) {

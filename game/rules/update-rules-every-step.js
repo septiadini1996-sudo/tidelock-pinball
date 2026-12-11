@@ -1,4 +1,3 @@
-// Per-step rules update: ferry phases, gate clock, tide ebb
 import {
   ferryObserve, updateLastFerry,
 } from '../ferry.js';

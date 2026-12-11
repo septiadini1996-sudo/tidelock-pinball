@@ -1,4 +1,3 @@
-// Input assembly from keys and pointers.
 import { ACTION_CONFIRM } from './action-bit-flags.js';
 import { KEY_ZONES, touchZone } from './touch-zone-for-a-pointer.js';
 import { actionForCode } from './keyboard-action-for-a-code.js';

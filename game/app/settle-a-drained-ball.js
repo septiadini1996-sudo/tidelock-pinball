@@ -1,4 +1,3 @@
-// Drain flow: locked ball, ferry save, ball save, ledger, game over.
 import { ballSaveFor, onServe, settleDrain } from '../rules.js';
 import { ferryDrain } from '../ferry.js';
 import { nightTargetMet } from '../meta.js';

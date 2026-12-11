@@ -1,4 +1,3 @@
-// End-of-game ledger: spend marks on three permanent upgrades.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { roundBox } from '../ink/draw-a-filled-box.js';
 import { text } from '../ink/write-one-line-of-text.js';

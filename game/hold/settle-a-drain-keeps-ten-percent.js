@@ -1,4 +1,3 @@
-// Drain settlement: keep ten percent, ledger the rest.
 import { tideMult } from '../tide.js';
 
 export const DRAIN_KEEP = 0.1;

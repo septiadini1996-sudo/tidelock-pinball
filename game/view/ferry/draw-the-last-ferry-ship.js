@@ -1,4 +1,3 @@
-// The last ferry at the quay: hull, lit cabins, funnel, lamps.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box } from '../ink/draw-a-filled-box.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';

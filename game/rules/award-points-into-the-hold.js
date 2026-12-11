@@ -1,4 +1,3 @@
-// Awarding a shot: base points times tide tier into the hold,
 import { tideMult } from '../tide.js';
 import { ferryShot } from '../ferry.js';
 

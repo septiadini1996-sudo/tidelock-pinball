@@ -1,4 +1,3 @@
-// The last ferry sails away under a violet sky, lamps on the water.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box, roundBox } from '../ink/draw-a-filled-box.js';
 import { fitText, text } from '../ink/write-one-line-of-text.js';

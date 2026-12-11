@@ -1,4 +1,3 @@
-// The two diamond target banks and the slingshot triangles
 import { wall } from './table-dimensions-and-gravity.js';
 
 export function diamondBanks() {

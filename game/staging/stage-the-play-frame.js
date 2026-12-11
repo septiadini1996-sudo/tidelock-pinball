@@ -1,4 +1,3 @@
-// Play frame: ball 2, hold at risk, cargo armed, tide rising.
 import { createBall } from '../ball.js';
 import { updateFlipper } from '../flippers.js';
 import { SCREEN } from '../render.js';

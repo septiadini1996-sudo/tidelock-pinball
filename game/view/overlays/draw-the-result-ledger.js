@@ -1,4 +1,3 @@
-// Result ledger: final score, pieces, marks, souls, captain's log.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box, roundBox } from '../ink/draw-a-filled-box.js';
 import { panel } from '../ink/draw-a-panel-frame.js';

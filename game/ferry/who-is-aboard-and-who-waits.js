@@ -1,4 +1,3 @@
-// Aboard and waiting souls, read from the roster order so the
 import { FERRY_ROSTER } from './twelve-souls-on-the-roster.js';
 
 export function aboardCount(ferry) {

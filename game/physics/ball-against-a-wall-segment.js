@@ -1,4 +1,3 @@
-// Ball against a wall segment, including moving surfaces:
 import { TABLE } from '../table.js';
 import { closestPoint } from './closest-point-on-a-segment.js';
 

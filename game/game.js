@@ -1,10 +1,11 @@
-// EMBERTIDE main: world, input, screens, orders, shot staging hook.
 import { createBall } from './ball.js';
 import { flipperStrokeMs } from './flippers.js';
 import { PHYSICS_HZ } from './physics.js';
 import { createInput } from './input.js';
 import { createRenderer, SCREEN } from './render.js';
-import { STAGE, setHudVariant, setLandscapeStage } from './render/palette.js';
+import {
+  STAGE, VIEW, setHudVariant, setLandscapeStage, setPortraitStage,
+} from './render/palette.js';
 import { coverOverlay } from './panels.js';
 import { applyNightAdvance } from './meta.js';
 import { attract, stageShot } from './shots.js';
@@ -55,6 +56,18 @@ if (shot) {
     eng,
   });
 } else {
+  const fitStage = () => {
+    if (window.innerWidth > window.innerHeight) {
+      setLandscapeStage();
+      setHudVariant('G');
+    } else setPortraitStage();
+    const scale = Math.min(window.innerWidth / VIEW.width,
+      window.innerHeight / VIEW.height);
+    canvas.style.width = `${Math.floor(VIEW.width * scale)}px`;
+    canvas.style.height = `${Math.floor(VIEW.height * scale)}px`;
+  };
+  fitStage();
+  window.addEventListener('resize', fitStage);
   const input = createInput(canvas, () => sfx.unlock());
   world.screen = SCREEN.COVER;
   world.balls = [createBall()];

@@ -1,4 +1,3 @@
-// The furnace gate swings between closed and open angles and
 import { GATE } from '../table.js';
 
 export function updateGate(gate, dt) {

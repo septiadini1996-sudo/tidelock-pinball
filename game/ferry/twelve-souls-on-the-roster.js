@@ -1,4 +1,3 @@
-// The twelve souls booked on the last ferry. Each boards when
 export const FERRY_ROSTER = [
   { name: 'MARA VANE', role: 'TEA MERCHANT', shot: 'BUOY BUMPERS' },
   { name: 'TOMAS REED', role: 'ROPE MAKER', shot: 'SLINGSHOTS' },

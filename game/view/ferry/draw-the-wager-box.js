@@ -1,4 +1,3 @@
-// The wager: hold staked, bonus now, everything at risk.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { text } from '../ink/write-one-line-of-text.js';
 import { fmt } from '../ink/format-a-score-with-commas.js';

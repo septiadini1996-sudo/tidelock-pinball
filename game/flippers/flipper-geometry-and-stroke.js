@@ -1,4 +1,3 @@
-// Flipper geometry and stroke timing.
 export const FLIPPER = {
   length: 66,
   thick: 9,

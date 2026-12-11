@@ -1,4 +1,3 @@
-// Rule actions become table events: serve, lock, multiball, kickback.
 import { onServe } from '../rules.js';
 import { serveBall } from './make-a-fresh-world.js';
 export function applyRuleActions(world, actions, sfx) {

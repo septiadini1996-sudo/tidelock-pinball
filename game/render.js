@@ -1,4 +1,3 @@
-// EMBERTIDE renderer: table, slim HUD, decision panel, overlays.
 import { SCREEN, STAGE, VIEW } from './render/palette.js';
 import { FERRY } from './ferry.js';
 import { drawTable } from './view/draw-the-whole-table.js';
@@ -8,6 +7,7 @@ import { drawFooter } from './view/hud/draw-the-catalogue-footer.js';
 import { drawBanner } from './view/hud/draw-a-moment-banner.js';
 import { slimPlayPanels } from './view/hud/slim-play-panels.js';
 import { drawBoarding } from './view/ferry/draw-the-boarding-scene.js';
+import { drawCompactPlayerPanel } from './view/decision/draw-compact-player-panel.js';
 export { INK, SCREEN, VIEW, fmt } from './render/palette.js';
 export function createRenderer(canvas) {
   const g = canvas.getContext('2d');
@@ -28,7 +28,10 @@ export function createRenderer(canvas) {
     if (world.screen === SCREEN.PLAY && !world.overlay) {
       if (boarding && STAGE.landscape) drawBoarding(g, world.rules, w, h);
       else if (STAGE.landscape) slimPlayPanels()(g, null, world);
-      else drawBanner(g, world.rules.banner, w);
+      else {
+        drawBanner(g, world.rules.banner, w);
+        drawCompactPlayerPanel(g, world.rules, w, h);
+      }
     }
     if (world.overlay) world.overlay(g, null, world);
     drawFooter(g, w, h);

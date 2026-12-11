@@ -1,4 +1,3 @@
-// Last ferry frame: six aboard, eighteen seconds, hold wagered.
 import { GATE } from '../table.js';
 import { createBall } from '../ball.js';
 import { updateFlipper } from '../flippers.js';

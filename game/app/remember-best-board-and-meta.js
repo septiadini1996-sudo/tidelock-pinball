@@ -1,4 +1,3 @@
-// Local memory: best score, rival board and career meta survive.
 import { reviveMeta } from '../meta.js';
 const BEST_KEY = 'tidelock-best';
 const BOARD_KEY = 'tidelock-board';

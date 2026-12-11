@@ -1,4 +1,3 @@
-// Result frame: ferry sails left, manifest centre, ledger right.
 import { drawSailingAway } from './draw-the-sailing-away.js';
 import { drawPassengerManifest } from './draw-the-passenger-manifest.js';
 import { drawResultLedger } from './draw-the-result-ledger.js';

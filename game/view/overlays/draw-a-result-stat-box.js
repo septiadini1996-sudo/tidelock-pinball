@@ -1,4 +1,3 @@
-// One result stat: a big number over its plain label.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { roundBox } from '../ink/draw-a-filled-box.js';
 import { text } from '../ink/write-one-line-of-text.js';

@@ -1,4 +1,3 @@
-// Base points for every shot, before the tide tier multiplier.
 export const POINTS = {
   bumper: 100,
   sling: 50,

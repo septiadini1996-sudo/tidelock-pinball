@@ -1,4 +1,3 @@
-// Touch zones for plunger and flippers.
 export function touchZone(clientX, clientY, rect) {
   const across = (clientX - rect.left) / rect.width;
   const down = (clientY - rect.top) / rect.height;

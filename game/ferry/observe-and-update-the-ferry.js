@@ -1,4 +1,3 @@
-// Sailing conditions and the ferry clock.
 import {
   BOARDING_SECONDS, DEPARTING_SECONDS, FERRY, RISING_SECONDS, setPhase,
 } from './ferry-phases-and-clocks.js';

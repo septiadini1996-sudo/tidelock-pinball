@@ -1,4 +1,3 @@
-// Outer walls, plunge lane and the four T-I-D-E lane dividers
 import { wall } from './table-dimensions-and-gravity.js';
 
 export function outerWalls() {

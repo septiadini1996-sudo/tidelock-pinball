@@ -1,4 +1,3 @@
-// Aboard on the left, waiting and the wager on the right.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { panel } from '../ink/draw-a-panel-frame.js';
 import { text } from '../ink/write-one-line-of-text.js';

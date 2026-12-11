@@ -1,4 +1,3 @@
-// Ledger upgrades bought with marks.
 import { marksBalance } from '../manifest.js';
 
 export const UPGRADES = [

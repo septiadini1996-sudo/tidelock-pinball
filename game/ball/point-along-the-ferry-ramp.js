@@ -1,4 +1,3 @@
-// A point along the ferry ramp path.
 import { RAMP_PATH } from '../table.js';
 
 export function rampLength() {

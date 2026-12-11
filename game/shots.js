@@ -1,4 +1,3 @@
-// EMBERTIDE dossier staging: play, furnace, last ferry, result.
 import { attract } from './staging/attract-mode-behind-cover.js';
 import { stagePlay } from './staging/stage-the-play-frame.js';
 import { stageFurnace } from './staging/stage-the-furnace-frame.js';
