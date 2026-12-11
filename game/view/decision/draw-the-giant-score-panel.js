@@ -10,11 +10,9 @@ import { fourthChoice } from './weigh-the-fourth-choice.js';
 import { CARGO_CATEGORIES, PIECES_TOTAL } from '../../meta/cargo-catalogue-of-48-pieces.js';
 import { drawLitShots } from './list-the-lit-shots.js';
 import { drawChoiceRow } from './draw-one-choice-row.js';
-export const PANEL_X = 958;
-export const PANEL_Y = 92;
-export const PANEL_W = 314;
+export const PANEL_X = 958, PANEL_Y = 92, PANEL_W = 314;
 export function drawGiantScorePanel(g, r) {
-  const x = PANEL_X; const y = PANEL_Y; const w = PANEL_W;
+  const x = PANEL_X, y = PANEL_Y, w = PANEL_W;
   panel(g, x, y, w, 506);
   text(g, `TO BEAT CAPT. AURELIA VOSS ${fmt(212400)}`, x + w / 2, y + 24, 15, INK.gold, 'center');
   box(g, x + 14, y + 40, w - 28, 84, '#160b04', '#7a4a1e', 2);

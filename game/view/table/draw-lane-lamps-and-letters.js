@@ -11,9 +11,9 @@ export function drawLaneLamps(g, letters) {
     lamp(g, p.x, p.y, 10 * p.s + 3, lit ? INK.gold : '#5a4a8a', lit ? .95 : .3);
     text(g, ch, p.x, p.y - 24 * p.s - 6, 17, lit ? INK.gold : INK.muted, 'center');
   }
-  const gold = project(502, 600), lock = project(178, 876);
-  lamp(g, gold.x, gold.y, 10, INK.gold, .95);
-  text(g, 'GOLD', gold.x, gold.y - 26, 14, INK.gold, 'center');
-  lamp(g, lock.x, lock.y, 8, INK.tide, .8);
-  text(g, 'LOCK', lock.x, lock.y - 24, 13, INK.tide, 'center');
+  for (const [x, y, r, c, label] of [[502, 600, 10, INK.gold, 'GOLD'], [178, 876, 8, INK.tide, 'LOCK']]) {
+    const p = project(x, y);
+    lamp(g, p.x, p.y, r, c, .9);
+    text(g, label, p.x, p.y - r - 16, 14, c, 'center');
+  }
 }

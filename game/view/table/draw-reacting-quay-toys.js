@@ -2,18 +2,17 @@ import { project } from './project-table-to-screen.js';
 import { text } from '../ink/write-one-line-of-text.js';
 import { INK } from '../ink/harbour-ink-palette.js';
 function poly(g, pts, fill, stroke) {
-  g.beginPath();
-  pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+  g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
   g.closePath(); g.fillStyle = fill; g.fill();
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
 }
 const Q = (g, pts, fill, stroke) => poly(g, pts.map(([x, y]) => project(x, y)), fill, stroke);
-function label(g, s, x, y, colour = INK.cream) {
+function label(g, s, x, y, c = INK.cream) {
   const p = project(x, y), size = Math.max(12, 17 * p.s), w = s.length * size * .62 + 18;
   g.fillStyle = '#02101af0'; g.beginPath();
   g.roundRect(p.x - w / 2, p.y - size * .85, w, size * 1.7, 7); g.fill();
-  g.strokeStyle = colour; g.lineWidth = 2; g.stroke();
-  text(g, s, p.x, p.y, size, colour, 'center');
+  g.strokeStyle = c; g.lineWidth = 2; g.stroke();
+  text(g, s, p.x, p.y, size, c, 'center');
 }
 export function drawQuayToys(g, rules) {
   const q = rules.quay; if (!q) return;
@@ -57,8 +56,8 @@ export function drawQuayToys(g, rules) {
   g.ellipse(m.x + 8, m.y + 34 * m.s, 42 * m.s, 13 * m.s, 0, 0, 7); g.fill();
   const rings = [[40, '#145a78e6', 10], [34, q.magnet ? '#5ae0ff' : '#5ae0ff8c', 6],
     [24, '#0e5a6d', 7], [16, q.magnet ? '#c8f6ff' : '#5ae0ff', 4]];
-  for (const [r, colour, width] of rings) {
-    g.strokeStyle = colour; g.lineWidth = width * m.s;
+  for (const [r, c, width] of rings) {
+    g.strokeStyle = c; g.lineWidth = width * m.s;
     g.beginPath(); g.arc(m.x, m.y - 6 * m.s, r * m.s, 0, 7); g.stroke();
   }
   g.fillStyle = q.magnet ? '#fff' : '#bff2ff'; g.beginPath();

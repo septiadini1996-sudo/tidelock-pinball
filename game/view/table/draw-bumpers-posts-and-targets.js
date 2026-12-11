@@ -32,9 +32,9 @@ export function drawCircles(g, circles, flash) {
       }
     } else if (c.kind === 'target') {
       for (const [dx, dy, fill] of [[.14, -.5, '#241105'], [0, -.72, c.id === 'targetA' ? INK.bad : INK.tide]]) {
-        g.fillStyle = fill; g.beginPath(); g.roundRect(p.x - r * .82 + r * dx, p.y + r * dy - r, r * 1.64, r * 2.2, 4); g.fill();
+        g.fillStyle = fill; g.beginPath();
+        g.roundRect(p.x - r * .82 + r * dx, p.y + r * dy - r, r * 1.64, r * 2.2, 4); g.fill();
       }
-      g.fillStyle = '#ffffffbf'; g.fillRect(p.x - r * .62, p.y - r * 1.58, r * .24, r * 1.8);
     } else {
       ellipse(g, p.x + 6, p.y + r * .72, r * 1.4, r * .54, 'rgba(0,0,10,.55)');
       ellipse(g, p.x, p.y + r * .22, r * 1.34, r * .88, '#7a4a10', INK.gold);

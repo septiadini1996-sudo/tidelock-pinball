@@ -11,11 +11,11 @@ export function drawResultLedger(g, r, x, y, w, h) {
   const progress = manifestProgress(r.meta.career), cx = x + w / 2;
   panel(g, x, y, w, h);
   text(g, 'EMBERTIDE', cx, y + 36, 38, INK.gold, 'center');
-  text(g, 'Lit shots fill the tide. The gate pours gold.', cx, y + 66, 14, INK.cream, 'center');
+  text(g, 'Beat Capt. Voss before the last ferry.', cx, y + 66, 14, INK.cream, 'center');
   box(g, x + 16, y + 84, w - 32, 104, '#160b04', '#7a4a1e', 2);
-  text(g, `AHEAD OF CAPT. AURELIA VOSS ${fmt(371803)}`, cx, y + 104, 12, INK.muted, 'center');
+  text(g, `AHEAD OF CAPT. AURELIA VOSS ${fmt(r.score - 212400)}`, cx, y + 104, 12, INK.muted, 'center');
   drawDotScore(g, r.score, cx, y + 142, 7.2);
-  text(g, `QUAY ${r.quay.quayNo} · CONTRACTS ${r.quay.contracts}/6 · HONOURS ${r.quay.honours.toString(2).split(1).length - 1}/12 · JACKPOT x${r.quay.jackpotX}`, cx, y + 178, 15, INK.gold, 'center');
+  text(g, `QUAY ${r.quay.quayNo} · CONTRACTS ${r.quay.contracts}/6 · HONOURS ${r.quay.honours.toString(2).split(1).length - 1}/12 · JACKPOT x${r.quay.jackpotX}`, cx, y + 178, 13, INK.gold, 'center');
   text(g, `BALL ${r.ballNumber} OF 3`, x + 58, y + 216, 15, INK.cream, 'center');
   text(g, `NIGHT ${r.meta.night} OF 5`, cx, y + 216, 15, INK.cream, 'center');
   text(g, 'EMBERMASTER', x + w - 66, y + 216, 15, INK.gold, 'center');

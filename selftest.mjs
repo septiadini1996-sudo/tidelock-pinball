@@ -21,6 +21,7 @@ import {
 import { impactRing } from './game/view/table/draw-bumpers-posts-and-targets.js';
 import { speedStreak } from './game/view/table/draw-every-live-ball.js';
 import { swingGlow } from './game/view/table/draw-flippers-and-plunger.js';
+import { spotCones } from './game/view/depth/draw-the-cabinet-in-deep-3d.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -560,6 +561,14 @@ function stepWorld(W, dt) {
   const ev3 = [];
   for (let i = 0; i < 200; i += 1) recoverBall(moving, STEP, ev3);
   check('moving ball is never disturbed', ev3.length === 0 && moving.vx === 300);
+}
+
+// 33. I.32 visual: three spotlight cones, centre widest, sides symmetric.
+{
+  const cones = spotCones(1280);
+  check('three spotlight cones light the table', cones.length === 3);
+  check('centre cone is widest and centred', cones[0][0] === 640 && cones[0][1] > cones[1][1]);
+  check('side cones mirror each other', cones[1][0] + cones[2][0] === 1280 && cones[1][1] === cones[2][1]);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

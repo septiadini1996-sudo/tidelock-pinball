@@ -1,4 +1,4 @@
-# EMBERTIDE
+# EMBERTIDE - beat Capt. Voss before the last ferry: ember floodline pinball with 14 shots, 4 priced decisions, 5-hit warehouse, collapsing bridge, tide magnet, 6 contracts, 12 honours, 60s rival
 
 [![make.fun · best-pinball-game-20261208-1600](https://make.fun/badge/best-pinball-game-20261208-1600.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
 [![rank](https://make.fun/badge/best-pinball-game-20261208-1600/septiadini1996-sudo/tidelock-pinball/rank.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
