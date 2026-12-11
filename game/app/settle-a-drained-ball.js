@@ -6,10 +6,8 @@ import { SCREEN } from '../render.js';
 import { recordScore, saveBest, saveMeta } from './remember-best-board-and-meta.js';
 import { serveBall } from './make-a-fresh-world.js';
 function drainWhere(ball) {
-  if (ball.x < 126) return 'LEFT OUTLANE';
-  if (ball.x < 260) return 'LEFT DRAIN';
-  if (ball.x > 560) return 'RIGHT DRAIN';
-  return 'CENTRE DRAIN';
+  return ball.x < 126 ? 'LEFT OUTLANE' : ball.x < 260 ? 'LEFT DRAIN'
+    : ball.x > 560 ? 'RIGHT DRAIN' : 'CENTRE DRAIN';
 }
 function banner(r, text, sub, seconds) { r.banner = { text, sub, until: r.now + seconds }; }
 export function settleDrainedBall(w, ball, sfx, statusEl) {
@@ -25,7 +23,7 @@ export function settleDrainedBall(w, ball, sfx, statusEl) {
   }
   const ferry = r.tilted ? null : ferryDrain(r.lastFerry);
   if (ferry === 'saved') {
-    banner(r, 'THE FERRY SAVES YOU', 'BACK TO THE PLUNGER — KEEP BOARDING', 1.6);
+    banner(r, 'THE FERRY SAVES YOU', 'BACK TO THE PLUNGER', 1.6);
     serveBall(w); return;
   }
   if (ferry === 'early') banner(r, 'SHE SAILS EARLY', 'THE DRAIN CASTS HER OFF', 2);

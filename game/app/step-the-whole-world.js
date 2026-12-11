@@ -21,22 +21,21 @@ export function stepWorld(w, dt, input, sfx, statusEl) {
   const playing = w.screen === SCREEN.PLAY && !w.paused;
   w.flippers.left.pressed = playing && !r.tilted && input.held.left;
   w.flippers.right.pressed = playing && !r.tilted && input.held.right;
+  const pl = w.devices.plunger;
   updateFlipper(w.flippers.left, dt); updateFlipper(w.flippers.right, dt);
   const plunging = w.balls.find((b) => b.mode === 'plunge');
   if (playing && plunging) {
-    if (input.held.plunger) w.devices.plunger.charging = true;
-    else if (w.devices.plunger.charging) {
-      w.devices.plunger.charging = false;
-      plunging.vy = -plungerPower(w.devices.plunger.charge);
-      onLaunch(r, w.devices.plunger.charge);
-      w.devices.plunger.charge = 0; sfx.plunger();
+    if (input.held.plunger) pl.charging = true;
+    else if (pl.charging) {
+      pl.charging = false; plunging.vy = -plungerPower(pl.charge);
+      onLaunch(r, pl.charge); pl.charge = 0; sfx.plunger();
     }
   }
   updateDevices(w.devices, dt); w.spinnerAngle += 1.5 * dt;
   const events = [];
   stepBalls(w.balls, { segments: w.table.segments, circles: w.table.circles,
-    flippers: [w.flippers.left, w.flippers.right], gate: w.devices.gate,
-    beacon: w.devices.beacon }, w.table.sensors, dt, events);
+    flippers: [w.flippers.left, w.flippers.right], gate: w.devices.gate, beacon: w.devices.beacon },
+  w.table.sensors, dt, events);
   w.rampActive = w.balls.some((b) => b.mode === 'ramp');
   for (const e of events) {
     if (e.type === 'drain') { settleDrainedBall(w, e.ball, sfx, statusEl); continue; }

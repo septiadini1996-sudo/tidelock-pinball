@@ -16,5 +16,5 @@ export function footerStrip() {
     + ` · ${MARKS_TOTAL} MARKS · ${NIGHTS} NIGHTS`
     + ` · ${PASSENGER_TOTAL} SOULS · 3 ORDERS · ${UPGRADES.length} UPGRADES`
     + ` · ${CARGO_CATEGORIES.length} CARGO KINDS · 5 MISSIONS`
-    + ' · WAREHOUSE 5 STAGES · BRIDGE · MAGNET · 60s RIVAL MISSION';
+    + ' · WAREHOUSE 5 · SEALED LOCK · BRIDGE DROP · MAGNET · 60s RIVAL';
 }

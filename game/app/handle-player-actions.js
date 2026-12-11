@@ -25,8 +25,7 @@ function pickRow(acts, bits, rows, tap) {
   if ((acts & ACTION_CONFIRM) && tap) {
     const i = rows.findIndex((row) => tap.y >= row.y0 && tap.y <= row.y1);
     if (i >= 0) return rows[i].n || i + 1;
-  }
-  return 0;
+  } return 0;
 }
 export function handleActions(w, input, sfx, startGame, eng) {
   const acts = input.takeActions();
@@ -47,10 +46,8 @@ export function handleActions(w, input, sfx, startGame, eng) {
     return;
   }
   if ((acts & ACTION_PAUSE) && w.screen === SCREEN.PLAY) w.paused = !w.paused;
-  if (acts & ACTION_CONFIRM) {
-    if (w.screen === SCREEN.COVER && !w.manifestOpen) startGame();
-    else if (w.screen === SCREEN.OVER && !w.manifestOpen && w.rules.now > 1) startGame();
-  }
+  if ((acts & ACTION_CONFIRM) && !w.manifestOpen
+    && (w.screen === SCREEN.COVER || (w.screen === SCREEN.OVER && w.rules.now > 1))) startGame();
   if (w.screen === SCREEN.PLAY && !w.paused) {
     if (acts & ACTION_NUDGE_L) nudge(w, -170, sfx);
     if (acts & ACTION_NUDGE_R) nudge(w, 170, sfx);

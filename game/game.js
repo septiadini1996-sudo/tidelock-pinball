@@ -51,9 +51,8 @@ if (shot) {
     handleActions(world, input, sfx, startGame, eng);
     while (acc >= STEP) {
       if (world.screen === SCREEN.COVER) attract(world, STEP);
-      else if (world.screen === SCREEN.PLAY && !world.paused && !world.ordersPending) {
+      else if (world.screen === SCREEN.PLAY && !world.paused && !world.ordersPending)
         stepWorld(world, STEP, input, sfx, statusEl);
-      }
       acc -= STEP;
     }
     renderer.draw(world);

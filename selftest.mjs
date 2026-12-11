@@ -125,6 +125,7 @@ function stepWorld(W, dt) {
 // 5. Lock captures a slow ball, serves another; second lock starts multiball.
 {
   const r = createRules(0);
+  for (let i = 0; i < 5; i += 1) applyEvent(r, { type: 'target' }, []);
   const slow = createBall(); slow.vx = 40; slow.vy = 30;
   const a1 = [];
   applyEvent(r, { type: 'sensor', id: 'lock', ball: slow }, a1);
@@ -436,6 +437,26 @@ function stepWorld(W, dt) {
   applyEvent(r, { type: 'sensor', id: 'lock', ball }, acts);
   for (let i = 0; i < 61 * 60; i += 1) updateRules(r, STEP);
   check('an unfinished mission expires at 60s', r.quay.mission === 0);
+}
+
+// 26. I.26 physical gating: sealed lock deflects, bridge drops the ball.
+{
+  const r = createRules(0);
+  const acts = [];
+  const ball = createBall(); ball.vx = 30; ball.vy = 40;
+  applyEvent(r, { type: 'sensor', id: 'lock', ball }, acts);
+  check('sealed lock deflects the ball, no hold, no mission',
+    acts.length === 0 && r.lockCount === 0 && r.quay.mission === 0
+    && ball.vx > 200 && ball.vy < -300);
+  for (let i = 0; i < 5; i += 1) applyEvent(r, { type: 'target' }, acts);
+  const slow = createBall(); slow.vx = 30; slow.vy = 40;
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: slow }, acts);
+  check('breached warehouse opens the lock scoop',
+    acts.some((a) => a.action === 'holdBall') && r.lockCount === 1);
+  const dropped = createBall(); dropped.vx = 120; dropped.vy = 240;
+  applyEvent(r, { type: 'rampDone', ball: dropped }, acts);
+  check('collapsing bridge drops the ball straight to the table',
+    r.quay.bridge > 0 && Math.abs(dropped.vx) < 20 && dropped.vy === 50);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
