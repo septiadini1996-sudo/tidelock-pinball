@@ -24,4 +24,5 @@ export function stagePlay(world, stepFrames) {
   stepFrames(3);
   world.flippers.left.angle = -0.18;
   updateFlipper(world.flippers.left, 0);
+  world.flippers.left.omega = -26;
 }

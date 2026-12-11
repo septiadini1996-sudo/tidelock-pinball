@@ -13,7 +13,4 @@ export function drawMedallions(g) {
     g.lineTo(c.x + Math.cos(a + .2) * r * .92, c.y + Math.sin(a + .2) * r * .54);
     g.closePath(); g.fill();
   }
-  const a = project(520, 905);
-  g.strokeStyle = INK.gold; g.beginPath();
-  g.ellipse(a.x, a.y, 34 * a.s, 20 * a.s, 0, 0, 7); g.stroke();
 }

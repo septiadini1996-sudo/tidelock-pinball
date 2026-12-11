@@ -1,5 +1,4 @@
 import { showBanner } from './create-the-rules-state.js';
-// Six quay contracts: a tier-1 rival, then tier-2 rivals pay more.
 export const QUAY_CONTRACTS = ['EMBER', 'FERRY', 'GOLD', 'STORM', 'LANTERN', 'CAPTAIN'];
 export const HONOURS = ['BREACH', 'BRIDGE DOWN', 'MAGNET GRAB', 'FIRST LOCK', 'STORM MULTIBALL',
   'CONTRACT', 'TIER-2 RIVAL', 'FLOOD SHOT', 'SURGE SHOT', 'GOLD LANE', 'FERRY BANK', 'SKILL SHOT'];

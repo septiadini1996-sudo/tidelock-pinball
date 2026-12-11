@@ -20,6 +20,7 @@ import {
 } from './game/ferry.js';
 import { impactRing } from './game/view/table/draw-bumpers-posts-and-targets.js';
 import { speedStreak } from './game/view/table/draw-every-live-ball.js';
+import { swingGlow } from './game/view/table/draw-flippers-and-plunger.js';
 
 const STEP = 1 / 60;
 let passed = 0;
@@ -530,6 +531,14 @@ function stepWorld(W, dt) {
     impactRing(.9) > 1.35 && impactRing(.3) > impactRing(.9));
   check('speed streak grows with ball speed and caps at one',
     speedStreak(0, 0) === 0 && speedStreak(325, 0) === .5 && speedStreak(900, 900) === 1);
+}
+
+// 31. I.31 feel: flipper swing afterglow follows real bat omega.
+{
+  check('no swing glow at rest', swingGlow(0) === 0 && swingGlow(undefined) === 0);
+  check('swing glow grows with bat speed either way',
+    swingGlow(-13) === .5 && swingGlow(13) === .5);
+  check('swing glow caps at full stroke speed', swingGlow(-26) === 1 && swingGlow(99) === 1);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

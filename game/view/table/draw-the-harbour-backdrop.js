@@ -16,9 +16,8 @@ export function drawBackdrop(g, w, h, dim = 0) {
   sky.addColorStop(0, '#100830'); sky.addColorStop(.5, '#1d0f4a');
   sky.addColorStop(.82, '#33160c'); sky.addColorStop(1, '#180a04');
   g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#fff3cf'; g.beginPath(); g.arc(w / 2 - 330, 66, 16, 0, 7); g.fill();
   stringLights(g, w, 60, 96, 54, 16, 3.4, 1);
   building(g, 118, 58, 118, 300, 3); building(g, w - 236, 58, 118, 300, 11);
   building(g, 30, 150, 84, 330, 7); building(g, w - 114, 150, 84, 330, 5);
-  if (dim > 0) { g.fillStyle = `rgba(2,6,18,${dim})`; g.fillRect(0, 0, w, h); }
+  if (dim) { g.fillStyle = `rgba(2,6,18,${dim})`; g.fillRect(0, 0, w, h); }
 }
