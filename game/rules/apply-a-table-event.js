@@ -1,5 +1,4 @@
-// Applying one table event to the rules: bumpers, slingshots,
-// targets, beacon, sensors and the banking ramp.
+// Applying one table event to the rules.
 import { bankHold } from '../hold.js';
 import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
 import { award, addPassengers } from './award-points-into-the-hold.js';

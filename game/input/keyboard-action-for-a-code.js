@@ -1,5 +1,4 @@
-// Keyboard one-shots: nudge, orders, ledger buys, manifest,
-// confirm and pause, mapped to action bits.
+// Keyboard one-shots mapped to action bits.
 import {
   ACTION_CONFIRM, ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3,
   ACTION_MANIFEST, ACTION_NUDGE_L, ACTION_NUDGE_R, ACTION_ORDER_1,

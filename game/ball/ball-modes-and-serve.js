@@ -1,5 +1,4 @@
-// Ball modes: plunging up the lane, live on the table, riding
-// the ferry ramp, locked for multiball, or gone down the drain.
+// Ball modes: plunge, play, ramp, locked, drained.
 export const BALL_MODE = {
   PLUNGE: 'plunge',
   PLAY: 'play',

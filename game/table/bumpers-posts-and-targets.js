@@ -1,5 +1,4 @@
-// Circular solids: three buoy bumpers, guide posts, the beacon
-// hub and the two wharf targets.
+// Circular solids: bumpers, posts, targets.
 export function tableCircles() {
   return [
     { id: 'bumperA', x: 216, y: 630, r: 27, rest: 0.9, kind: 'bumper' },

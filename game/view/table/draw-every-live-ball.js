@@ -11,13 +11,23 @@ export function drawBalls(g, balls) {
       pos = rampPoint(ball.rampT);
       lift = Math.sin(ball.rampT * Math.PI) * 40;
     }
-    if (ball.trail) {
+    if (ball.trail && ball.trail.length) {
+      const head = project(pos.x, pos.y);
+      g.strokeStyle = ball.gold ? INK.gold : INK.tide;
+      g.lineCap = 'round';
       ball.trail.forEach((pt, i) => {
         const p = project(pt.x, pt.y);
-        g.globalAlpha = 0.1 + i * 0.12;
+        const next = ball.trail[i + 1]
+          ? project(ball.trail[i + 1].x, ball.trail[i + 1].y) : head;
+        g.globalAlpha = 0.22 + i * 0.2;
+        g.lineWidth = 5 + i * 4;
+        g.beginPath();
+        g.moveTo(p.x, p.y - lift);
+        g.lineTo(next.x, next.y - lift);
+        g.stroke();
         g.fillStyle = ball.gold ? INK.gold : '#cfe8ff';
         g.beginPath();
-        g.arc(p.x, p.y - lift, 7 + i * 2, 0, Math.PI * 2);
+        g.arc(p.x, p.y - lift, 6 + i * 2.5, 0, Math.PI * 2);
         g.fill();
       });
       g.globalAlpha = 1;

@@ -1,5 +1,4 @@
-// Manifest progress is derived, never stored: career shot hits
-// load each soul's cargo pieces, and pieces carry their marks.
+// Manifest progress derived from career shot hits.
 import {
   CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL,
 } from '../meta/cargo-catalogue-of-48-pieces.js';

@@ -1,5 +1,4 @@
-// A point at arc distance along the ferry ramp path, with the
-// direction of travel for the exit velocity.
+// A point along the ferry ramp path.
 import { RAMP_PATH } from '../table.js';
 
 export function rampLength() {

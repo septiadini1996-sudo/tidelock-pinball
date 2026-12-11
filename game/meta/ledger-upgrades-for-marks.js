@@ -1,5 +1,4 @@
-// Ledger upgrades bought with marks between nights: longer
-// lamplight, twin kickback, gilded lanes.
+// Ledger upgrades bought with marks.
 import { marksBalance } from '../manifest.js';
 
 export const UPGRADES = [

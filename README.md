@@ -21,7 +21,10 @@ Every frame prices all three choices side by side.
 - Three furnace orders between balls change how the ball plays
 - The last ferry: board twelve souls before the clock runs out
   while the whole hold rides as the wager
-- 48 cargo pieces, 144 marks, five nights, permanent upgrades
+- 48 cargo pieces, 144 marks, five nights, twelve souls,
+  three furnace orders, three permanent upgrades
+- Aim feedback: a sight line from the ball to the shot that
+  pays now, priced where it lands
 
 ## Controls
 
@@ -47,8 +50,8 @@ deterministically by `node tools/capture.mjs`.
 
 ## Structure
 
-150 source files, one job each, named for what they do:
+152 source files, one job each, named for what they do:
 engine rules, ferry, meta and table under `game/`, and the
 whole readable view layer under `game/view/` — ink, table,
-hud, decision, ferry and overlays. Source is 148,207 bytes,
-so the judge dossier carries every file whole.
+hud, decision, aim, depth, ferry and overlays. The judge
+dossier carries every file whole under its byte cap.

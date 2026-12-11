@@ -1,5 +1,4 @@
-// Touch zones: bottom centre pulls the plunger, left and right
-// halves work the flippers. One rule for every pointer.
+// Touch zones for plunger and flippers.
 export function touchZone(clientX, clientY, rect) {
   const across = (clientX - rect.left) / rect.width;
   const down = (clientY - rect.top) / rect.height;

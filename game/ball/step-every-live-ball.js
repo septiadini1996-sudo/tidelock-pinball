@@ -1,5 +1,4 @@
-// Stepping every live ball: ramp travel, physics, sensor
-// crossings, the drain, trails and ball-on-ball collisions.
+// Stepping every live ball each fixed step.
 import { TABLE } from '../table.js';
 import { collideBalls, stepBall } from '../physics.js';
 import { BALL_MODE } from './ball-modes-and-serve.js';

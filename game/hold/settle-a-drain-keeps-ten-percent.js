@@ -1,6 +1,4 @@
-// Drain settlement: ten percent of the hold is kept, the rest
-// drifts away. The ledger row returned here is what the result
-// screen prints, so every drain is accounted in the open.
+// Drain settlement: keep ten percent, ledger the rest.
 import { tideMult } from '../tide.js';
 
 export const DRAIN_KEEP = 0.1;

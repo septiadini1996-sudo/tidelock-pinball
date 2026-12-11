@@ -1,6 +1,4 @@
-// Watching for the sailing conditions and advancing the ferry
-// clock: night five, full tide, three orders done, then she
-// rises, boards for thirty seconds, and sails.
+// Sailing conditions and the ferry clock.
 import {
   BOARDING_SECONDS, DEPARTING_SECONDS, FERRY, RISING_SECONDS, setPhase,
 } from './ferry-phases-and-clocks.js';

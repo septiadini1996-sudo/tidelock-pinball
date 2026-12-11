@@ -1,5 +1,4 @@
-// Career state: created fresh, or revived from storage with
-// every field clamped so a corrupt save cannot break the table.
+// Career state: create fresh or revive clamped.
 import { NIGHTS_TOTAL } from './five-nights-of-targets.js';
 import { UPGRADES } from './ledger-upgrades-for-marks.js';
 

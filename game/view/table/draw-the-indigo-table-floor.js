@@ -27,6 +27,20 @@ export function drawFloor(g, tide) {
     }
     g.stroke();
   }
+  g.strokeStyle = 'rgba(10,2,40,0.45)';
+  g.lineWidth = 2;
+  for (let y = 120; y < 1174; y += 118) {
+    const a = project(18, y);
+    const b = project(702, y);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  }
+  g.strokeStyle = 'rgba(0,0,16,0.55)';
+  g.lineWidth = 26;
+  g.beginPath();
+  g.moveTo(c[0].x, c[0].y);
+  for (const p of c.slice(1)) g.lineTo(p.x, p.y);
+  g.closePath();
+  g.stroke();
   const tideY = 1174 - (tide / 100) * 1174;
   const a = project(18, tideY);
   const b = project(702, tideY);

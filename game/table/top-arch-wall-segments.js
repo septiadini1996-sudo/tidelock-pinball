@@ -1,5 +1,4 @@
-// The top arch: sixteen wall segments around a 330-radius arc
-// so the plunge lane curves the ball across the table.
+// The top arch wall segments.
 import { wall } from './table-dimensions-and-gravity.js';
 
 export function archSegments() {

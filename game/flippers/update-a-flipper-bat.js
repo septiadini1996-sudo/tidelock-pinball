@@ -1,5 +1,4 @@
-// Updating one flipper bat: swing toward rest or active angle,
-// then publish the collision segment and surface velocity.
+// Updating one flipper bat.
 import { FLIPPER, makeFlipper } from './flipper-geometry-and-stroke.js';
 
 export function updateFlipper(flipper, dt) {

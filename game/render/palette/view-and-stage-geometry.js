@@ -1,5 +1,4 @@
-// View and stage geometry: portrait play, landscape dossier
-// stage with the table centred between the side panels.
+// View and stage geometry: portrait and landscape.
 export const VIEW = { width: 720, height: 1280, hud: 56, footer: 50 };
 export const SCREEN = { COVER: 'cover', PLAY: 'play', OVER: 'over' };
 export const STAGE = {

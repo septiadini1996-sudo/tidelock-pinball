@@ -1,5 +1,4 @@
-// Five ember nights: each night's score target, rising from
-// 50,000 to 350,000 as the ferry fills.
+// Five ember nights and their score targets.
 export const NIGHT_TARGETS = [50000, 100000, 175000, 250000, 350000];
 export const NIGHTS_TOTAL = NIGHT_TARGETS.length;
 

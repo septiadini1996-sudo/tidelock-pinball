@@ -1,6 +1,4 @@
-// Flipper geometry: one bat shape for both sides, mirrored.
-// Stroke timing is derived from the same numbers the physics
-// uses, so the dossier claim and the table agree.
+// Flipper geometry and stroke timing.
 export const FLIPPER = {
   length: 66,
   thick: 9,
