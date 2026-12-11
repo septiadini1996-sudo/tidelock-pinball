@@ -1,3 +1,4 @@
-// EMBERTIDE ember tide: tiers, multiplier, furnace gate window.
-export const GATE_WINDOW=20;export function tideMult(e){return e.gateTimer>0||e.tide>=100?3:e.tide>=40?2:1}export function tideTier(e){return e.gateTimer>0||e.tide>=100?{
-label:"FULL",color:"#37e0ff",mult:3}:e.tide>=40?{label:"RISING",color:"#ffd257",mult:2}:{label:"SLACK",color:"#8fa3c8",mult:1}}export function gateIsOpen(e){return e.gateTimer>0}
+// EMBERTIDE ember tide: gate window, multiplier, tier names.
+export { GATE_WINDOW, gateIsOpen } from './tide/furnace-gate-window.js';
+export { tideMult } from './tide/tide-multiplier-by-height.js';
+export { tideTier } from './tide/tide-tier-label-and-colour.js';

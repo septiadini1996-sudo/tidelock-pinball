@@ -1,16 +1,12 @@
-// EMBERTIDE campaign: five nights, targets, upgrades, passengers.
-import{marksBalance as e}from"./manifest.js";export{manifestProgress,marksBalance}from"./manifest.js";function A(e,A,t){return{name:e,sources:A,pieces:t.map(([e,A,t])=>({name:e,
-marks:A,need:t}))}}
-export const CARGO_CATEGORIES=[A("TEA CRATES",["BUOY BUMPERS"],[["DARJEELING CHEST",2,60],["ASSAM STRONGBOX",3,150],["KEEMUN CASKET",3,260],["OOLONG BUNDLE",4,380]]),A("ROPE COILS",["SLINGSHOTS"],[["TARRED HEMP COIL",2,30],["MANILA SPOOL",3,80],["DOCKLINE RING",3,140],["MOORING BRAID",4,210]]),A("LAMP OIL",["HARBOUR BEACON"],[["WHALE OIL TIN",2,8],["KEROSENE CAN",3,20],["WICK TRIMMER KIT",3,36],["STORM LAMP FLASK",4,55]]),A("CHART TUBES",["PROPELLER"],[["HARBOUR CHART",2,25],["TIDE TABLE SCROLL",3,60],["CHANNEL SURVEY",3,105],["ADMIRALTY MAP",4,160]]),A("FERRY BELLS",["FERRY RAMP"],[["DEPARTURE BELL",2,2],["FOG BELL",3,5],["GANGWAY BELL",3,8],["CAPTAIN'S BELL",4,12]]),A("SAILCLOTH",["TIDE WORD"],[["CANVAS BOLT",2,1],["SPINNAKER PANEL",3,2],["STORM SAIL PATCH",3,4],["MAINSAIL LENGTH",4,6]]),A("BRINE BARRELS",["WHARF TARGETS"],[["SALT PORK CASK",2,4],["PICKLE BARREL",3,10],["BRINE TUB",3,17],["HERRING KEG",4,26]]),A("COMPASS PARTS",["T-LANE","I-LANE","D-LANE","E-LANE"],[["NEEDLE AND PIVOT",2,15],["CARD RING",3,35],["GIMBAL MOUNT",3,60],["LODESTONE BOX",4,90]]),A("ANCHOR CHAIN",["BALL LOCK"],[["STUD LINK",2,1],["SHACKLE PAIR",3,2],["SWIVEL HOOK",3,4],["CHAIN LENGTH",4,6]]),A("SIGNAL FLAGS",["SKILL SHOT"],[["STORM CONE",2,1],["PILOT ENSIGN",3,2],["QUARANTINE FLAG",3,4],["HARBOUR PENNANT",4,6]]),A("DRIED FISH",["WHARF INLANES"],[["COD STRINGS",2,15],["SALT HERRING NET",3,40],["SMOKED EEL BUNDLE",3,70],["STOCKFISH RACK",4,105]]),A("MAIL SACKS",["GOLD LANE"],[["LETTER POUCH",2,6],["PARCEL SACK",3,15],["DISPATCH BAG",3,28],["CONSULAR MAIL",4,45]])]
-;export const PIECES_TOTAL=CARGO_CATEGORIES.reduce((e,A)=>e+A.pieces.length,0);export const MARKS_TOTAL=CARGO_CATEGORIES.reduce((e,A)=>e+A.pieces.reduce((e,A)=>e+A.marks,0),0)
-;export const NIGHT_TARGETS=[5e4,1e5,175e3,25e4,35e4];export const NIGHTS_TOTAL=NIGHT_TARGETS.length;export function nightTarget(e){
-return NIGHT_TARGETS[Math.min(Math.max(e,1),NIGHTS_TOTAL)-1]}export const UPGRADES=[{id:"lamplight",name:"LONGER LAMPLIGHT",cost:30,desc:"BALL SAVE 8s → 11s, EVERY BALL"},{
-id:"kickback",name:"TWIN KICKBACK",cost:40,desc:"HARBOUR WALL RE-ARMS WITH 2 SAVES"},{id:"gilded",name:"GILDED LANES",cost:50,desc:"NEW T-I-D-E LETTERS PAY 400, NOT 250"}]
-;export function createMeta(){return{career:{},night:1,pendingAdvance:!1,marksSpent:0,upgrades:{lamplight:!1,kickback:!1,gilded:!1},passengersTonight:0,passengersTotal:0}}
-export function reviveMeta(e){const A=createMeta();if(!e||"object"!=typeof e)return A;if(e.career&&"object"==typeof e.career&&(A.career={...e.career}),
-Number.isFinite(e.night)&&(A.night=Math.min(Math.max(1,e.night),NIGHTS_TOTAL)),Number.isFinite(e.marksSpent)&&(A.marksSpent=Math.max(0,e.marksSpent)),
-Number.isFinite(e.passengersTonight)&&(A.passengersTonight=Math.max(0,e.passengersTonight)),Number.isFinite(e.passengersTotal)&&(A.passengersTotal=Math.max(0,e.passengersTotal)),
-A.pendingAdvance=!!e.pendingAdvance,e.upgrades)for(const t of UPGRADES)A.upgrades[t.id]=!!e.upgrades[t.id];return A}export function buyUpgrade(A,t){
-const E=UPGRADES.find(e=>e.id===t);return!(!E||A.meta.upgrades[t]||e(A)<E.cost||(A.meta.marksSpent+=E.cost,A.meta.upgrades[t]=!0,0))}export function nightTargetMet(e){
-return e.meta.night<NIGHTS_TOTAL&&e.score>=nightTarget(e.meta.night)}export function applyNightAdvance(e){return!!e.meta.pendingAdvance&&(e.meta.pendingAdvance=!1,
-e.meta.night=Math.min(NIGHTS_TOTAL,e.meta.night+1),e.meta.passengersTonight=0,!0)}
+// EMBERTIDE campaign: cargo catalogue, five nights, upgrades.
+export {
+  CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL,
+} from './meta/cargo-catalogue-of-48-pieces.js';
+export {
+  NIGHT_TARGETS, NIGHTS_TOTAL, nightTarget, nightTargetMet,
+} from './meta/five-nights-of-targets.js';
+export { UPGRADES, buyUpgrade } from './meta/ledger-upgrades-for-marks.js';
+export {
+  applyNightAdvance, createMeta, reviveMeta,
+} from './meta/career-state-create-and-revive.js';
+export { manifestProgress, marksBalance } from './manifest.js';
