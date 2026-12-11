@@ -1,30 +1,24 @@
 import { FERRY, setPhase } from './ferry-phases-and-clocks.js';
 import { FERRY_ROSTER } from './twelve-souls-on-the-roster.js';
 import { nextSoul } from './who-is-aboard-and-who-waits.js';
-function boardSoul(ferry, index) {
-  ferry.aboard.push(index);
-  ferry.arcs.push({ index, t: 0, jitter: ferry.rng() });
-  ferry.floaters.push({ text: `${FERRY_ROSTER[index].role} ABOARD`, t: 0 });
+function boardSoul(f, index) {
+  f.aboard.push(index); f.arcs.push({ index, t: 0, jitter: f.rng() });
+  f.floaters.push({ text: `${FERRY_ROSTER[index].role} ABOARD`, t: 0 });
   return { index, ...FERRY_ROSTER[index] };
 }
-export function ferryShot(ferry, shotName, lit = false) {
-  if (ferry.phase !== FERRY.BOARDING) return [];
+export function ferryShot(f, shotName, lit = false) {
+  if (f.phase !== FERRY.BOARDING) return [];
   const boarded = [];
-  const own = FERRY_ROSTER.findIndex(
-    (soul, index) => soul.shot === shotName && !ferry.aboard.includes(index));
-  const index = own >= 0 ? own : nextSoul(ferry)?.index;
+  const own = FERRY_ROSTER.findIndex((soul, index) => soul.shot === shotName && !f.aboard.includes(index));
+  const index = own >= 0 ? own : nextSoul(f)?.index;
   if (index == null) return boarded;
-  boarded.push(boardSoul(ferry, index));
-  if (lit) {
-    const next = nextSoul(ferry);
-    if (next) boarded.push(boardSoul(ferry, next.index));
-  }
+  boarded.push(boardSoul(f, index));
+  if (lit) { const next = nextSoul(f); if (next) boarded.push(boardSoul(f, next.index)); }
   return boarded;
 }
-export function ferryDrain(ferry) {
-  if (ferry.phase !== FERRY.BOARDING) return null;
-  if (ferry.phaseTime <= 10) return 'saved';
-  ferry.earlySailing = true;
-  setPhase(ferry, FERRY.DEPARTING);
+export function ferryDrain(f) {
+  if (f.phase !== FERRY.BOARDING) return null;
+  if (f.phaseTime <= 10) return 'saved';
+  f.earlySailing = true; setPhase(f, FERRY.DEPARTING);
   return 'early';
 }

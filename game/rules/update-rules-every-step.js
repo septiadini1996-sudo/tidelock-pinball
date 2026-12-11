@@ -3,38 +3,27 @@ import { fmtPoints } from './points-table-for-every-shot.js';
 import { showBanner } from './create-the-rules-state.js';
 import { addPassengers } from './award-points-into-the-hold.js';
 import { updateQuayToys } from './reacting-quay-toys.js';
-function ferryEvents(rules, dt) {
-  const ferry = rules.lastFerry;
-  const primed = ferryObserve(ferry, { night: rules.meta.night,
-    tide: rules.tide, ordersDone: rules.ordersDone, hold: rules.hold });
-  if (primed) {
-    showBanner(rules, 'THE LAST FERRY!', 'THE TIDE RUNS MOLTEN — BOARD HER SOULS', 3);
+function ferryEvents(r, dt) {
+  const f = r.lastFerry;
+  if (ferryObserve(f, { night: r.meta.night, tide: r.tide, ordersDone: r.ordersDone, hold: r.hold })) {
+    showBanner(r, 'THE LAST FERRY!', 'THE TIDE RUNS MOLTEN — BOARD HER SOULS', 3);
   }
-  const phase = updateLastFerry(ferry, dt);
-  if (phase === 'boarding') {
-    showBanner(rules, 'BOARD THE LAST FERRY',
-      'EVERY NAMED SHOT PUTS A SOUL ABOARD', 2.6);
-  } else if (phase === 'result' && !ferry.settled) {
-    ferry.settled = true;
-    rules.score += ferry.result.bonus;
-    addPassengers(rules, ferry.result.aboard);
-    showBanner(rules, 'THE LAST FERRY SAILED',
-      `${ferry.result.aboard} OF 12 ABOARD · FERRY BONUS +${fmtPoints(ferry.result.bonus)}`, 3.4);
+  const phase = updateLastFerry(f, dt);
+  if (phase === 'boarding') showBanner(r, 'BOARD THE LAST FERRY', 'EVERY NAMED SHOT PUTS A SOUL ABOARD', 2.6);
+  else if (phase === 'result' && !f.settled) {
+    f.settled = true; r.score += f.result.bonus; addPassengers(r, f.result.aboard);
+    showBanner(r, 'THE LAST FERRY SAILED',
+      `${f.result.aboard} OF 12 ABOARD · FERRY BONUS +${fmtPoints(f.result.bonus)}`, 3.4);
   }
 }
-export function updateRules(rules, dt) {
-  rules.now += dt;
-  updateQuayToys(rules, dt);
-  ferryEvents(rules, dt);
-  if (rules.gateTimer > 0) {
-    rules.gateTimer -= dt;
-    if (rules.gateTimer <= 0) { rules.gateTimer = 0; rules.tide = 55; }
-  } else if (rules.tide > 0) {
-    rules.ebbAcc += dt;
-    while (rules.ebbAcc >= 3) {
-      rules.ebbAcc -= 3;
-      rules.tide = Math.max(0, rules.tide - 1);
-    }
+export function updateRules(r, dt) {
+  r.now += dt; updateQuayToys(r, dt); ferryEvents(r, dt);
+  if (r.gateTimer > 0) {
+    r.gateTimer -= dt;
+    if (r.gateTimer <= 0) { r.gateTimer = 0; r.tide = 55; }
+  } else if (r.tide > 0) {
+    r.ebbAcc += dt;
+    while (r.ebbAcc >= 3) { r.ebbAcc -= 3; r.tide = Math.max(0, r.tide - 1); }
   }
-  if (rules.banner && rules.now > rules.banner.until) rules.banner = null;
+  if (r.banner && r.now > r.banner.until) r.banner = null;
 }

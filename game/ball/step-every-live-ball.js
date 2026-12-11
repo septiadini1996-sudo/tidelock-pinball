@@ -7,8 +7,7 @@ function stepRampBall(ball, dt, events) {
   const point = rampPointAt(ball.rampT);
   ball.x = point.x; ball.y = point.y;
   if (point.done) {
-    ball.mode = BALL_MODE.PLAY;
-    ball.vx = 120 * point.dx; ball.vy = 240;
+    ball.mode = BALL_MODE.PLAY; ball.vx = 120 * point.dx; ball.vy = 240;
     events.push({ type: 'rampDone', ball });
   }
 }
@@ -21,10 +20,7 @@ function stepFreeBall(ball, solids, sensors, dt, events) {
     if (inside && !ball[flag]) events.push({ type: 'sensor', id: sensor.id, ball });
     ball[flag] = inside;
   }
-  if (ball.y > TABLE.drainY) {
-    ball.mode = BALL_MODE.GONE;
-    events.push({ type: 'drain', ball });
-  }
+  if (ball.y > TABLE.drainY) { ball.mode = BALL_MODE.GONE; events.push({ type: 'drain', ball }); }
 }
 export function stepBalls(balls, solids, sensors, dt, events) {
   for (const ball of balls) {

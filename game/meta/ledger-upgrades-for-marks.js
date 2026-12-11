@@ -4,11 +4,9 @@ export const UPGRADES = [
   { id: 'kickback', name: 'TWIN KICKBACK', cost: 40, desc: 'HARBOUR WALL RE-ARMS WITH 2 SAVES' },
   { id: 'gilded', name: 'GILDED LANES', cost: 50, desc: 'NEW T-I-D-E LETTERS PAY 400, NOT 250' },
 ];
-export function buyUpgrade(world, id) {
+export function buyUpgrade(w, id) {
   const upgrade = UPGRADES.find((entry) => entry.id === id);
-  if (!upgrade || world.meta.upgrades[id]) return false;
-  if (marksBalance(world) < upgrade.cost) return false;
-  world.meta.marksSpent += upgrade.cost;
-  world.meta.upgrades[id] = true;
+  if (!upgrade || w.meta.upgrades[id] || marksBalance(w) < upgrade.cost) return false;
+  w.meta.marksSpent += upgrade.cost; w.meta.upgrades[id] = true;
   return true;
 }

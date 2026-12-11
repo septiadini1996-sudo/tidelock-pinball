@@ -1,20 +1,16 @@
 import { POINTS } from './points-table-for-every-shot.js';
 import { award } from './award-points-into-the-hold.js';
 import { showBanner } from './create-the-rules-state.js';
-export function applyLock(rules, event, actions) {
-  const speed = Math.hypot(event.ball.vx, event.ball.vy);
-  if (rules.multiball || speed >= 320) return;
-  award(rules, 'BALL LOCK', POINTS.lock);
-  rules.missions.locks += 1;
-  if (rules.lockCount === 0) {
-    rules.lockCount = 1;
-    actions.push({ action: 'holdBall', ball: event.ball }, { action: 'serve' });
-    showBanner(rules, 'BALL LOCKED', 'ONE MORE LOCK STARTS STORM MULTIBALL', 2);
+export function applyLock(r, e, actions) {
+  if (r.multiball || Math.hypot(e.ball.vx, e.ball.vy) >= 320) return;
+  award(r, 'BALL LOCK', POINTS.lock); r.missions.locks += 1;
+  if (r.lockCount === 0) {
+    r.lockCount = 1;
+    actions.push({ action: 'holdBall', ball: e.ball }, { action: 'serve' });
+    showBanner(r, 'BALL LOCKED', 'ONE MORE LOCK STARTS STORM MULTIBALL', 2);
   } else {
-    rules.lockCount = 0;
-    rules.multiball = true;
-    rules.missions.multiballs += 1;
-    actions.push({ action: 'startMultiball', ball: event.ball });
-    showBanner(rules, 'STORM MULTIBALL!', 'TWO BALLS ON THE TABLE', 2.4);
+    r.lockCount = 0; r.multiball = true; r.missions.multiballs += 1;
+    actions.push({ action: 'startMultiball', ball: e.ball });
+    showBanner(r, 'STORM MULTIBALL!', 'TWO BALLS ON THE TABLE', 2.4);
   }
 }

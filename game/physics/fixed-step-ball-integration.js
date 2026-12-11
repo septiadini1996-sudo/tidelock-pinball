@@ -5,26 +5,20 @@ export const SUBSTEPS = 4;
 export const PHYSICS_HZ = 240;
 function clampToTable(ball) {
   const r = TABLE.ballRadius;
-  if (ball.x < r) { ball.x = r; ball.vx = 0.4 * Math.abs(ball.vx); }
-  if (ball.x > TABLE.width - r) {
-    ball.x = TABLE.width - r; ball.vx = -0.4 * Math.abs(ball.vx);
-  }
-  if (ball.y < r) { ball.y = r; ball.vy = 0.4 * Math.abs(ball.vy); }
+  if (ball.x < r) { ball.x = r; ball.vx = .4 * Math.abs(ball.vx); }
+  if (ball.x > TABLE.width - r) { ball.x = TABLE.width - r; ball.vx = -.4 * Math.abs(ball.vx); }
+  if (ball.y < r) { ball.y = r; ball.vy = .4 * Math.abs(ball.vy); }
 }
 export function stepBall(ball, solids, dt, events) {
   const step = dt / SUBSTEPS;
   for (let i = 0; i < SUBSTEPS; i += 1) {
-    ball.vy += TABLE.gravity * step;
-    ball.x += ball.vx * step;
-    ball.y += ball.vy * step;
+    ball.vy += TABLE.gravity * step; ball.x += ball.vx * step; ball.y += ball.vy * step;
     for (const segment of solids.segments) {
       if (segment.kind === 'oneway' && ball.vy <= 0) continue;
       collideSegment(ball, segment, events, null);
     }
     for (const circle of solids.circles) collideCircle(ball, circle, events);
-    for (const flipper of solids.flippers) {
-      collideSegment(ball, flipper.segment, events, flipper);
-    }
+    for (const flipper of solids.flippers) collideSegment(ball, flipper.segment, events, flipper);
     if (solids.gate) collideSegment(ball, solids.gate.segment, events, solids.gate);
     if (solids.beacon) collideSegment(ball, solids.beacon.segment, events, solids.beacon);
     clampToTable(ball);

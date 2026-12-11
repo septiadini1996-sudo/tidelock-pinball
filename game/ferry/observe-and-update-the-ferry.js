@@ -1,37 +1,29 @@
-import { BOARDING_SECONDS, DEPARTING_SECONDS, FERRY, RISING_SECONDS, setPhase }
-  from './ferry-phases-and-clocks.js';
+import { BOARDING_SECONDS, DEPARTING_SECONDS, FERRY, RISING_SECONDS, setPhase } from './ferry-phases-and-clocks.js';
 import { aboardCount } from './who-is-aboard-and-who-waits.js';
 import { ferryWager } from './the-ferry-wager-arithmetic.js';
-export function ferryObserve(ferry, state) {
-  if (ferry.phase !== FERRY.IDLE) return false;
+export function ferryObserve(f, state) {
+  if (f.phase !== FERRY.IDLE) return false;
   if (state.night < 5 || state.tide < 100 || state.ordersDone < 3) return false;
-  ferry.holdAtStart = Math.max(0, Math.round(state.hold));
-  setPhase(ferry, FERRY.PRIMED);
+  f.holdAtStart = Math.max(0, Math.round(state.hold)); setPhase(f, FERRY.PRIMED);
   return true;
 }
-export function settleFerry(ferry) {
-  const wager = ferryWager(ferry);
-  ferry.result = { aboard: wager.aboard, bonus: wager.bonus,
-    leftBehind: wager.atRisk, early: ferry.earlySailing };
-  setPhase(ferry, FERRY.RESULT);
+export function settleFerry(f) {
+  const w = ferryWager(f);
+  f.result = { aboard: w.aboard, bonus: w.bonus, leftBehind: w.atRisk, early: f.earlySailing };
+  setPhase(f, FERRY.RESULT);
 }
-export function updateLastFerry(ferry, dt) {
-  if (ferry.phase === FERRY.IDLE) return null;
-  ferry.clock += dt; ferry.phaseTime += dt;
-  for (const arc of ferry.arcs) arc.t += dt / 0.6;
-  ferry.arcs = ferry.arcs.filter((arc) => arc.t < 1);
-  for (const floater of ferry.floaters) floater.t += dt / 1.6;
-  ferry.floaters = ferry.floaters.filter((floater) => floater.t < 1);
-  if (ferry.phase === FERRY.PRIMED) { setPhase(ferry, FERRY.RISING); return 'rising'; }
-  if (ferry.phase === FERRY.RISING && ferry.phaseTime >= RISING_SECONDS) {
-    setPhase(ferry, FERRY.BOARDING); return 'boarding';
+export function updateLastFerry(f, dt) {
+  if (f.phase === FERRY.IDLE) return null;
+  f.clock += dt; f.phaseTime += dt;
+  for (const arc of f.arcs) arc.t += dt / .6;
+  f.arcs = f.arcs.filter((arc) => arc.t < 1);
+  for (const floater of f.floaters) floater.t += dt / 1.6;
+  f.floaters = f.floaters.filter((floater) => floater.t < 1);
+  if (f.phase === FERRY.PRIMED) { setPhase(f, FERRY.RISING); return 'rising'; }
+  if (f.phase === FERRY.RISING && f.phaseTime >= RISING_SECONDS) { setPhase(f, FERRY.BOARDING); return 'boarding'; }
+  if (f.phase === FERRY.BOARDING && (f.phaseTime >= BOARDING_SECONDS || aboardCount(f) >= 12)) {
+    setPhase(f, FERRY.DEPARTING); return 'departing';
   }
-  if (ferry.phase === FERRY.BOARDING
-    && (ferry.phaseTime >= BOARDING_SECONDS || aboardCount(ferry) >= 12)) {
-    setPhase(ferry, FERRY.DEPARTING); return 'departing';
-  }
-  if (ferry.phase === FERRY.DEPARTING && ferry.phaseTime >= DEPARTING_SECONDS) {
-    settleFerry(ferry); return 'result';
-  }
+  if (f.phase === FERRY.DEPARTING && f.phaseTime >= DEPARTING_SECONDS) { settleFerry(f); return 'result'; }
   return null;
 }

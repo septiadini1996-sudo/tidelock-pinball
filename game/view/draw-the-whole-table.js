@@ -15,30 +15,16 @@ import { drawAim } from './aim/aim-line-from-ball-to-the-lit-target.js';
 import { drawQuayToys } from './table/draw-reacting-quay-toys.js';
 import { drawWarmLight } from './depth/warm-lantern-light-and-vignette.js';
 import { drawGoldTrim } from './depth/gold-trim-and-lantern-reflections.js';
-import { drawCabinet, drawCabinetFront, drawSpotlights }
-  from './depth/draw-the-cabinet-in-deep-3d.js';
-export function drawTable(g, world, w, h) {
-  const rules = world.rules;
-  drawBackdrop(g, w, h);
-  drawCabinet(g);
-  drawFloor(g, rules.tide);
-  drawMedallions(g);
-  drawRamp(g, world.rampActive);
-  drawWalls(g, world.table.segments);
-  drawLaneLamps(g, rules.letters);
-  drawSensorLamps(g, world.table.sensors);
-  drawSpinner(g, world.spinnerAngle);
-  drawBeacon(g, world.devices.beacon);
-  drawCircles(g, world.table.circles, world.devices.bumperFlash);
-  drawGate(g, world.devices.gate, rules.tide >= 100);
-  drawQuayToys(g, rules);
-  drawFlippers(g, world.flippers, world.devices.plunger);
-  if (w >= 1280) { drawWarmLight(g, w, h); drawGoldTrim(g, w, h); }
-  drawSpotlights(g, w);
-  drawAim(g, world);
-  drawBalls(g, world.balls);
-  drawCabinetFront(g);
-  if (w >= 1280 && world.screen === 'play') {
-    drawCrew(g, rules.lastFerry.phase === 'boarding');
-  }
+import { drawCabinet, drawCabinetFront, drawSpotlights } from './depth/draw-the-cabinet-in-deep-3d.js';
+export function drawTable(g, w, width, h) {
+  const r = w.rules;
+  drawBackdrop(g, width, h); drawCabinet(g); drawFloor(g, r.tide); drawMedallions(g);
+  drawRamp(g, w.rampActive); drawWalls(g, w.table.segments); drawLaneLamps(g, r.letters);
+  drawSensorLamps(g, w.table.sensors); drawSpinner(g, w.spinnerAngle);
+  drawBeacon(g, w.devices.beacon); drawCircles(g, w.table.circles, w.devices.bumperFlash);
+  drawGate(g, w.devices.gate, r.tide >= 100); drawQuayToys(g, r);
+  drawFlippers(g, w.flippers, w.devices.plunger);
+  if (width >= 1280) { drawWarmLight(g, width, h); drawGoldTrim(g, width, h); }
+  drawSpotlights(g, width); drawAim(g, w); drawBalls(g, w.balls); drawCabinetFront(g);
+  if (width >= 1280 && w.screen === 'play') drawCrew(g, r.lastFerry.phase === 'boarding');
 }

@@ -2,23 +2,17 @@ import { FERRY, ferryWager } from '../ferry.js';
 import { DRAIN_KEEP } from '../hold.js';
 import { tideMult, tideTier } from '../tide.js';
 import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
-export function formulaLine(rules) {
-  const ferry = rules.lastFerry;
-  if (ferry.phase === FERRY.BOARDING || ferry.phase === FERRY.DEPARTING) {
-    const wager = ferryWager(ferry);
-    return `${wager.aboard} PASSENGERS × HOLD ${fmtPoints(wager.hold)}`
-      + ` = ${fmtPoints(wager.bonus)} · ${fmtPoints(wager.atRisk)} LEFT BEHIND`;
+export function formulaLine(r) {
+  const f = r.lastFerry;
+  if (f.phase === FERRY.BOARDING || f.phase === FERRY.DEPARTING) {
+    const w = ferryWager(f);
+    return `${w.aboard} PASSENGERS × HOLD ${fmtPoints(w.hold)} = ${fmtPoints(w.bonus)} · ${fmtPoints(w.atRisk)} LEFT BEHIND`;
   }
-  if (rules.gateTimer > 0) {
-    const paid = POINTS.jackpot * tideMult(rules) * rules.quay.jackpotX;
-    return `GOLD LANE ${fmtPoints(POINTS.jackpot)} × TIDE FULL x${tideMult(rules)}`
-      + ` × JACKPOT x${rules.quay.jackpotX} = ${fmtPoints(paid)} · INTO THE HOLD`;
+  if (r.gateTimer > 0) {
+    const paid = POINTS.jackpot * tideMult(r) * r.quay.jackpotX;
+    return `GOLD LANE ${fmtPoints(POINTS.jackpot)} × TIDE FULL x${tideMult(r)} × JACKPOT x${r.quay.jackpotX} = ${fmtPoints(paid)} · INTO THE HOLD`;
   }
-  if (rules.hold > 0) {
-    return `FERRY RAMP BANKS ${fmtPoints(rules.hold)} → SCORE`
-      + ` · A DRAIN KEEPS ONLY ${fmtPoints(rules.hold * DRAIN_KEEP)}`;
-  }
-  const tier = tideTier(rules);
-  return `SHOTS PAY BASE × TIDE TIER — NOW ${tier.label} x${tier.mult}`
-    + ` · BUOY ${fmtPoints(POINTS.bumper * tier.mult)}`;
+  if (r.hold > 0) return `FERRY RAMP BANKS ${fmtPoints(r.hold)} → SCORE · A DRAIN KEEPS ONLY ${fmtPoints(r.hold * DRAIN_KEEP)}`;
+  const tier = tideTier(r);
+  return `SHOTS PAY BASE × TIDE TIER — NOW ${tier.label} x${tier.mult} · BUOY ${fmtPoints(POINTS.bumper * tier.mult)}`;
 }

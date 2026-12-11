@@ -11,45 +11,37 @@ function drainWhere(ball) {
   if (ball.x > 560) return 'RIGHT DRAIN';
   return 'CENTRE DRAIN';
 }
-function banner(rules, text, sub, seconds) {
-  rules.banner = { text, sub, until: rules.now + seconds };
-}
-export function settleDrainedBall(world, ball, sfx, statusEl) {
-  const rules = world.rules;
-  world.balls = world.balls.filter((b) => b !== ball);
-  sfx.drain();
-  if (world.balls.some((b) => b.mode !== 'locked')) return;
-  const locked = world.balls.find((b) => b.mode === 'locked');
-  if (locked && rules.stormRide) { serveBall(world); return; }
+function banner(r, text, sub, seconds) { r.banner = { text, sub, until: r.now + seconds }; }
+export function settleDrainedBall(w, ball, sfx, statusEl) {
+  const r = w.rules;
+  w.balls = w.balls.filter((b) => b !== ball); sfx.drain();
+  if (w.balls.some((b) => b.mode !== 'locked')) return;
+  const locked = w.balls.find((b) => b.mode === 'locked');
+  if (locked && r.stormRide) { serveBall(w); return; }
   if (locked) {
-    locked.mode = 'plunge';
-    locked.x = 672; locked.y = 1108; locked.vx = 0; locked.vy = 0; locked.trail = [];
-    rules.lockCount = 0; onServe(rules);
-    return;
+    locked.mode = 'plunge'; locked.x = 672; locked.y = 1108;
+    locked.vx = 0; locked.vy = 0; locked.trail = [];
+    r.lockCount = 0; onServe(r); return;
   }
-  const ferry = rules.tilted ? null : ferryDrain(rules.lastFerry);
+  const ferry = r.tilted ? null : ferryDrain(r.lastFerry);
   if (ferry === 'saved') {
-    banner(rules, 'THE FERRY SAVES YOU', 'BACK TO THE PLUNGER — KEEP BOARDING', 1.6);
-    serveBall(world); return;
+    banner(r, 'THE FERRY SAVES YOU', 'BACK TO THE PLUNGER — KEEP BOARDING', 1.6);
+    serveBall(w); return;
   }
-  if (ferry === 'early') banner(rules, 'SHE SAILS EARLY', 'THE DRAIN CASTS HER OFF', 2);
-  if (!rules.saveUsed && rules.now - rules.serveAt < ballSaveFor(rules) && !rules.tilted) {
-    rules.saveUsed = true;
-    banner(rules, 'BALL SAVED', 'BACK TO THE PLUNGER', 1.6);
-    serveBall(world); return;
+  if (ferry === 'early') banner(r, 'SHE SAILS EARLY', 'THE DRAIN CASTS HER OFF', 2);
+  if (!r.saveUsed && r.now - r.serveAt < ballSaveFor(r) && !r.tilted) {
+    r.saveUsed = true; banner(r, 'BALL SAVED', 'BACK TO THE PLUNGER', 1.6);
+    serveBall(w); return;
   }
-  const entry = settleDrain(rules, rules.tilted ? 'TILT' : drainWhere(ball));
-  if (rules.ballNumber >= rules.ballsTotal) {
-    rules.over = true; world.screen = SCREEN.OVER;
-    if (rules.score > rules.best) { rules.best = rules.score; saveBest(rules.best); }
-    if (nightTargetMet(rules)) rules.meta.pendingAdvance = true;
-    saveMeta(rules.meta);
-    world.overlay = endOverlay(recordScore(rules.score));
-    statusEl.textContent = `Game over. Final score ${rules.score}.`;
+  const entry = settleDrain(r, r.tilted ? 'TILT' : drainWhere(ball));
+  if (r.ballNumber >= r.ballsTotal) {
+    r.over = true; w.screen = SCREEN.OVER;
+    if (r.score > r.best) { r.best = r.score; saveBest(r.best); }
+    if (nightTargetMet(r)) r.meta.pendingAdvance = true;
+    saveMeta(r.meta); w.overlay = endOverlay(recordScore(r.score));
+    statusEl.textContent = `Game over. Final score ${r.score}.`;
   } else {
-    rules.ballNumber += 1;
-    world.overlay = drainOverlay(entry);
-    world.overlayUntil = rules.now + 1.2;
-    world.pendingServe = true; world.pendingOrders = true;
+    r.ballNumber += 1; w.overlay = drainOverlay(entry);
+    w.overlayUntil = r.now + 1.2; w.pendingServe = true; w.pendingOrders = true;
   }
 }

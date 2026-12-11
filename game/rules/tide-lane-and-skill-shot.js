@@ -5,32 +5,22 @@ import { showBanner } from './create-the-rules-state.js';
 const LANE_LETTER = { laneT: 'T', laneI: 'I', laneD: 'D', laneE: 'E' };
 const LANE_NAME = { laneT: 'T-LANE', laneI: 'I-LANE', laneD: 'D-LANE', laneE: 'E-LANE' };
 export function isLaneSensor(id) { return id in LANE_LETTER; }
-function skillShot(rules) {
-  const inWindow = rules.launchCharge >= 0.42 && rules.launchCharge <= 0.58
-    && rules.now - rules.launchAt < 3.5;
-  if (!inWindow) return;
-  award(rules, 'SKILL SHOT', POINTS.skillShot);
-  showBanner(rules, 'SKILL SHOT!',
-    `+${fmtPoints(POINTS.skillShot)} INTO THE HOLD`, 1.8);
-  rules.launchCharge = -1;
+function skillShot(r) {
+  if (!(r.launchCharge >= .42 && r.launchCharge <= .58 && r.now - r.launchAt < 3.5)) return;
+  award(r, 'SKILL SHOT', POINTS.skillShot);
+  showBanner(r, 'SKILL SHOT!', `+${fmtPoints(POINTS.skillShot)} INTO THE HOLD`, 1.8);
+  r.launchCharge = -1;
 }
-export function applyLane(rules, sensorId) {
-  skillShot(rules);
-  const letter = LANE_LETTER[sensorId];
-  if (rules.letters[letter]) {
-    award(rules, LANE_NAME[sensorId], POINTS.laneLit);
-    raiseTide(rules, 3);
-    return;
-  }
-  rules.letters[letter] = true;
-  award(rules, LANE_NAME[sensorId], rules.meta.upgrades.gilded ? 400 : POINTS.laneNew);
-  raiseTide(rules, 8);
-  if (Object.values(rules.letters).every(Boolean)) {
-    rules.letters = { T: false, I: false, D: false, E: false };
-    award(rules, 'TIDE WORD', POINTS.tideWord);
-    rules.wordBonus += 5000;
-    rules.missions.tideWords += 1;
-    raiseTide(rules, 25);
-    showBanner(rules, 'TIDE COMPLETE!', '+5,000 END-OF-BALL BONUS', 2);
+export function applyLane(r, sensorId) {
+  skillShot(r); const letter = LANE_LETTER[sensorId];
+  if (r.letters[letter]) { award(r, LANE_NAME[sensorId], POINTS.laneLit); raiseTide(r, 3); return; }
+  r.letters[letter] = true;
+  award(r, LANE_NAME[sensorId], r.meta.upgrades.gilded ? 400 : POINTS.laneNew);
+  raiseTide(r, 8);
+  if (Object.values(r.letters).every(Boolean)) {
+    r.letters = { T: false, I: false, D: false, E: false };
+    award(r, 'TIDE WORD', POINTS.tideWord); r.wordBonus += 5000;
+    r.missions.tideWords += 1; raiseTide(r, 25);
+    showBanner(r, 'TIDE COMPLETE!', '+5,000 END-OF-BALL BONUS', 2);
   }
 }

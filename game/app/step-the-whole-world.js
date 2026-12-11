@@ -8,53 +8,48 @@ import { SCREEN } from '../render.js';
 import { serveBall } from './make-a-fresh-world.js';
 import { settleDrainedBall } from './settle-a-drained-ball.js';
 import { applyRuleActions } from './apply-rule-actions.js';
-export function stepWorld(world, dt, input, sfx, statusEl) {
-  const rules = world.rules;
-  updateRules(rules, dt);
-  if (world.overlay && world.overlayUntil > 0 && rules.now > world.overlayUntil) {
-    world.overlay = null; world.overlayUntil = -1;
-    if (world.pendingOrders) {
-      world.pendingOrders = false; world.ordersPending = true;
-      world.overlay = ordersOverlay(rules.ballNumber);
-    } else if (world.pendingServe) serveBall(world);
+export function stepWorld(w, dt, input, sfx, statusEl) {
+  const r = w.rules; updateRules(r, dt);
+  if (w.overlay && w.overlayUntil > 0 && r.now > w.overlayUntil) {
+    w.overlay = null; w.overlayUntil = -1;
+    if (w.pendingOrders) {
+      w.pendingOrders = false; w.ordersPending = true;
+      w.overlay = ordersOverlay(r.ballNumber);
+    } else if (w.pendingServe) serveBall(w);
   }
-  world.devices.gate.target = gateIsOpen(rules) ? GATE.openAngle : GATE.closedAngle;
-  const playing = world.screen === SCREEN.PLAY && !world.paused;
-  world.flippers.left.pressed = playing && !rules.tilted && input.held.left;
-  world.flippers.right.pressed = playing && !rules.tilted && input.held.right;
-  updateFlipper(world.flippers.left, dt);
-  updateFlipper(world.flippers.right, dt);
-  const plunging = world.balls.find((b) => b.mode === 'plunge');
+  w.devices.gate.target = gateIsOpen(r) ? GATE.openAngle : GATE.closedAngle;
+  const playing = w.screen === SCREEN.PLAY && !w.paused;
+  w.flippers.left.pressed = playing && !r.tilted && input.held.left;
+  w.flippers.right.pressed = playing && !r.tilted && input.held.right;
+  updateFlipper(w.flippers.left, dt); updateFlipper(w.flippers.right, dt);
+  const plunging = w.balls.find((b) => b.mode === 'plunge');
   if (playing && plunging) {
-    if (input.held.plunger) world.devices.plunger.charging = true;
-    else if (world.devices.plunger.charging) {
-      world.devices.plunger.charging = false;
-      plunging.vy = -plungerPower(world.devices.plunger.charge);
-      onLaunch(rules, world.devices.plunger.charge);
-      world.devices.plunger.charge = 0; sfx.plunger();
+    if (input.held.plunger) w.devices.plunger.charging = true;
+    else if (w.devices.plunger.charging) {
+      w.devices.plunger.charging = false;
+      plunging.vy = -plungerPower(w.devices.plunger.charge);
+      onLaunch(r, w.devices.plunger.charge);
+      w.devices.plunger.charge = 0; sfx.plunger();
     }
   }
-  updateDevices(world.devices, dt);
-  world.spinnerAngle += 1.5 * dt;
+  updateDevices(w.devices, dt); w.spinnerAngle += 1.5 * dt;
   const events = [];
-  stepBalls(world.balls, { segments: world.table.segments, circles: world.table.circles,
-    flippers: [world.flippers.left, world.flippers.right], gate: world.devices.gate,
-    beacon: world.devices.beacon }, world.table.sensors, dt, events);
-  world.rampActive = world.balls.some((b) => b.mode === 'ramp');
-  for (const event of events) {
-    if (event.type === 'drain') { settleDrainedBall(world, event.ball, sfx, statusEl); continue; }
-    if (event.type === 'sensor' && event.id === 'rampEntry' && event.ball.mode === 'play') {
-      event.ball.mode = 'ramp'; event.ball.rampT = 0; sfx.ramp(); continue;
+  stepBalls(w.balls, { segments: w.table.segments, circles: w.table.circles,
+    flippers: [w.flippers.left, w.flippers.right], gate: w.devices.gate,
+    beacon: w.devices.beacon }, w.table.sensors, dt, events);
+  w.rampActive = w.balls.some((b) => b.mode === 'ramp');
+  for (const e of events) {
+    if (e.type === 'drain') { settleDrainedBall(w, e.ball, sfx, statusEl); continue; }
+    if (e.type === 'sensor' && e.id === 'rampEntry' && e.ball.mode === 'play') {
+      e.ball.mode = 'ramp'; e.ball.rampT = 0; sfx.ramp(); continue;
     }
-    if (event.type === 'bumper') { world.devices.bumperFlash[event.id] = 1; sfx.bumper(); }
-    if (event.type === 'target') { world.devices.targetFlash[event.id] = 1; sfx.bumper(); }
-    if (event.type === 'slingL' || event.type === 'slingR' || event.type === 'beacon') sfx.sling();
-    if (event.type === 'sensor' && event.id.startsWith('lane')) sfx.lane();
-    if (event.type === 'sensor' && event.id === 'spinner') { world.spinnerAngle += 2.5; sfx.spinner(); }
-    if (event.type === 'sensor' && event.id === 'goldLane' && gateIsOpen(rules)) sfx.jackpot();
-    if (event.type === 'rampDone') sfx.ramp();
-    const actions = [];
-    applyEvent(rules, event, actions);
-    applyRuleActions(world, actions, sfx);
+    if (e.type === 'bumper') { w.devices.bumperFlash[e.id] = 1; sfx.bumper(); }
+    if (e.type === 'target') { w.devices.targetFlash[e.id] = 1; sfx.bumper(); }
+    if (e.type === 'slingL' || e.type === 'slingR' || e.type === 'beacon') sfx.sling();
+    if (e.type === 'sensor' && e.id.startsWith('lane')) sfx.lane();
+    if (e.type === 'sensor' && e.id === 'spinner') { w.spinnerAngle += 2.5; sfx.spinner(); }
+    if (e.type === 'sensor' && e.id === 'goldLane' && gateIsOpen(r)) sfx.jackpot();
+    if (e.type === 'rampDone') sfx.ramp();
+    const actions = []; applyEvent(r, e, actions); applyRuleActions(w, actions, sfx);
   }
 }

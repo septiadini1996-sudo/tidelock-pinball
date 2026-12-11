@@ -7,15 +7,13 @@ export function collideSegment(ball, segment, events, surface) {
   const radius = TABLE.ballRadius + (segment.thick ?? 0);
   if (distance >= radius || distance === 0) return;
   nx /= distance; ny /= distance;
-  ball.x = near.x + nx * radius;
-  ball.y = near.y + ny * radius;
+  ball.x = near.x + nx * radius; ball.y = near.y + ny * radius;
   const surfaceVx = surface ? surface.vxAt(near.x, near.y) : 0;
   const surfaceVy = surface ? surface.vyAt(near.x, near.y) : 0;
   const approach = (ball.vx - surfaceVx) * nx + (ball.vy - surfaceVy) * ny;
   if (approach >= 0) return;
-  const impulse = -(1 + (segment.rest ?? 0.32)) * approach;
-  ball.vx += impulse * nx;
-  ball.vy += impulse * ny;
+  const impulse = -(1 + (segment.rest ?? .32)) * approach;
+  ball.vx += impulse * nx; ball.vy += impulse * ny;
   if (surface) {
     const ballNormal = ball.vx * nx + ball.vy * ny;
     const surfaceNormal = surfaceVx * nx + surfaceVy * ny;
@@ -24,7 +22,5 @@ export function collideSegment(ball, segment, events, surface) {
       ball.vy += (surfaceNormal - ballNormal) * ny;
     }
   }
-  if (events && segment.kind && segment.kind !== 'wall') {
-    events.push({ type: segment.kind, nx, ny });
-  }
+  if (events && segment.kind && segment.kind !== 'wall') events.push({ type: segment.kind, nx, ny });
 }

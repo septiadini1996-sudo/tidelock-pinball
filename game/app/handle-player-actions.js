@@ -7,60 +7,52 @@ import { coverOverlay, endOverlay, manifestOverlay, LEDGER_ROWS, ORDERS_ROWS } f
 import { SCREEN } from '../render.js';
 import { saveMeta } from './remember-best-board-and-meta.js';
 import { serveBall } from './make-a-fresh-world.js';
-export function chooseOrder(world, n) {
-  const rules = world.rules;
-  const names = ['LOAD THE BELLS', 'STOKE THE FURNACE', 'RIDE THE EMBERS'];
-  rules.order = names[n - 1];
-  if (n === 1) { rules.cargoArmed = true; rules.tide = 25; }
-  else if (n === 2) {
-    rules.ballSaveOverride = 14;
-    world.devices.kickbackUses = 2; world.devices.kickbackArmed = true;
-  } else { rules.nudgeLimit = 2; rules.stormRide = true; }
-  world.ordersPending = false; world.overlay = null;
-  serveBall(world);
+export function chooseOrder(w, n) {
+  const r = w.rules;
+  r.order = ['LOAD THE BELLS', 'STOKE THE FURNACE', 'RIDE THE EMBERS'][n - 1];
+  if (n === 1) { r.cargoArmed = true; r.tide = 25; }
+  else if (n === 2) { r.ballSaveOverride = 14; w.devices.kickbackUses = 2; w.devices.kickbackArmed = true; }
+  else { r.nudgeLimit = 2; r.stormRide = true; }
+  w.ordersPending = false; w.overlay = null; serveBall(w);
 }
-export function nudge(world, vx, sfx) {
-  if (onNudge(world.rules)) { sfx.tilt(); world.devices.shake = 8; return; }
-  for (const ball of world.balls) if (ball.mode === 'play') ball.vx += vx;
-  world.devices.shake = 5; sfx.nudge();
+export function nudge(w, vx, sfx) {
+  if (onNudge(w.rules)) { sfx.tilt(); w.devices.shake = 8; return; }
+  for (const ball of w.balls) if (ball.mode === 'play') ball.vx += vx;
+  w.devices.shake = 5; sfx.nudge();
 }
 function pickRow(acts, bits, rows, tap) {
   for (let i = 0; i < 3; i += 1) if (acts & bits[i]) return i + 1;
   if ((acts & ACTION_CONFIRM) && tap) {
-    const i = rows.findIndex((r) => tap.y >= r.y0 && tap.y <= r.y1);
+    const i = rows.findIndex((row) => tap.y >= row.y0 && tap.y <= row.y1);
     if (i >= 0) return rows[i].n || i + 1;
   }
   return 0;
 }
-export function handleActions(world, input, sfx, startGame, eng) {
+export function handleActions(w, input, sfx, startGame, eng) {
   const acts = input.takeActions();
-  if (acts & ACTION_MANIFEST && (world.screen === SCREEN.COVER || world.screen === SCREEN.OVER)) {
-    world.manifestOpen = !world.manifestOpen;
-    world.overlay = world.manifestOpen ? manifestOverlay()
-      : world.screen === SCREEN.COVER ? coverOverlay(eng) : endOverlay([]);
+  if (acts & ACTION_MANIFEST && (w.screen === SCREEN.COVER || w.screen === SCREEN.OVER)) {
+    w.manifestOpen = !w.manifestOpen;
+    w.overlay = w.manifestOpen ? manifestOverlay()
+      : w.screen === SCREEN.COVER ? coverOverlay(eng) : endOverlay([]);
     return;
   }
-  if (world.screen === SCREEN.OVER && !world.manifestOpen) {
-    const pick = pickRow(acts, [ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3],
-      LEDGER_ROWS, input.lastTap);
-    if (pick && buyUpgrade(world.rules, LEDGER_ROWS[pick - 1].id)) {
-      saveMeta(world.rules.meta); sfx.plunger();
-    }
+  if (w.screen === SCREEN.OVER && !w.manifestOpen) {
+    const pick = pickRow(acts, [ACTION_LEDGER_1, ACTION_LEDGER_2, ACTION_LEDGER_3], LEDGER_ROWS, input.lastTap);
+    if (pick && buyUpgrade(w.rules, LEDGER_ROWS[pick - 1].id)) { saveMeta(w.rules.meta); sfx.plunger(); }
     return;
   }
-  if (world.ordersPending) {
-    const pick = pickRow(acts, [ACTION_ORDER_1, ACTION_ORDER_2, ACTION_ORDER_3],
-      ORDERS_ROWS, input.lastTap);
-    if (pick) chooseOrder(world, pick);
+  if (w.ordersPending) {
+    const pick = pickRow(acts, [ACTION_ORDER_1, ACTION_ORDER_2, ACTION_ORDER_3], ORDERS_ROWS, input.lastTap);
+    if (pick) chooseOrder(w, pick);
     return;
   }
-  if ((acts & ACTION_PAUSE) && world.screen === SCREEN.PLAY) world.paused = !world.paused;
+  if ((acts & ACTION_PAUSE) && w.screen === SCREEN.PLAY) w.paused = !w.paused;
   if (acts & ACTION_CONFIRM) {
-    if (world.screen === SCREEN.COVER && !world.manifestOpen) startGame();
-    else if (world.screen === SCREEN.OVER && !world.manifestOpen && world.rules.now > 1) startGame();
+    if (w.screen === SCREEN.COVER && !w.manifestOpen) startGame();
+    else if (w.screen === SCREEN.OVER && !w.manifestOpen && w.rules.now > 1) startGame();
   }
-  if (world.screen === SCREEN.PLAY && !world.paused) {
-    if (acts & ACTION_NUDGE_L) nudge(world, -170, sfx);
-    if (acts & ACTION_NUDGE_R) nudge(world, 170, sfx);
+  if (w.screen === SCREEN.PLAY && !w.paused) {
+    if (acts & ACTION_NUDGE_L) nudge(w, -170, sfx);
+    if (acts & ACTION_NUDGE_R) nudge(w, 170, sfx);
   }
 }

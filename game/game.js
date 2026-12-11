@@ -19,19 +19,16 @@ const shot = params.get('shot') || params.get('scene');
 const canvas = document.getElementById('game');
 const statusEl = document.getElementById('status');
 if (shot) {
-  setLandscapeStage();
-  canvas.width = 1280; canvas.height = 720;
+  setLandscapeStage(); canvas.width = 1280; canvas.height = 720;
   canvas.style.width = '1280px'; canvas.style.height = '720px';
 }
-const renderer = createRenderer(canvas);
-const sfx = createSfx();
+const renderer = createRenderer(canvas); const sfx = createSfx();
 let world = makeWorld(loadBest());
 function startGame() {
   world = makeWorld(Math.max(world.rules.best, loadBest()), loadMeta());
   if (applyNightAdvance(world.rules)) saveMeta(world.rules.meta);
   if (world.rules.meta.upgrades.kickback) world.devices.kickbackUses = 2;
-  world.screen = SCREEN.PLAY;
-  serveBall(world);
+  world.screen = SCREEN.PLAY; serveBall(world);
   statusEl.textContent = 'EMBERTIDE. Ball 1 of 3.';
 }
 if (shot) {
@@ -39,23 +36,18 @@ if (shot) {
     step: (dt, input) => stepWorld(world, dt, input, sfx, statusEl), renderer, eng });
 } else {
   const fitStage = () => {
-    if (window.innerWidth > window.innerHeight) setLandscapeStage();
-    else setPortraitStage();
+    if (window.innerWidth > window.innerHeight) setLandscapeStage(); else setPortraitStage();
     const scale = Math.min(window.innerWidth / VIEW.width, window.innerHeight / VIEW.height);
     canvas.style.width = `${Math.floor(VIEW.width * scale)}px`;
     canvas.style.height = `${Math.floor(VIEW.height * scale)}px`;
   };
-  fitStage();
-  window.addEventListener('resize', fitStage);
+  fitStage(); window.addEventListener('resize', fitStage);
   const input = createInput(canvas, () => sfx.unlock());
-  world.screen = SCREEN.COVER;
-  world.balls = [createBall()];
-  world.overlay = coverOverlay(eng);
+  world.screen = SCREEN.COVER; world.balls = [createBall()]; world.overlay = coverOverlay(eng);
   let acc = 0; let last = performance.now();
   const frame = (now) => {
     requestAnimationFrame(frame);
-    acc += Math.min((now - last) / 1000, 0.25);
-    last = now;
+    acc += Math.min((now - last) / 1000, .25); last = now;
     handleActions(world, input, sfx, startGame, eng);
     while (acc >= STEP) {
       if (world.screen === SCREEN.COVER) attract(world, STEP);

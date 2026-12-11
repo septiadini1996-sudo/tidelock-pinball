@@ -8,39 +8,34 @@ export function createInput(canvas, onFirstTouch) {
   const wake = () => { if (onFirstTouch) onFirstTouch(); };
   const refreshHeld = () => {
     const zones = [...pointers.values()];
-    held.left = zones.includes('left');
-    held.right = zones.includes('right');
+    held.left = zones.includes('left'); held.right = zones.includes('right');
     held.plunger = zones.includes('plunger');
   };
-  canvas.addEventListener('pointerdown', (event) => {
-    wake();
-    const rect = canvas.getBoundingClientRect();
-    lastTap = { x: (event.clientX - rect.left) / rect.width * 720,
-      y: (event.clientY - rect.top) / rect.height * 1280 };
-    pointers.set(event.pointerId, touchZone(event.clientX, event.clientY, rect));
-    actions |= ACTION_CONFIRM;
-    refreshHeld(); event.preventDefault();
+  canvas.addEventListener('pointerdown', (e) => {
+    wake(); const rect = canvas.getBoundingClientRect();
+    lastTap = { x: (e.clientX - rect.left) / rect.width * 720,
+      y: (e.clientY - rect.top) / rect.height * 1280 };
+    pointers.set(e.pointerId, touchZone(e.clientX, e.clientY, rect));
+    actions |= ACTION_CONFIRM; refreshHeld(); e.preventDefault();
   });
-  canvas.addEventListener('pointermove', (event) => {
-    if (!pointers.has(event.pointerId)) return;
-    pointers.set(event.pointerId,
-      touchZone(event.clientX, event.clientY, canvas.getBoundingClientRect()));
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, touchZone(e.clientX, e.clientY, canvas.getBoundingClientRect()));
     refreshHeld();
   });
-  const release = (event) => { pointers.delete(event.pointerId); refreshHeld(); };
+  const release = (e) => { pointers.delete(e.pointerId); refreshHeld(); };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
-  window.addEventListener('keydown', (event) => {
-    wake();
-    const zone = KEY_ZONES[event.code];
+  window.addEventListener('keydown', (e) => {
+    wake(); const zone = KEY_ZONES[e.code];
     if (zone) {
       if (zone !== 'plunger' || !held.plunger) actions |= ACTION_CONFIRM;
-      held[zone] = true; event.preventDefault();
-    } else actions |= actionForCode(event.code);
+      held[zone] = true; e.preventDefault();
+    } else actions |= actionForCode(e.code);
   });
-  window.addEventListener('keyup', (event) => {
-    const zone = KEY_ZONES[event.code];
-    if (zone) { held[zone] = false; event.preventDefault(); }
+  window.addEventListener('keyup', (e) => {
+    const zone = KEY_ZONES[e.code];
+    if (zone) { held[zone] = false; e.preventDefault(); }
   });
   return { held,
     takeActions() { const taken = actions; actions = 0; return taken; },
