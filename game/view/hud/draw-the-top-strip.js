@@ -1,4 +1,3 @@
-// Slim top strip: name, ball, tide state and tier, nothing else.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box } from '../ink/draw-a-filled-box.js';
 import { text } from '../ink/write-one-line-of-text.js';

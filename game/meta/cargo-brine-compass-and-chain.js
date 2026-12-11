@@ -1,5 +1,4 @@
 // Cargo for three more souls: brine barrels, compass parts
-// and anchor chain, loaded by targets, lanes and the lock.
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_WHARF_GOODS = [

@@ -1,5 +1,4 @@
 // Closest point on a wall segment to the ball centre, clamped
-// to the segment ends. Every segment collision starts here.
 export function closestPoint(x, y, segment) {
   const dx = segment.x2 - segment.x1;
   const dy = segment.y2 - segment.y1;

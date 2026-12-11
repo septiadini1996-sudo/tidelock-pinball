@@ -1,4 +1,3 @@
-// One filled rectangle, optionally with a contrasting edge.
 export function box(g, x, y, w, h, fill, edge, lw = 2) {
   g.fillStyle = fill;
   g.fillRect(x, y, w, h);

@@ -1,6 +1,4 @@
 // Boarding: a named shot puts its soul aboard, a lit shot
-// brings the next waiting soul too. A drain inside ten seconds
-// is saved; later, she sails early with who she has.
 import { FERRY, setPhase } from './ferry-phases-and-clocks.js';
 import { FERRY_ROSTER } from './twelve-souls-on-the-roster.js';
 import { nextSoul } from './who-is-aboard-and-who-waits.js';

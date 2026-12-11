@@ -1,4 +1,3 @@
-// Festival bunting strung across the top of the result frame.
 const FLAGS = ['#ff5340', '#ffc53d', '#37e0ff', '#2ee6a8', '#ff7a1a'];
 export function drawBunting(g, x, y, w) {
   const n = Math.floor(w / 44);

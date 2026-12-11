@@ -1,4 +1,3 @@
-// Balls with trails; a gold ball burns brighter than the rest.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { project } from './project-table-to-screen.js';

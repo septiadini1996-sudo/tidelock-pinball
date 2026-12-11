@@ -1,5 +1,4 @@
 // The whole rules state in one object: score, hold, tide,
-// letters, gate clock, orders, missions and the last ferry.
 import { createMeta } from '../meta.js';
 import { createLastFerry } from '../ferry.js';
 

@@ -1,5 +1,4 @@
 // The harbour beacon rotates steadily, sweeping its bar across
-// the left lanes and knocking balls toward the bumpers.
 import { BEACON } from '../table.js';
 
 export function updateBeacon(beacon, dt) {

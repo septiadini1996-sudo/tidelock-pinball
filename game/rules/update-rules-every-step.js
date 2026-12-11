@@ -1,5 +1,4 @@
 // Per-step rules update: ferry phases, gate clock, tide ebb
-// and banner expiry, all on the simulation clock.
 import {
   ferryObserve, updateLastFerry,
 } from '../ferry.js';

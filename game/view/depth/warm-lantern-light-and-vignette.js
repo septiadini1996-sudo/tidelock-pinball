@@ -1,4 +1,3 @@
-// Depth without heavy 3D: warm lantern pools, vignette.
 export function drawWarmLight(g, w, h) {
   const pools = [[238, 240, 190], [92, 580, 210], [1010, 580, 210],
     [640, 400, 430], [640, 660, 360]];

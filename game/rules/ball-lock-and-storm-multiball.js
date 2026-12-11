@@ -1,5 +1,4 @@
 // Ball lock: a slow ball settles in the lock, the second lock
-// starts storm multiball with two balls live.
 import { POINTS } from './points-table-for-every-shot.js';
 import { award } from './award-points-into-the-hold.js';
 import { showBanner } from './create-the-rules-state.js';

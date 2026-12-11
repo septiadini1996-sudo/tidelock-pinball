@@ -1,4 +1,3 @@
-// Colour mixing for tide ramps and shaded table pieces.
 export function hexRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];

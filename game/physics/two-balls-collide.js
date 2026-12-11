@@ -1,5 +1,4 @@
 // Two live balls in multiball: separate the overlap and swap
-// the normal component of velocity, equal masses.
 import { TABLE } from '../table.js';
 
 export function collideBalls(a, b) {

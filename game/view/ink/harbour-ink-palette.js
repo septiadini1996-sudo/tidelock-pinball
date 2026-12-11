@@ -1,4 +1,3 @@
-// Harbour ink: the one palette every panel and table piece shares.
 export const INK = {
   deep: '#04141f', panel: '#06283d', panelEdge: '#c9962e',
   cream: '#ffe9b0', paper: '#fff3cf', gold: '#ffc53d',

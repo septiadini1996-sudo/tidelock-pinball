@@ -1,4 +1,3 @@
-// Saturated indigo floor with molten tide veins that rise with it.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { mix } from '../ink/mix-two-colours.js';
 import { project, tableCorners } from './project-table-to-screen.js';
@@ -16,7 +15,29 @@ export function drawFloor(g, tide) {
   g.fill();
   g.save();
   g.clip();
-  g.strokeStyle = 'rgba(255,140,40,0.35)';
+  const heart = project(360, 640);
+  const glow = g.createRadialGradient(heart.x, heart.y, 10, heart.x, heart.y, 340);
+  glow.addColorStop(0, 'rgba(255,150,50,0.20)');
+  glow.addColorStop(0.6, 'rgba(120,60,220,0.10)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 1280, 720);
+  g.strokeStyle = 'rgba(255,201,61,0.13)';
+  g.lineWidth = 1.6;
+  for (let row = 0; row < 7; row += 1) {
+    for (let col = 0; col < 5; col += 1) {
+      const p = project(110 + col * 125 + (row % 2) * 60, 170 + row * 145);
+      const r = 34 * p.s;
+      g.beginPath();
+      g.moveTo(p.x, p.y - r * 0.62);
+      g.lineTo(p.x + r, p.y);
+      g.lineTo(p.x, p.y + r * 0.62);
+      g.lineTo(p.x - r, p.y);
+      g.closePath();
+      g.stroke();
+    }
+  }
+  g.strokeStyle = 'rgba(255,140,40,0.45)';
   g.lineWidth = 2;
   for (let i = 0; i < 9; i += 1) {
     g.beginPath();

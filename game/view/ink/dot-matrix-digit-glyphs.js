@@ -1,4 +1,3 @@
-// Dot-matrix glyphs, five columns by seven rows, for the score.
 export const GLYPHS = {
   0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
   1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],

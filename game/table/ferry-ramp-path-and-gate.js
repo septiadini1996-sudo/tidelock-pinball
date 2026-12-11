@@ -1,5 +1,4 @@
 // The ferry ramp path the ball rides when banking, the furnace
-// gate pivot and swing, and the rotating harbour beacon.
 export const RAMP_PATH = [
   { x: 120, y: 722 },
   { x: 72, y: 548 },

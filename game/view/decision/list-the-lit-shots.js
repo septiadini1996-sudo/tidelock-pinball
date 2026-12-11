@@ -1,4 +1,3 @@
-// Lit now: the shots currently paying, with their prices.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { text } from '../ink/write-one-line-of-text.js';
 import { fmt } from '../ink/format-a-score-with-commas.js';
@@ -17,7 +16,7 @@ export function litShots(rules) {
 export function drawLitShots(g, rules, x, y, w) {
   text(g, 'LIT NOW', x, y, 14, INK.gold, 'left');
   litShots(rules).forEach(([name, value, colour], i) => {
-    const ry = y + 24 + i * 24;
+    const ry = y + 22 + i * 21;
     g.fillStyle = colour;
     g.beginPath();
     g.arc(x + 7, ry, 6, 0, Math.PI * 2);

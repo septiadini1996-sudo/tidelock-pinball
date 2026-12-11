@@ -1,5 +1,4 @@
 // The furnace gate swings between closed and open angles and
-// publishes its collision segment with surface velocity.
 import { GATE } from '../table.js';
 
 export function updateGate(gate, dt) {

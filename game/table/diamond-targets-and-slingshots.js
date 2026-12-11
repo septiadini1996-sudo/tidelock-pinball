@@ -1,5 +1,4 @@
 // The two diamond target banks and the slingshot triangles
-// above the flippers, plus inlane guides and flipper posts.
 import { wall } from './table-dimensions-and-gravity.js';
 
 export function diamondBanks() {

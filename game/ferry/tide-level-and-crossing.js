@@ -1,5 +1,4 @@
 // Scene drivers from ferry phase: how high the molten tide
-// stands, how dark the harbour falls, how far she has crossed.
 import {
   BOARDING_SECONDS, DEPARTING_SECONDS, FERRY, RISING_SECONDS,
 } from './ferry-phases-and-clocks.js';

@@ -1,5 +1,4 @@
 // Dossier staging for the ferry frames: a fixed hold, a fixed
-// count aboard, a fixed boarding second. Deterministic always.
 import { FERRY, setPhase } from './ferry-phases-and-clocks.js';
 import { FERRY_ROSTER } from './twelve-souls-on-the-roster.js';
 import { settleFerry } from './observe-and-update-the-ferry.js';

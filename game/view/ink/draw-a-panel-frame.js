@@ -1,4 +1,3 @@
-// The framed panel: deep teal paper, gold edge, optional title.
 import { INK } from './harbour-ink-palette.js';
 import { roundBox } from './draw-a-filled-box.js';
 import { text } from './write-one-line-of-text.js';

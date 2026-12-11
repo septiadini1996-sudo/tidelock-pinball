@@ -1,5 +1,4 @@
 // Synthesized tones, no audio assets: one oscillator sweep per
-// effect through a short gain envelope.
 export function createTonePlayer() {
   let context = null;
   function unlock() {

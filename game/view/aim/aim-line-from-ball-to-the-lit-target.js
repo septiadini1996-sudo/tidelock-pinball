@@ -1,4 +1,3 @@
-// Aim feedback: sight line, chevrons, rings, price tag.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { text } from '../ink/write-one-line-of-text.js';
 import { fmt } from '../ink/format-a-score-with-commas.js';
@@ -31,7 +30,7 @@ export function drawAim(g, world) {
   g.lineTo(to.x, to.y);
   g.stroke();
   g.setLineDash([]);
-  for (const t of [0.32, 0.55, 0.78]) {
+  for (const t of [0.22, 0.42, 0.62, 0.82]) {
     const cx = from.x + (to.x - from.x) * t;
     const cy = from.y + (to.y - from.y) * t;
     g.beginPath();
@@ -43,22 +42,24 @@ export function drawAim(g, world) {
     g.closePath();
     g.fill();
   }
-  for (const [r, a] of [[30, 0.35], [21, 0.65], [13, 1]]) {
+  const pulse = 1 + Math.sin(world.rules.now * 6) * 0.14;
+  for (const [r, a] of [[36, 0.3], [26, 0.6], [16, 1]]) {
+    const rr = r * pulse;
     g.globalAlpha = a;
     g.beginPath();
-    g.arc(to.x, to.y, r, 0, Math.PI * 2);
+    g.arc(to.x, to.y, rr, 0, Math.PI * 2);
     g.stroke();
   }
   g.globalAlpha = 1;
   const label = `LANDS HERE · ${target.name} ${fmt(target.value)}`;
-  const w = label.length * 8.6 + 20;
+  const w = label.length * 9.4 + 24;
   const lx = Math.max(230, Math.min(740, to.x));
-  g.fillStyle = 'rgba(2,16,26,0.92)';
+  g.fillStyle = 'rgba(2,16,26,0.94)';
   g.beginPath();
-  g.roundRect(lx - w / 2, to.y - 76, w, 28, 7);
+  g.roundRect(lx - w / 2, to.y - 82, w, 32, 8);
   g.fill();
-  g.lineWidth = 2;
+  g.lineWidth = 2.5;
   g.stroke();
-  text(g, label, lx, to.y - 61, 15, INK.cream, 'center');
+  text(g, label, lx, to.y - 65, 17, INK.cream, 'center');
   g.restore();
 }

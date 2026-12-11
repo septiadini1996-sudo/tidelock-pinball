@@ -1,5 +1,4 @@
 // T-I-D-E lanes and the skill shot: a new letter pays more,
-// the full word pays its bonus and raises the tide hard.
 import { POINTS, fmtPoints } from './points-table-for-every-shot.js';
 import { award } from './award-points-into-the-hold.js';
 import { raiseTide } from './raise-the-ember-tide.js';

@@ -1,4 +1,3 @@
-// The giant score, lit dots on a dark plaque like a real machine.
 import { GLYPHS } from './dot-matrix-digit-glyphs.js';
 import { fmt } from './format-a-score-with-commas.js';
 export function dotScoreWidth(s, cell) {

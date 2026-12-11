@@ -1,4 +1,3 @@
-// One rooftop building with lit windows, seeded so it never flickers.
 import { box } from '../ink/draw-a-filled-box.js';
 export function building(g, x, y, w, h, seed) {
   box(g, x, y, w, h, '#0a1626');

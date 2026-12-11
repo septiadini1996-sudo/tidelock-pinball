@@ -1,4 +1,3 @@
-// Ember tide panel: how full, which tier, when the gate shuts.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box } from '../ink/draw-a-filled-box.js';
 import { panel } from '../ink/draw-a-panel-frame.js';

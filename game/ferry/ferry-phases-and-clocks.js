@@ -1,5 +1,4 @@
 // Last Ferry phases and clocks: rising tide, thirty seconds
-// of boarding, the departing sail, then the counted result.
 import { seededRng } from '../replay.js';
 
 export const FERRY = {

@@ -1,4 +1,3 @@
-// Bumpers flash ember and tide; posts and targets stand brass.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { project } from './project-table-to-screen.js';
@@ -9,10 +8,16 @@ export function drawCircles(g, circles, flash) {
     if (c.kind === 'bumper') {
       const hot = (flash && flash[c.id]) || 0;
       const cap = c.id === 'bumperB' ? INK.tide : INK.ember;
+      lamp(g, p.x, p.y, r * 0.55, cap, 0.4);
       g.fillStyle = '#2a0a6e';
       g.beginPath();
-      g.ellipse(p.x, p.y + r * 0.34, r * 1.12, r * 0.5, 0, 0, Math.PI * 2);
+      g.ellipse(p.x, p.y + r * 0.38, r * 1.22, r * 0.56, 0, 0, Math.PI * 2);
       g.fill();
+      g.strokeStyle = INK.gold;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(p.x, p.y + r * 0.3, r * 1.14, r * 0.52, 0, 0, Math.PI * 2);
+      g.stroke();
       g.fillStyle = hot > 0.2 ? '#ffffff' : cap;
       g.beginPath();
       g.ellipse(p.x, p.y, r, r * 0.62, 0, 0, Math.PI * 2);

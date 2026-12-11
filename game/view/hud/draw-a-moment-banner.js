@@ -1,4 +1,3 @@
-// A moment banner: the game shouting one true sentence.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { roundBox } from '../ink/draw-a-filled-box.js';
 import { fitText, text } from '../ink/write-one-line-of-text.js';

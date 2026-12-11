@@ -14,6 +14,7 @@ import { drawSensorLamps } from './table/draw-sensor-lamps-on-table.js';
 import { drawBeacon, drawSpinner } from './table/draw-spinner-and-beacon.js';
 import { drawAim } from './aim/aim-line-from-ball-to-the-lit-target.js';
 import { drawWarmLight } from './depth/warm-lantern-light-and-vignette.js';
+import { drawGoldTrim } from './depth/gold-trim-and-lantern-reflections.js';
 export function drawTable(g, world, w, h) {
   const rules = world.rules;
   drawBackdrop(g, w, h);
@@ -28,7 +29,7 @@ export function drawTable(g, world, w, h) {
   drawCircles(g, world.table.circles, world.devices.bumperFlash);
   drawGate(g, world.devices.gate, rules.tide >= 100);
   drawFlippers(g, world.flippers, world.devices.plunger);
-  if (w >= 1280) drawWarmLight(g, w, h);
+  if (w >= 1280) { drawWarmLight(g, w, h); drawGoldTrim(g, w, h); }
   drawAim(g, world);
   drawBalls(g, world.balls);
   if (w >= 1280 && world.screen === 'play') {

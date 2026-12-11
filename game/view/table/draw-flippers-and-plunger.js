@@ -1,4 +1,3 @@
-// Ember flippers at the drain and the plunger in its lane.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { project } from './project-table-to-screen.js';
 function flipper(g, f) {

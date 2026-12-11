@@ -1,5 +1,4 @@
 // Serve, launch and nudge: ball save timing, skill-shot charge
-// recording, and the tilt budget of three nudges in four seconds.
 import { showBanner } from './create-the-rules-state.js';
 
 export function ballSaveFor(rules) {

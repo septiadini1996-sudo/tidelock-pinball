@@ -1,5 +1,4 @@
 // Shot sensors: crossing one fires the named shot. Lanes,
-// spinner, ramp entry, gold lane, lock, kickback and inlanes.
 export function tableSensors() {
   return [
     { id: 'laneT', x: 84, y: 478, r: 24 },

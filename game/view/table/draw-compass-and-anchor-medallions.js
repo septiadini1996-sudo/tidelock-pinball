@@ -1,4 +1,3 @@
-// Painted medallions on the floor: compass rose and anchor.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { project } from './project-table-to-screen.js';
 export function drawMedallions(g) {

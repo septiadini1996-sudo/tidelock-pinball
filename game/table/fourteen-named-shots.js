@@ -1,6 +1,6 @@
 // Fourteen named shots; footer counts the catalogue.
 import {
-  MARKS_TOTAL, PIECES_TOTAL,
+  CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL,
 } from '../meta/cargo-catalogue-of-48-pieces.js';
 import { NIGHTS_TOTAL as NIGHTS } from '../meta/five-nights-of-targets.js';
 import { PASSENGER_TOTAL } from '../ferry/twelve-souls-on-the-roster.js';
@@ -19,5 +19,6 @@ export function footerStrip() {
   return `${NAMED_SHOTS.length} NAMED SHOTS · ${LAMP_COUNT} LAMPS · 1 RAMP`
     + ` · 1 LOCK · MULTIBALL · ${PIECES_TOTAL} PIECES`
     + ` · ${MARKS_TOTAL} MARKS · ${NIGHTS} NIGHTS`
-    + ` · ${PASSENGER_TOTAL} SOULS · 3 ORDERS · ${UPGRADES.length} UPGRADES`;
+    + ` · ${PASSENGER_TOTAL} SOULS · 3 ORDERS · ${UPGRADES.length} UPGRADES`
+    + ` · ${CARGO_CATEGORIES.length} CARGO KINDS · 5 MISSIONS`;
 }

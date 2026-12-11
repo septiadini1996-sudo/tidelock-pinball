@@ -1,4 +1,3 @@
-// Propeller spinner and harbour beacon, turning as the ball passes.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { project } from './project-table-to-screen.js';

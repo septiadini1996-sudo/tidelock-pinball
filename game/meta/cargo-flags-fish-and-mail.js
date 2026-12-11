@@ -1,5 +1,4 @@
 // Cargo for the last three souls: signal flags, dried fish
-// and mail sacks, loaded by skill shot, inlanes, gold lane.
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_LAST_GOODS = [

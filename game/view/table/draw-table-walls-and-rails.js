@@ -1,4 +1,3 @@
-// Every physics wall drawn as a brass rail on the table.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { project } from './project-table-to-screen.js';
 export function drawWalls(g, segments) {

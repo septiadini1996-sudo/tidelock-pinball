@@ -1,4 +1,3 @@
-// In the hold: money at risk, what banking pays, what drain keeps.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { panel } from '../ink/draw-a-panel-frame.js';
 import { text } from '../ink/write-one-line-of-text.js';

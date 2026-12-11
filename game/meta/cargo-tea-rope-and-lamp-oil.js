@@ -1,5 +1,4 @@
 // Cargo for the first three souls: tea, rope and lamp oil,
-// loaded by bumpers, slingshots and the harbour beacon.
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_HARBOUR_GOODS = [

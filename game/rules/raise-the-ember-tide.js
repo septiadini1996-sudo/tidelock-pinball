@@ -1,5 +1,4 @@
 // Raising the ember tide: shots fill it, full tide opens the
-// furnace gate for the jackpot window.
 import { GATE_WINDOW, tideMult } from '../tide.js';
 import { showBanner } from './create-the-rules-state.js';
 

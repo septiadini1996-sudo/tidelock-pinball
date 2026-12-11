@@ -1,4 +1,3 @@
-// The furnace gate swings open at full tide to pour the gold.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { project } from './project-table-to-screen.js';

@@ -1,4 +1,3 @@
-// Text with size, weight, colour and anchor in a single call.
 import { FONT, INK } from './harbour-ink-palette.js';
 export function text(g, s, x, y, size, colour = INK.cream, align = 'left', bold = true) {
   g.fillStyle = colour;

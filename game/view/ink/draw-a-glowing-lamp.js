@@ -1,4 +1,3 @@
-// A lamp: halo, bright core, and the point of light on top.
 export function lamp(g, x, y, r, colour, glow = 0.55) {
   const halo = g.createRadialGradient(x, y, 0, x, y, r * 4);
   halo.addColorStop(0, colour);

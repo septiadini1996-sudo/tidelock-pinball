@@ -1,6 +1,4 @@
 // Fixed-step integration at 240 Hz: gravity, motion, then
-// every solid on the table, four substeps per frame step so a
-// fast ball cannot tunnel through a flipper.
 import { TABLE } from '../table.js';
 import { collideSegment } from './ball-against-a-wall-segment.js';
 import { collideCircle } from './ball-against-bumpers-and-posts.js';

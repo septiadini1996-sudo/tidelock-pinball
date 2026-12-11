@@ -1,5 +1,4 @@
 // Ball against circular solids: bumpers kick to a floor speed,
-// wharf targets answer firmly, posts just bounce.
 import { TABLE } from '../table.js';
 
 export function collideCircle(ball, circle, events) {

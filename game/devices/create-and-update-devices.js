@@ -1,5 +1,4 @@
 // Device assembly and per-step update: gate, beacon, bumper
-// and target flashes, plunger charge and table shake decay.
 import { GATE } from '../table.js';
 import { updateGate } from './furnace-gate-swing.js';
 import { updateBeacon } from './harbour-beacon-rotation.js';

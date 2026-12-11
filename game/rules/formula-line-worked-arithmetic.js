@@ -1,5 +1,4 @@
 // The formula line: worked arithmetic for the current bargain,
-// so the player sees the multiplication, not just the answer.
 import { FERRY, ferryWager } from '../ferry.js';
 import { DRAIN_KEEP } from '../hold.js';
 import { tideMult, tideTier } from '../tide.js';

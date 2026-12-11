@@ -1,6 +1,4 @@
 // Ball against a wall segment, including moving surfaces:
-// flippers, gate and beacon pass their surface velocity so the
-// bounce carries the bat's energy into the ball.
 import { TABLE } from '../table.js';
 import { closestPoint } from './closest-point-on-a-segment.js';
 

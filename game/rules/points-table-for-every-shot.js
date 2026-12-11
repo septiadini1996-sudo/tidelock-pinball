@@ -1,5 +1,4 @@
 // Base points for every shot, before the tide tier multiplier.
-// The furnace jackpot is fifty thousand into the hold.
 export const POINTS = {
   bumper: 100,
   sling: 50,

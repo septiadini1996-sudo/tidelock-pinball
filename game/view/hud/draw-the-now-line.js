@@ -1,4 +1,3 @@
-// The NOW line: one sentence saying what the next shot is worth.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box } from '../ink/draw-a-filled-box.js';
 import { text } from '../ink/write-one-line-of-text.js';

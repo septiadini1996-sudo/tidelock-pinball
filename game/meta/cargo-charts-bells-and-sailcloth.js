@@ -1,5 +1,4 @@
 // Cargo for the next three souls: charts, ferry bells and
-// sailcloth, loaded by propeller, ramp and tide word.
 import { cargoCategory } from './cargo-category-builder.js';
 
 export const CARGO_FERRY_GOODS = [

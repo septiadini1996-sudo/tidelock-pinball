@@ -1,5 +1,4 @@
 // Table dimensions in playfield units: 720 wide, drain at the
-// bottom, gravity tuned for a heavy harbour ball.
 export const TABLE = {
   width: 720,
   height: 1174,

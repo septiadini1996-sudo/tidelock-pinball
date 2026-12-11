@@ -1,4 +1,3 @@
-// The three choices, priced from live state every frame.
 import { bankValue } from '../hud/draw-the-hold-panel.js';
 import { fmt } from '../ink/format-a-score-with-commas.js';
 export function threeChoices(rules) {

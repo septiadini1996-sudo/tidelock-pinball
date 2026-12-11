@@ -1,4 +1,3 @@
-// The three crew who run the quay, labelled where they stand.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { figure, figureLabel } from '../ink/draw-a-quay-figure.js';
 import { text } from '../ink/write-one-line-of-text.js';

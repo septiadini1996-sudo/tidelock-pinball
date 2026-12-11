@@ -1,5 +1,4 @@
 // Plunger: charge builds while held, launch power maps the
-// charge to speed. The skill-shot window lives in the rules.
 export function plungerPower(charge) {
   return 1180 + 780 * charge;
 }

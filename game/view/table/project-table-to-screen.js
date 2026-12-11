@@ -1,5 +1,3 @@
-// Perspective: the 720x1174 table seen from the player's end.
-// Far end narrower and higher; near end wide at the flippers.
 import { STAGE } from '../../render/palette.js';
 export function project(x, y) {
   const t = Math.max(0, Math.min(1, y / 1174));

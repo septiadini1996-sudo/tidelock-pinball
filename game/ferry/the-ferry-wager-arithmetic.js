@@ -1,5 +1,4 @@
 // The ferry wager: every soul aboard pays the whole starting
-// hold again; every soul left behind leaves it on the quay.
 import { aboardCount } from './who-is-aboard-and-who-waits.js';
 import { BOARDING_SECONDS, FERRY } from './ferry-phases-and-clocks.js';
 

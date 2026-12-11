@@ -1,4 +1,3 @@
-// A quay figure: coat, head, hat and lantern, arms optional.
 import { INK } from './harbour-ink-palette.js';
 import { lamp } from './draw-a-glowing-lamp.js';
 export function figure(g, x, y, s, coat, hat = '#1b2a3a', armsUp = false) {

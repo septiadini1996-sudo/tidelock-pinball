@@ -1,5 +1,3 @@
-// Giant score-and-decision panel: rival target, dot-matrix score,
-// the formula, and bank / ride / drain priced side by side.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { box, roundBox } from '../ink/draw-a-filled-box.js';
 import { panel } from '../ink/draw-a-panel-frame.js';
@@ -8,6 +6,10 @@ import { fmt } from '../ink/format-a-score-with-commas.js';
 import { drawDotScore } from '../ink/draw-a-dot-matrix-score.js';
 import { bankValue } from '../hud/draw-the-hold-panel.js';
 import { threeChoices } from './weigh-the-three-choices.js';
+import { fourthChoice } from './weigh-the-fourth-choice.js';
+import {
+  CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL,
+} from '../../meta/cargo-catalogue-of-48-pieces.js';
 import { drawLitShots } from './list-the-lit-shots.js';
 import { drawChoiceRow } from './draw-one-choice-row.js';
 export const PANEL_X = 958;
@@ -28,12 +30,15 @@ export function drawGiantScorePanel(g, rules) {
   const formula = gateOpen
     ? 'GOLD LANE 50,000 x3 = 150,000 INTO HOLD'
     : `BANK ${fmt(bankValue(rules))} = HOLD ${fmt(rules.hold)} x${rules.cargoArmed ? '1.5' : '1'}`;
-  fitText(g, formula, x + w / 2, y + 166, w - 24, 16, INK.tide);
-  text(g, 'QUAY DECISION — WEIGH ALL THREE', x + w / 2, y + 192, 14, INK.gold, 'center');
-  threeChoices(rules).forEach((choice, i) => {
-    drawChoiceRow(g, choice, x + 12, y + 206 + i * 58, w - 24);
+  fitText(g, formula, x + w / 2, y + 164, w - 24, 16, INK.tide);
+  fitText(g, `${CARGO_CATEGORIES.length} CARGO KINDS · ${PIECES_TOTAL} PIECES`
+    + ` · ${MARKS_TOTAL} MARKS · 5 MISSIONS`,
+  x + w / 2, y + 184, w - 20, 13, INK.muted);
+  text(g, 'QUAY DECISION — WEIGH ALL FOUR', x + w / 2, y + 204, 14, INK.gold, 'center');
+  [...threeChoices(rules), fourthChoice(rules)].forEach((choice, i) => {
+    drawChoiceRow(g, choice, x + 12, y + 214 + i * 45, w - 24);
   });
-  drawLitShots(g, rules, x + 22, y + 388, w - 44);
+  drawLitShots(g, rules, x + 22, y + 402, w - 44);
   const mode = gateOpen ? 'FURNACE GATE OPEN' : (rules.order || 'RAISE THE TIDE');
   text(g, mode, x + 22, y + 490, 15, INK.tide, 'left');
   text(g, gateOpen ? `CLOSES IN ${rules.gateTimer.toFixed(1)}s` : 'NEXT BANK PAYS x1.5',

@@ -1,4 +1,3 @@
-// Night harbour: stars, moon, string lights, rooftops.
 import { INK } from '../ink/harbour-ink-palette.js';
 import { building } from './draw-a-rooftop-building.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
@@ -31,6 +30,16 @@ export function drawBackdrop(g, w, h, dim = 0) {
     const t = i / 16;
     lamp(g, 60 + (w - 120) * t, 102 + Math.sin(t * Math.PI) * 27,
       3.4, i % 2 ? INK.ember : INK.tide, 0.8);
+  }
+  g.strokeStyle = 'rgba(255,201,61,0.35)';
+  g.beginPath();
+  g.moveTo(150, 128);
+  g.quadraticCurveTo(w / 2, 178, w - 150, 128);
+  g.stroke();
+  for (let i = 1; i < 13; i += 1) {
+    const t = i / 13;
+    lamp(g, 150 + (w - 300) * t, 134 + Math.sin(t * Math.PI) * 24,
+      2.8, i % 2 ? INK.tide : INK.ember, 0.75);
   }
   building(g, 118, 58, 118, 300, 3);
   building(g, w - 236, 58, 118, 300, 11);
