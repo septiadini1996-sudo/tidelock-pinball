@@ -15,7 +15,6 @@ import { STAGE } from './render/palette.js';
 import { endOverlay, jackpotSidePanels, manifestOverlay, ordersOverlay, playSidePanels, slimManifestOverlay } from './panels.js';
 import { slimPlayPanels, slimResultPanels } from './render/hudvariant.js';
 import { stageLastFerry, stageLastFerryResult } from './ferry.js';
-import { createGhost, sampleGhostGap, stepGhost } from './ghost.js';
 
 const STEP = 1 / 60;
 
@@ -93,13 +92,6 @@ export function stageShot(name, deps) {
     ball.trail = heroTrail();
     G.balls = [ball];
     G.sidePanels = STAGE.hud ? slimPlayPanels() : playSidePanels();
-    // Ghost Run (Task 7): Voss's stored run replayed through her
-    // separate sim to the same race moment — her transparent
-    // ball mid-table, the gap line true arithmetic on both
-    // totals — her 105,400 against the player's 99,150.
-    G.ghost = createGhost();
-    for (let i = 0; i < 6600; i += 1) stepGhost(G.ghost, STEP);
-    sampleGhostGap(G.ghost, r.score + r.hold);
     settle(3);
     G.flippers.left.angle = -0.18;
     updateFlipper(G.flippers.left, 0);

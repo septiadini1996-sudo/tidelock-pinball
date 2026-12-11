@@ -8,7 +8,6 @@ import { FERRY } from '../ferry.js';
 import { gateIsOpen } from '../rules.js';
 import { FLIPPER } from '../flippers.js';
 import { BEACON, GATE, NAMED_SHOTS, buildTable } from '../table.js';
-import { ghostBall } from '../ghost.js';
 import { STAGE } from '../render/palette.js';
 import { celebrationStrength } from '../render/celebrate.js';
 import {
@@ -589,35 +588,6 @@ export function createScene3D(canvas) {
         const [wx, wz] = W(b.x, b.y);
         const p = toScreen(wx, 14, wz);
         if (p) G.__badges.push({ n: b.n, name: NAMED_SHOTS[b.n - 1], ...p });
-      }
-    }
-    // Insert-lamp anchors (Task 6) project on every camera,
-    // including the low Last Ferry raking shot where the numbered
-    // badges stand down — the floor arrows belong to all floors.
-    G.__insertAnchors = [];
-    if (G.screen === 'play') {
-      for (const b of SHOT_BADGES) {
-        const [wx, wz] = W(b.x, b.y);
-        const p = toScreen(wx, 14, wz);
-        if (p) G.__insertAnchors.push({ n: b.n, name: NAMED_SHOTS[b.n - 1], ...p });
-      }
-    }
-    // Ghost Run projection (Task 7): Voss's ball and its trail,
-    // projected for the overlay's transparent teal paint. The
-    // ghost simulation itself is separate (game/ghost.js).
-    G.__ghostScreen = null;
-    const gb = ghostBall(G.ghost);
-    if (gb && G.screen === 'play') {
-      const [wx, wz] = W(gb.x, gb.y);
-      const p = toScreen(wx, 16, wz);
-      if (p) {
-        G.__ghostScreen = {
-          ...p,
-          trail: (gb.trail || []).map((t) => {
-            const [tx, tz] = W(t.x, t.y);
-            return toScreen(tx, 16, tz);
-          }).filter(Boolean),
-        };
       }
     }
     setMVP(G3.identity);

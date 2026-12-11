@@ -66,28 +66,6 @@ function litShotRows(r) {
   return rows.slice(0, 3);
 }
 
-/** Insert-lamp colours for the floor arrows (Task 6): a lit shot
- * burns the same ink as its LIT SHOTS panel row (row order from
- * litShotRows: teal, ember, teal), so floor and panel agree.
- * Tide Word lanes share their row's ink. Unlit shots are absent
- * from the map and paint dark amber. State only, never staged. */
-export function insertLampColors(r) {
-  const lit = litShotNames(r);
-  const rows = litShotRows(r);
-  const rowInk = (name) => {
-    const i = rows.findIndex((row) => row.name === name || row.name.startsWith(`${name} `));
-    return i >= 0 ? dotInk(i) : dotInk(0);
-  };
-  const colors = new Map();
-  if (lit.has('GOLD LANE')) colors.set('GOLD LANE', rowInk('GOLD LANE'));
-  if (lit.has('FERRY RAMP')) colors.set('FERRY RAMP', rowInk('FERRY RAMP'));
-  if (lit.has('BALL LOCK')) colors.set('BALL LOCK', rowInk('BALL LOCK'));
-  for (const lane of ['T-LANE', 'I-LANE', 'D-LANE', 'E-LANE']) {
-    if (lit.has(lane)) colors.set(lane, rowInk('TIDE WORD'));
-  }
-  return colors;
-}
-
 /** The active mode, named from state in priority order. */
 function activeMode(r) {
   if (r.banner && r.banner.text === 'FURNACE JACKPOT!') {
@@ -340,14 +318,6 @@ export function slimPlayPanels() {
     text(`RAMP BANKS ${fmt(bankPay)}`, LEFT_X + PANEL_W / 2, 306 + 120, 12.5, INK.cream, 'center', 600);
     text(`DRAIN KEEPS ${fmt(Math.round(r.hold * 0.1))}`, LEFT_X + PANEL_W / 2, 306 + 140, 12.5, INK.cream, 'center', 600);
     text(`SCORE ${fmt(r.score)}`, LEFT_X + PANEL_W / 2, 306 + 172, 15, INK.gold, 'center', 800);
-    // Ghost Run gap (Task 7): sampled each second from both
-    // sims' live totals (score + hold), printed in the hold box.
-    if (G.ghost && G.ghost.enabled) {
-      const gap = G.ghost.gap;
-      const line = gap >= 0 ? `VOSS +${fmt(gap)} AHEAD` : `YOU +${fmt(-gap)} AHEAD`;
-      const gapPaint = gap >= 0 ? '#3FE0C5' : INK.amber;
-      text(line, LEFT_X + PANEL_W / 2, 306 + 190, 12, gapPaint, 'center', 800);
-    }
     // Right 1: Lit Shots, max three, teal/violet lamps.
     slimBox(ctx, RIGHT_X, 94, 196);
     slimTitle(text, RIGHT_X, 94, 'LIT SHOTS');
