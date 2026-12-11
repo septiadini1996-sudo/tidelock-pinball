@@ -21,12 +21,11 @@ export function drawAim(g, w) {
   g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(to.x, to.y); g.stroke();
   g.setLineDash([]);
   for (const t of [.22, .42, .62, .82]) {
-    const cx = from.x + (to.x - from.x) * t; const cy = from.y + (to.y - from.y) * t;
+    const cx = from.x + (to.x - from.x) * t, cy = from.y + (to.y - from.y) * t;
     g.beginPath();
-    for (const [d, r] of [[0, 11], [2.5, 9], [-2.5, 9]]) {
-      const px = cx + Math.cos(angle + d) * r; const py = cy + Math.sin(angle + d) * r;
-      if (d === 0) g.moveTo(px, py); else g.lineTo(px, py);
-    }
+    g.moveTo(cx + Math.cos(angle) * 11, cy + Math.sin(angle) * 11);
+    g.lineTo(cx + Math.cos(angle + 2.5) * 9, cy + Math.sin(angle + 2.5) * 9);
+    g.lineTo(cx + Math.cos(angle - 2.5) * 9, cy + Math.sin(angle - 2.5) * 9);
     g.closePath(); g.fill();
   }
   const pulse = 1 + Math.sin(w.rules.now * 6) * .14;

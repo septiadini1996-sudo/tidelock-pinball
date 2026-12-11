@@ -10,8 +10,8 @@ export function stagePlay(world, stepFrames) {
     order: 'LOAD THE BELLS', cargoArmed: true, floodShots: 6, floodPaid: 4125,
     letters: { T: true, I: true, D: true, E: false },
   });
-  Object.assign(rules.quay, { damage: 3, bridge: 2, magnet: 1,
-    mission: 42, hits: 1, jackpotX: 2, quayNo: 2 });
+  Object.assign(rules.quay, { damage: 3, bridge: 2, magnet: 1, tier: 2,
+    need: 4, contracts: 1, mission: 42, hits: 1, jackpotX: 2, quayNo: 2 });
   const counts = [2, 41, 33, 47, 29, 71, 6, 17, 2, 1, 48, 172, 12, 23];
   Object.assign(rules.meta, { night: 2, passengersTonight: 23, passengersTotal: 96,
     career: Object.fromEntries(NAMED_SHOTS.map((s, i) => [s, counts[i]])) });

@@ -7,7 +7,7 @@ import { drawDotScore } from '../ink/draw-a-dot-matrix-score.js';
 import { bankValue } from '../hud/draw-the-hold-panel.js';
 import { threeChoices } from './weigh-the-three-choices.js';
 import { fourthChoice } from './weigh-the-fourth-choice.js';
-import { CARGO_CATEGORIES, MARKS_TOTAL, PIECES_TOTAL } from '../../meta/cargo-catalogue-of-48-pieces.js';
+import { CARGO_CATEGORIES, PIECES_TOTAL } from '../../meta/cargo-catalogue-of-48-pieces.js';
 import { drawLitShots } from './list-the-lit-shots.js';
 import { drawChoiceRow } from './draw-one-choice-row.js';
 export const PANEL_X = 958;
@@ -28,8 +28,8 @@ export function drawGiantScorePanel(g, r) {
   x + w / 2, y + 164, w - 24, 16, INK.tide);
   const q = r.quay;
   fitText(g, q.mission > 0
-    ? `QUAY ${q.quayNo} · WAREHOUSE ${q.damage}/5 · RIVAL ${Math.ceil(q.mission)}s ${q.hits}/3 · JACKPOT x${q.jackpotX}`
-    : `${CARGO_CATEGORIES.length} CARGO KINDS · ${PIECES_TOTAL} PIECES · ${MARKS_TOTAL} MARKS · FLOOD +${fmt(r.floodPaid)}`,
+    ? `QUAY ${q.quayNo} · TIER-${q.tier} RIVAL ${Math.ceil(q.mission)}s ${q.hits}/${q.need} · JACKPOT x${q.jackpotX}`
+    : `${CARGO_CATEGORIES.length} CARGO · ${PIECES_TOTAL} PIECES · 6 CONTRACTS ${q.contracts}/6 · FLOOD +${fmt(r.floodPaid)}`,
   x + w / 2, y + 184, w - 20, 13, q.mission > 0 ? INK.ember : INK.muted);
   text(g, 'QUAY DECISION — WEIGH ALL FOUR', x + w / 2, y + 204, 14, INK.gold, 'center');
   [...threeChoices(r), fourthChoice(r)].forEach((choice, i) => {

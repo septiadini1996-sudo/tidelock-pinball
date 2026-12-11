@@ -28,16 +28,17 @@ export function stageResult(world, shot) {
   Object.assign(rules.meta, { night: 3, passengersTonight: 41, passengersTotal: 213,
     marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },
     career: { ...rules.shotCounts } });
-  Object.assign(rules.quay, { damage: 5, mission: 0, jackpotX: 3, quayNo: 3 });
+  Object.assign(rules.quay, { damage: 5, mission: 0, tier: 2, need: 4,
+    contracts: 2, jackpotX: 3, quayNo: 3 });
   const ball = createBall();
   ball.mode = 'play'; ball.x = 360; ball.y = 1060; ball.gold = true;
   ball.trail = [{ x: 340, y: 964 }, { x: 352, y: 1014 }];
   world.balls = [ball];
   world.devices.bumperFlash.bumperB = 0.85;
   const board = [['CAPT. AURELIA VOSS', 212400], ['YOU', 149503], ['OLD TAM', 98760],
-    ['BRINEY JO', 64210], ['THE FERRYMAN', 41905], ['THE LAMPLIGHTER', 33480],
-    ['THE EMBERMASTER', 27150], ['THE CAPTAIN', 21860], ['THE FIRST MATE', 17030],
-    ['THE DECKHAND', 12675]].map(([name, score]) => ({ name, score, you: name === 'YOU' }));
+    ['BRINEY JO', 64210], ['FERRYMAN', 41905], ['LAMPLIGHTER', 33480],
+    ['EMBERMASTER', 27150], ['CAPTAIN', 21860], ['FIRST MATE', 17030],
+    ['DECKHAND', 12675]].map(([name, score]) => ({ name, score, you: name === 'YOU' }));
   if (shot === 'lastferry-result' || shot === 'result') {
     stageLastFerryResult(rules.lastFerry, { hold: 48300, aboard: 9 });
     rules.score += rules.lastFerry.result.bonus;

@@ -1,6 +1,5 @@
 export function drawWarmLight(g, w, h) {
-  const pools = [[238, 240, 210], [92, 580, 230], [1010, 580, 230],
-    [640, 380, 470], [640, 660, 400]];
+  const pools = [[238, 240, 210], [92, 580, 230], [1010, 580, 230], [640, 480, 470]];
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [x, y, r] of pools) {
     const glow = g.createRadialGradient(x, y, 8, x, y, r);

@@ -9,6 +9,6 @@ export function drawHoldPanel(g, r, x, y) {
   text(g, 'AT RISK', x + 84, y + 94, 15, INK.bad, 'center');
   text(g, `RAMP BANKS ${fmt(bankValue(r))}`, x + 84, y + 120, 15, INK.cream, 'center');
   text(g, `DRAIN KEEPS ${fmt(r.hold * .1)}`, x + 84, y + 142, 15, INK.muted, 'center');
-  text(g, r.quay.mission > 0 ? `RIVAL ${Math.ceil(r.quay.mission)}s · ${r.quay.hits}/3`
+  text(g, r.quay.mission > 0 ? `TIER-${r.quay.tier} ${Math.ceil(r.quay.mission)}s · ${r.quay.hits}/${r.quay.need}`
     : `WAREHOUSE ${r.quay.damage}/5`, x + 84, y + 164, 14, INK.ember, 'center');
 }

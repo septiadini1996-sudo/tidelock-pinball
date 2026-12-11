@@ -11,8 +11,8 @@ export function stageFerryFrame(world, stepFrames) {
     serveAt: -99, ordersDone: 3, banner: null,
     letters: { T: true, I: true, D: false, E: false },
   });
-  Object.assign(rules.quay, { damage: 5, bridge: 1, magnet: 1,
-    mission: 18, hits: 2, jackpotX: 4, quayNo: 4 });
+  Object.assign(rules.quay, { damage: 5, bridge: 1, magnet: 1, tier: 2,
+    need: 4, contracts: 3, mission: 18, hits: 2, jackpotX: 4, quayNo: 4 });
   const counts = [3, 38, 30, 44, 27, 120, 9, 33, 3, 1, 76, 268, 18, 38];
   Object.assign(rules.meta, { night: 5, passengersTonight: 56, passengersTotal: 213,
     career: Object.fromEntries(NAMED_SHOTS.map((s, i) => [s, counts[i]])) });

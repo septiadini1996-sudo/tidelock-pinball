@@ -17,8 +17,6 @@ export function drawBalls(g, balls) {
         const next = ball.trail[i + 1] ? project(ball.trail[i + 1].x, ball.trail[i + 1].y) : head;
         g.globalAlpha = 0.22 + i * 0.2; g.lineWidth = 5 + i * 4;
         g.beginPath(); g.moveTo(p.x, p.y - lift); g.lineTo(next.x, next.y - lift); g.stroke();
-        g.fillStyle = ball.gold ? INK.gold : '#cfe8ff';
-        g.beginPath(); g.arc(p.x, p.y - lift, 6 + i * 2.5, 0, 7); g.fill();
       });
       g.globalAlpha = 1;
     }

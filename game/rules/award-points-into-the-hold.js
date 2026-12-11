@@ -1,9 +1,9 @@
-import { FLOOD_BONUS, isFlooded, tideMult } from '../tide.js';
+import { floodBonus, isFlooded, tideMult } from '../tide.js';
 import { ferryShot } from '../ferry.js';
 export function award(r, shotName, basePoints, ballY = null) {
   let paid = basePoints * tideMult(r);
   if (isFlooded(r, ballY)) {
-    const bonus = Math.round(paid * FLOOD_BONUS);
+    const bonus = Math.round(paid * floodBonus(r));
     paid += bonus; r.floodShots += 1; r.floodPaid += bonus;
   }
   r.hold += paid;

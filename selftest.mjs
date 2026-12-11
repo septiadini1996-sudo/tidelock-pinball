@@ -476,5 +476,30 @@ function stepWorld(W, dt) {
   check('full tide floods nearly the whole table', full.floodShots === 1);
 }
 
+// 28. I.28: tier-2 contracts and the flood surge at 75% tide.
+{
+  const r = createRules(0); const acts = [];
+  for (let i = 0; i < 5; i += 1) applyEvent(r, { type: 'target' }, acts);
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: createBall() }, acts);
+  for (let i = 0; i < 3; i += 1) applyEvent(r, { type: 'target' }, acts);
+  check('first contract done, quay advances', r.quay.contracts === 1 && r.quay.quayNo === 2);
+  for (let i = 0; i < 5; i += 1) applyEvent(r, { type: 'target' }, acts);
+  applyEvent(r, { type: 'sensor', id: 'lock', ball: createBall() }, acts);
+  check('second rival is tier-2: 45s, four breaches needed',
+    r.quay.tier === 2 && r.quay.mission === 45 && r.quay.need === 4);
+  const before = r.score;
+  for (let i = 0; i < 3; i += 1) applyEvent(r, { type: 'target' }, acts);
+  check('three breaches do not beat a tier-2 rival', r.quay.mission > 0);
+  applyEvent(r, { type: 'target' }, acts);
+  check('fourth breach pays tier-2 40,000 x jackpot, contract 2/6',
+    r.quay.contracts === 2 && r.quay.jackpotX === 3 && r.score - before >= 80000);
+  const surge = createRules(0); surge.tide = 80;
+  const calm = createRules(0); calm.tide = 80;
+  applyEvent(calm, { type: 'bumper', id: 'b1', ball: { y: 100 } }, []);
+  applyEvent(surge, { type: 'bumper', id: 'b1', ball: { y: 1000 } }, []);
+  check('flood surge at 75%+ pays double below the line',
+    surge.hold === calm.hold * 2 && surge.floodPaid === calm.hold);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

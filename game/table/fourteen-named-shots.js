@@ -16,6 +16,6 @@ export function footerStrip() {
     + ` · ${MARKS_TOTAL} MARKS · ${NIGHTS} NIGHTS`
     + ` · ${PASSENGER_TOTAL} SOULS · ${UPGRADES.length} UPGRADES`
     + ` · ${CARGO_CATEGORIES.length} CARGO KINDS · 5 MISSIONS`
-    + ' · WAREHOUSE 5 · BRIDGE DROP · MAGNET · 60s RIVAL'
-    + ' · EMBER FLOODLINE +50%';
+    + ' · WAREHOUSE 5 · BRIDGE · MAGNET · 6 CONTRACTS'
+    + ' · TIER-2 RIVAL 45s · FLOOD SURGE +100%';
 }

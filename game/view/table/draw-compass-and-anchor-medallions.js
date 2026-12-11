@@ -17,8 +17,4 @@ export function drawMedallions(g) {
   const a2 = project(520, 905);
   g.strokeStyle = INK.gold; g.lineWidth = 4;
   g.beginPath(); g.ellipse(a2.x, a2.y, 34 * a2.s, 20 * a2.s, 0, 0, 7); g.stroke();
-  g.fillStyle = INK.gold;
-  g.font = `700 ${Math.round(30 * a2.s)}px Arial`;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('⚓', a2.x, a2.y + 1);
 }

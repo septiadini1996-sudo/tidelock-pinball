@@ -8,7 +8,7 @@ export function statusLine(r) {
   if (f.phase === FERRY.DEPARTING) return 'THE LAST FERRY SAILS — COUNT HER SOULS';
   if (r.over) return 'GAME OVER — THE EMBERS SLEEP';
   if (r.tilted) return 'TILT — TABLE DARK, BALL LOST';
-  if (r.quay.mission > 0) return `RIVAL MISSION ${Math.ceil(r.quay.mission)}s — HIT THE WAREHOUSE ${r.quay.hits}/3 · JACKPOT x${r.quay.jackpotX}`;
+  if (r.quay.mission > 0) return `TIER-${r.quay.tier} RIVAL ${Math.ceil(r.quay.mission)}s — BREACH ${r.quay.hits}/${r.quay.need} · JACKPOT x${r.quay.jackpotX}`;
   if (r.gateTimer > 0) return `FURNACE GATE OPEN ${Math.ceil(r.gateTimer)}s — GOLD LANE LIT`;
   if (r.multiball) return 'STORM MULTIBALL — TWO BALLS LIVE';
   const save = ballSaveFor(r);
