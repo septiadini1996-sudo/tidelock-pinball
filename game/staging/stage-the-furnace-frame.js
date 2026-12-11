@@ -6,7 +6,7 @@ export function stageFurnace(world, stepFrames) {
   world.screen = SCREEN.PLAY;
   Object.assign(rules, {
     score: 162300, hold: 48300, tide: 100, gateTimer: 14, ballNumber: 2,
-    serveAt: -99, banner: null,
+    serveAt: -99, banner: null, floodShots: 14, floodPaid: 18900,
     letters: { T: true, I: true, D: true, E: false },
   });
   Object.assign(rules.quay, { damage: 5, bridge: 1.5, magnet: 1,

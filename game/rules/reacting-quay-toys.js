@@ -9,13 +9,13 @@ export const lockSealed = (r) => r.quay.damage < 5;
 export function sealedLock(r, ball) {
   pay(r, 'SEALED LOCK', 250);
   if (ball) { ball.vx = 260; ball.vy = -420; }
-  showBanner(r, 'LOCK SEALED!', `BREACH WAREHOUSE ${r.quay.damage}/5 TO OPEN IT`, 1.8);
+  showBanner(r, 'LOCK SEALED!', `BREACH ${r.quay.damage}/5 TO OPEN IT`, 1.8);
 }
 export function hitWarehouse(r) {
   const q = r.quay;
   if (q.damage < 5) q.damage += 1;
   pay(r, 'WAREHOUSE', 750 * q.damage);
-  if (q.damage === 5) showBanner(r, 'WAREHOUSE BREACHED!', 'LOCK OPEN — 2 LOCKS START STORM MULTIBALL', 2.4);
+  if (q.damage === 5) showBanner(r, 'WAREHOUSE BREACHED!', 'LOCK OPEN — STORM MULTIBALL NEXT', 2.4);
   if (q.mission > 0 && (q.hits += 1) >= 3) {
     q.mission = 0; q.hits = 0; q.damage = 0; q.quayNo += 1;
     pay(r, 'RIVAL BEATEN', 25000 * q.jackpotX); q.jackpotX += 1;

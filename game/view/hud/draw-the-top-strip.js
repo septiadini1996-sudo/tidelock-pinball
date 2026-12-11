@@ -7,7 +7,7 @@ export function drawTopStrip(g, r, w) {
   text(g, 'EMBERTIDE', 18, 24, 22, INK.gold, 'left');
   text(g, `BALL ${r.ballNumber} OF ${r.ballsTotal}`, 190, 24, 16, INK.muted, 'left');
   const tier = tideTier(r);
-  g.fillStyle = tier.color; g.beginPath(); g.arc(w / 2 - 52, 24, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = tier.color; g.beginPath(); g.arc(w / 2 - 52, 24, 7, 0, 7); g.fill();
   text(g, tier.label, w / 2 - 38, 24, 17, tier.color, 'left');
   text(g, `QUAY ${r.quay.quayNo} · JACKPOT x${r.quay.jackpotX} · TIER x${tier.mult}`, w - 24, 24, 17, INK.cream, 'right');
 }

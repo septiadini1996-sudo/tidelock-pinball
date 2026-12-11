@@ -14,7 +14,8 @@ export function footerStrip() {
   return `${NAMED_SHOTS.length} NAMED SHOTS · ${LAMP_COUNT} LAMPS · 1 RAMP`
     + ` · 1 LOCK · MULTIBALL · ${PIECES_TOTAL} PIECES`
     + ` · ${MARKS_TOTAL} MARKS · ${NIGHTS} NIGHTS`
-    + ` · ${PASSENGER_TOTAL} SOULS · 3 ORDERS · ${UPGRADES.length} UPGRADES`
+    + ` · ${PASSENGER_TOTAL} SOULS · ${UPGRADES.length} UPGRADES`
     + ` · ${CARGO_CATEGORIES.length} CARGO KINDS · 5 MISSIONS`
-    + ' · WAREHOUSE 5 · SEALED LOCK · BRIDGE DROP · MAGNET · 60s RIVAL';
+    + ' · WAREHOUSE 5 · BRIDGE DROP · MAGNET · 60s RIVAL'
+    + ' · EMBER FLOODLINE +50%';
 }

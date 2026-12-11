@@ -8,6 +8,6 @@ export function raiseTide(r, amount) {
   if (r.tide >= 100) {
     if (r.tideFullAt == null) r.tideFullAt = r.now;
     r.gateTimer = GATE_WINDOW;
-    showBanner(r, 'FULL TIDE!', 'THE FURNACE GATE IS OPEN — SHOOT THE GOLD LANE', 2.6);
+    showBanner(r, 'FULL TIDE!', 'GATE OPEN — SHOOT THE GOLD LANE', 2.6);
   }
 }

@@ -9,6 +9,7 @@ export function createRules(best = 0, meta = null) {
     gateTimer: 0, multiball: false, lockCount: 0, now: 0, serveAt: -99, saveUsed: false,
     launchCharge: -1, launchAt: -99, tilted: false, nudgeTimes: [], spinsSinceKick: 0,
     banner: null, ballBanked: 0, shotPoints: {}, shotCounts: {}, drainLog: [],
+    floodShots: 0, floodPaid: 0,
     missions: { tideWords: 0, ramps: 0, locks: 0, multiballs: 0, jackpots: 0 },
     ordersDone: 0, quay: createQuayToys(), lastFerry: createLastFerry(7) };
 }

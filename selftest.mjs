@@ -115,9 +115,9 @@ function stepWorld(W, dt) {
   applyEvent(r, { type: 'sensor', id: 'laneT', ball: createBall() }, []);
   const earned = r.hold;
   check('points accumulate in the hold, not the score', earned > 0 && r.score === 0);
-  applyEvent(r, { type: 'rampDone', ball: createBall() }, []);
+  applyEvent(r, { type: 'rampDone', ball: { ...createBall(), y: 100 } }, []);
   check('ferry ramp banks the hold at full value', r.hold === 0 && r.score === earned + 1000 + 2500);
-  applyEvent(r, { type: 'bumper', id: 'bumperB' }, []);
+  applyEvent(r, { type: 'bumper', id: 'bumperB', ball: { y: 100 } }, []);
   const entry = settleDrain(r, 'CENTRE DRAIN');
   check('drain keeps 10% and drifts 90%', entry.kept === 10 && entry.drifted === 90 && r.score === earned + 1000 + 2500 + 10);
 }
@@ -264,7 +264,7 @@ function stepWorld(W, dt) {
 // 15. FERRY PASSENGERS: banks carry 5, a jackpot sailing carries 15.
 {
   const r = createRules(0);
-  applyEvent(r, { type: 'rampDone', ball: createBall() }, []);
+  applyEvent(r, { type: 'rampDone', ball: { ...createBall(), y: 100 } }, []);
   check('a ferry ramp bank carries 5 passengers', r.meta.passengersTonight === 5 && r.meta.passengersTotal === 5);
   r.tide = 100; r.gateTimer = 10;
   applyEvent(r, { type: 'sensor', id: 'goldLane', ball: createBall() }, []);
@@ -457,6 +457,23 @@ function stepWorld(W, dt) {
   applyEvent(r, { type: 'rampDone', ball: dropped }, acts);
   check('collapsing bridge drops the ball straight to the table',
     r.quay.bridge > 0 && Math.abs(dropped.vx) < 20 && dropped.vy === 50);
+}
+
+// 27. I.27 ace: the ember floodline pays shots below the tide line +50%.
+{
+  const dry = createRules(0); dry.tide = 50;
+  applyEvent(dry, { type: 'bumper', id: 'b1', ball: { y: 200 } }, []);
+  const wet = createRules(0); wet.tide = 50;
+  applyEvent(wet, { type: 'bumper', id: 'b1', ball: { y: 1000 } }, []);
+  check('flooded shot below the tide line pays half again',
+    wet.hold === Math.round(dry.hold * 1.5) && wet.floodShots === 1
+    && wet.floodPaid === wet.hold - dry.hold && dry.floodShots === 0);
+  const slack = createRules(0); slack.tide = 5;
+  applyEvent(slack, { type: 'bumper', id: 'b1', ball: { y: 1100 } }, []);
+  check('no flood bonus while the tide is slack', slack.floodShots === 0);
+  const full = createRules(0); full.tide = 100;
+  applyEvent(full, { type: 'bumper', id: 'b1', ball: { y: 300 } }, []);
+  check('full tide floods nearly the whole table', full.floodShots === 1);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

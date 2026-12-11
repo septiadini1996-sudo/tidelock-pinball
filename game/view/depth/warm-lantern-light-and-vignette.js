@@ -1,6 +1,6 @@
 export function drawWarmLight(g, w, h) {
   const pools = [[238, 240, 210], [92, 580, 230], [1010, 580, 230],
-    [640, 380, 470], [640, 660, 400], [360, 620, 260], [920, 620, 260]];
+    [640, 380, 470], [640, 660, 400]];
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [x, y, r] of pools) {
     const glow = g.createRadialGradient(x, y, 8, x, y, r);
@@ -11,8 +11,7 @@ export function drawWarmLight(g, w, h) {
   }
   g.restore();
   const shade = g.createRadialGradient(w / 2, h / 2, h * .4, w / 2, h / 2, h * .98);
-  shade.addColorStop(0, 'rgba(0,0,10,0)');
-  shade.addColorStop(.78, 'rgba(0,0,12,.16)');
+  shade.addColorStop(0, 'rgba(0,0,10,0)'); shade.addColorStop(.78, 'rgba(0,0,12,.16)');
   shade.addColorStop(1, 'rgba(0,0,12,.5)');
   g.fillStyle = shade; g.fillRect(0, 0, w, h);
 }

@@ -29,7 +29,7 @@ export function drawGiantScorePanel(g, r) {
   const q = r.quay;
   fitText(g, q.mission > 0
     ? `QUAY ${q.quayNo} · WAREHOUSE ${q.damage}/5 · RIVAL ${Math.ceil(q.mission)}s ${q.hits}/3 · JACKPOT x${q.jackpotX}`
-    : `${CARGO_CATEGORIES.length} CARGO KINDS · ${PIECES_TOTAL} PIECES · ${MARKS_TOTAL} MARKS · WAREHOUSE ${q.damage}/5`,
+    : `${CARGO_CATEGORIES.length} CARGO KINDS · ${PIECES_TOTAL} PIECES · ${MARKS_TOTAL} MARKS · FLOOD +${fmt(r.floodPaid)}`,
   x + w / 2, y + 184, w - 20, 13, q.mission > 0 ? INK.ember : INK.muted);
   text(g, 'QUAY DECISION — WEIGH ALL FOUR', x + w / 2, y + 204, 14, INK.gold, 'center');
   [...threeChoices(r), fourthChoice(r)].forEach((choice, i) => {

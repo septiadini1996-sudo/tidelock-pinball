@@ -7,7 +7,7 @@ export function stagePlay(world, stepFrames) {
   world.screen = SCREEN.PLAY;
   Object.assign(rules, {
     score: 86400, hold: 12750, tide: 50, ballNumber: 2, serveAt: -99,
-    order: 'LOAD THE BELLS', cargoArmed: true,
+    order: 'LOAD THE BELLS', cargoArmed: true, floodShots: 6, floodPaid: 4125,
     letters: { T: true, I: true, D: true, E: false },
   });
   Object.assign(rules.quay, { damage: 3, bridge: 2, magnet: 1,

@@ -15,7 +15,7 @@ export function drawLitShots(g, r, x, y, w) {
   text(g, 'LIT NOW', x, y, 14, INK.gold, 'left');
   litShots(r).forEach(([name, value, colour], i) => {
     const ry = y + 22 + i * 21;
-    g.fillStyle = colour; g.beginPath(); g.arc(x + 7, ry, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = colour; g.beginPath(); g.arc(x + 7, ry, 6, 0, 7); g.fill();
     text(g, name, x + 22, ry, 16, INK.cream, 'left');
     text(g, fmt(value), x + w, ry, 16, INK.cream, 'right');
   });

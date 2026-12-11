@@ -5,7 +5,7 @@ export function drawSpinner(g, angle) {
   const p = project(74, 512);
   g.strokeStyle = INK.gold; g.lineWidth = 5; g.lineCap = 'round';
   for (let i = 0; i < 3; i += 1) {
-    const a = angle + (i / 3) * Math.PI * 2;
+    const a = angle + (i / 3) * 7;
     g.beginPath();
     g.moveTo(p.x, p.y);
     g.lineTo(p.x + Math.cos(a) * 24, p.y + Math.sin(a) * 15);

@@ -6,12 +6,14 @@ const SHOTS = ['FURNACE JACKPOT', 'BUOY BUMPERS', 'WHARF INLANES', 'TIDE WORD',
   'GOLD LANE', 'FERRY RAMP', 'SKILL SHOT', 'PROPELLER', 'T-LANE', 'E-LANE',
   'D-LANE', 'I-LANE', 'SLINGSHOTS', 'BALL LOCK', 'WHARF TARGETS', 'HARBOUR BEACON'];
 const zip = (values) => Object.fromEntries(SHOTS.map((s, i) => [s, values[i]]));
+const drain = (ball, where, banked, hold, wordBonus, tier, order) => ({
+  ball, where, banked, hold, kept: hold / 10, drifted: hold * .9, wordBonus, tier, order });
 export function stageResult(world, shot) {
   const rules = world.rules;
   world.screen = SCREEN.OVER;
   Object.assign(rules, {
     score: 149503, best: 212400, ballNumber: 3, over: true,
-    tidePeak: 100, tide: 75, tideFullAt: 41,
+    tidePeak: 100, tide: 75, tideFullAt: 41, floodShots: 23, floodPaid: 31450,
     letters: { T: true, I: true, D: true, E: false },
     missions: { tideWords: 5, ramps: 11, locks: 2, multiballs: 1, jackpots: 1 },
     shotPoints: zip([150000, 31400, 13500, 12500, 12300, 11000, 10000, 8640,
@@ -19,9 +21,9 @@ export function stageResult(world, shot) {
     shotCounts: { ...zip([1, 314, 90, 5, 41, 11, 2, 144, 21, 23, 22, 19, 190,
       2, 21, 42]), 'HARBOUR WALL': 1 },
     drainLog: [
-      { ball: 3, where: 'CENTRE DRAIN', banked: 52340, hold: 158900, kept: 15890, drifted: 143010, wordBonus: 5000, tier: 'FULL', order: 'RIDE THE EMBERS' },
-      { ball: 2, where: 'LEFT OUTLANE', banked: 38900, hold: 6480, kept: 648, drifted: 5832, wordBonus: 10000, tier: 'RISING', order: 'LOAD THE BELLS' },
-      { ball: 1, where: 'CENTRE DRAIN', banked: 21400, hold: 3250, kept: 325, drifted: 2925, wordBonus: 5000, tier: 'RISING', order: '—' }],
+      drain(3, 'CENTRE DRAIN', 52340, 158900, 5000, 'FULL', 'RIDE THE EMBERS'),
+      drain(2, 'LEFT OUTLANE', 38900, 6480, 10000, 'RISING', 'LOAD THE BELLS'),
+      drain(1, 'CENTRE DRAIN', 21400, 3250, 5000, 'RISING', '—')],
   });
   Object.assign(rules.meta, { night: 3, passengersTonight: 41, passengersTotal: 213,
     marksSpent: 30, upgrades: { lamplight: true, kickback: false, gilded: false },

@@ -18,7 +18,7 @@ export function drawFerryShip(g, cx, cy, s = 1) {
   g.fillStyle = 'rgba(220,225,235,0.5)';
   for (let i = 0; i < 3; i += 1) {
     g.beginPath();
-    g.arc(cx + 122 * s + i * 26 * s, cy - 108 * s - i * 12 * s, (13 + i * 6) * s, 0, Math.PI * 2);
+    g.arc(cx + 122 * s + i * 26 * s, cy - 108 * s - i * 12 * s, (13 + i * 6) * s, 0, 7);
     g.fill();
   }
   figure(g, cx - 120 * s, cy - 52 * s, 0.62 * s, '#7a4a1e');

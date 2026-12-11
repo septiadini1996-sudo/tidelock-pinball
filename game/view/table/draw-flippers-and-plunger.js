@@ -12,7 +12,7 @@ function flipper(g, f) {
     bat(g, pivot, tip, width, colour, dy);
   }
   for (const [dy, r, colour] of [[5, 14, '#5a3410'], [0, 12, '#7a4a1e'], [-4, 10, '#fff3cf']]) {
-    g.fillStyle = colour; g.beginPath(); g.arc(pivot.x, pivot.y + dy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = colour; g.beginPath(); g.arc(pivot.x, pivot.y + dy, r, 0, 7); g.fill();
   }
 }
 export function drawFlippers(g, flippers, plunger) {
@@ -25,7 +25,7 @@ export function drawFlippers(g, flippers, plunger) {
   }
   g.strokeStyle = INK.gold; g.lineWidth = 3; g.stroke();
   g.fillStyle = INK.ember; g.beginPath();
-  g.arc(lane.x, lane.y - 54 + charge * 18, 12, 0, Math.PI * 2); g.fill();
+  g.arc(lane.x, lane.y - 54 + charge * 18, 12, 0, 7); g.fill();
   g.fillStyle = '#ffe9b0'; g.beginPath();
-  g.arc(lane.x - 3, lane.y - 58 + charge * 18, 4, 0, Math.PI * 2); g.fill();
+  g.arc(lane.x - 3, lane.y - 58 + charge * 18, 4, 0, 7); g.fill();
 }

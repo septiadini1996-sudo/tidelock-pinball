@@ -22,5 +22,5 @@ export function collideSegment(ball, segment, events, surface) {
       ball.vy += (surfaceNormal - ballNormal) * ny;
     }
   }
-  if (events && segment.kind && segment.kind !== 'wall') events.push({ type: segment.kind, nx, ny });
+  if (events && segment.kind && segment.kind !== 'wall') events.push({ type: segment.kind, nx, ny, ball });
 }

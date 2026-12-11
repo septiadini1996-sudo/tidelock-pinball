@@ -8,8 +8,7 @@ function poly(g, pts, fill, stroke) {
 }
 const P = (pts) => pts.map(([x, y]) => project(x, y));
 function label(g, s, x, y, colour = INK.cream) {
-  const p = project(x, y); const size = Math.max(12, 17 * p.s);
-  const w = s.length * size * .62 + 18;
+  const p = project(x, y), size = Math.max(12, 17 * p.s), w = s.length * size * .62 + 18;
   g.fillStyle = 'rgba(2,16,26,.94)'; g.beginPath();
   g.roundRect(p.x - w / 2, p.y - size * .85, w, size * 1.7, 7); g.fill();
   g.strokeStyle = colour; g.lineWidth = 2; g.stroke();
@@ -17,13 +16,13 @@ function label(g, s, x, y, colour = INK.cream) {
 }
 export function drawQuayToys(g, rules) {
   const q = rules.quay; if (!q) return;
-  const lean = q.damage * 4; const hot = q.damage >= 5;
+  const lean = q.damage * 4, hot = q.damage >= 5;
   poly(g, P([[228, 532], [548, 532], [500, 505], [205, 505]]), 'rgba(0,0,10,.5)');
   poly(g, P([[500, 505], [548, 478], [548 + lean, 306], [500 + lean, 330]]), '#3d1e0a', INK.gold);
   poly(g, P([[205, 505], [500, 505], [500 + lean, 330], [205 + lean, 330]]), '#6a3410', INK.gold);
   poly(g, P([[205 + lean, 330], [500 + lean, 330], [548 + lean, 306], [253 + lean, 306]]), hot ? '#c02010' : '#a85a1e', INK.gold);
   poly(g, P([[205 + lean, 330], [500 + lean, 330], [532 + lean, 362], [237 + lean, 362]]), hot ? '#a01808' : '#8a4a16', INK.gold);
-  const crane = project(470 + lean, 330); const hook = project(560 + lean, 400);
+  const crane = project(470 + lean, 330), hook = project(560 + lean, 400);
   g.strokeStyle = '#ffd98a'; g.lineWidth = 5; g.beginPath();
   g.moveTo(crane.x, crane.y); g.lineTo(hook.x, hook.y); g.stroke();
   for (let i = 0; i < 5; i += 1) {
@@ -35,21 +34,18 @@ export function drawQuayToys(g, rules) {
   }
   if (q.damage >= 3) {
     g.strokeStyle = '#ffb03a'; g.lineWidth = 4; g.beginPath();
-    const p = project(285, 345); g.moveTo(p.x, p.y);
-    const r = project(365 + lean, 470); g.lineTo(r.x, r.y);
-    const s = project(445, 365); g.lineTo(s.x, s.y); g.stroke();
+    const p = project(285, 345), r = project(365 + lean, 470), s = project(445, 365);
+    g.moveTo(p.x, p.y); g.lineTo(r.x, r.y); g.lineTo(s.x, s.y); g.stroke();
   }
   label(g, `WAREHOUSE ${q.damage}/5${hot ? ' · LOCK OPEN' : ''}`, 352, 535, hot ? '#ff8a4a' : INK.gold);
-  const drop = q.bridge > 0 ? 52 : 0; const shake = q.bridge > 0 ? Math.sin(rules.now * 40) * 5 : 0;
+  const drop = q.bridge > 0 ? 52 : 0, shake = q.bridge > 0 ? Math.sin(rules.now * 40) * 5 : 0;
   poly(g, P([[470, 580 + drop], [590, 580 + drop], [590, 748 + drop], [470, 748 + drop]]), 'rgba(0,0,10,.5)');
   poly(g, P([[566, 548 + drop - shake], [592, 532 + drop - shake], [592, 706 + drop - shake], [566, 722 + drop - shake]]), q.bridge ? '#5a0d04' : '#083a47', INK.gold);
   poly(g, P([[448, 548 + drop + shake], [566, 548 + drop - shake], [566, 722 + drop - shake], [448, 722 + drop + shake]]), q.bridge ? 'rgba(160,24,8,.92)' : 'rgba(14,90,109,.92)', INK.gold);
   for (let i = 0; i < 5; i += 1) {
-    const a = project(458, 580 + i * 32 + drop); const b = project(556, 580 + i * 32 + drop);
-    g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath();
-    g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-    g.strokeStyle = 'rgba(255,243,207,.8)'; g.lineWidth = 2; g.beginPath();
-    g.moveTo(a.x, a.y - 14); g.lineTo(b.x, b.y - 14); g.stroke();
+    const a = project(458, 580 + i * 32 + drop), b = project(556, 580 + i * 32 + drop);
+    g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    g.strokeStyle = 'rgba(255,243,207,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(a.x, a.y - 14); g.lineTo(b.x, b.y - 14); g.stroke();
   }
   for (const px of [456, 558]) for (let i = 0; i < 4; i += 1) {
     const p = project(px, 566 + i * 48 + drop);
@@ -73,7 +69,7 @@ export function drawQuayToys(g, rules) {
   if (!hot) {
     g.strokeStyle = '#ff5a2a'; g.lineWidth = 5 * s.s; g.beginPath();
     for (const dx of [-16, 0, 16]) {
-      const a = project(178 + dx, 846); const b = project(178 + dx, 906);
+      const a = project(178 + dx, 846), b = project(178 + dx, 906);
       g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
     } g.stroke();
   }

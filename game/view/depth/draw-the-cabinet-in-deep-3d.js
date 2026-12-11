@@ -20,15 +20,6 @@ export function drawCabinet(g) {
   poly(g, [outer[0], c[0], c[3], outer[3]], '#4a260c');
   poly(g, [c[1], outer[1], outer[2], c[2]], '#241105');
   poly(g, [outer[0], outer[1], c[1], c[0]], '#6b3a16');
-  for (const side of [0, 1]) for (let i = 0; i < 11; i += 1) {
-    const t = i / 10; const top = side ? c[1] : c[0]; const bot = side ? c[2] : c[3];
-    const x = top.x + (bot.x - top.x) * t + (side ? 30 : -30) * (.5 + t);
-    const y = top.y + (bot.y - top.y) * t - 8 + t * 18;
-    for (const [dx, dy, r, colour] of [[2, 3, 4.4, 'rgba(0,0,10,.5)'],
-      [0, 0, 3.6, i % 2 ? INK.ember : INK.tide]]) {
-      g.fillStyle = colour; g.beginPath(); g.arc(x + dx, y + dy, r, 0, Math.PI * 2); g.fill();
-    }
-  }
 }
 export function drawCabinetFront(g) {
   const c = tableCorners();
@@ -37,7 +28,7 @@ export function drawCabinetFront(g) {
   for (let i = 0; i < 13; i += 1) {
     const x = front[0].x + ((front[1].x - front[0].x) * (i + .5)) / 13;
     for (const [dx, dy, r, colour] of [[1, 24, 4, '#160b04'], [0, 22, 3.6, INK.cream]]) {
-      g.fillStyle = colour; g.beginPath(); g.arc(x + dx, front[0].y + dy, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = colour; g.beginPath(); g.arc(x + dx, front[0].y + dy, r, 0, 7); g.fill();
     }
   }
 }
@@ -47,7 +38,7 @@ export function drawSpotlights(g, w) {
     poly(g, [{ x: x - 14, y: 54 }, { x: x + 14, y: 54 }, { x: x + 175, y: 660 }, { x: x - 175, y: 660 }],
       grad(g, 54, 660, [[0, 'rgba(255,220,150,.20)'], [.6, 'rgba(255,180,80,.06)'], [1, 'rgba(255,180,80,0)']]));
     g.fillStyle = 'rgba(255,205,120,.10)'; g.beginPath();
-    g.ellipse(x, 620, 175, 42, 0, 0, Math.PI * 2); g.fill();
+    g.ellipse(x, 620, 175, 42, 0, 0, 7); g.fill();
   }
   g.restore();
 }

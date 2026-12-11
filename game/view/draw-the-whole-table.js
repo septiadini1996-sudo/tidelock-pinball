@@ -16,6 +16,7 @@ import { drawQuayToys } from './table/draw-reacting-quay-toys.js';
 import { drawWarmLight } from './depth/warm-lantern-light-and-vignette.js';
 import { drawGoldTrim } from './depth/gold-trim-and-lantern-reflections.js';
 import { drawCabinet, drawCabinetFront, drawSpotlights } from './depth/draw-the-cabinet-in-deep-3d.js';
+import { drawFloodline } from './table/draw-the-ember-floodline.js';
 export function drawTable(g, w, width, h) {
   const r = w.rules;
   drawBackdrop(g, width, h); drawCabinet(g); drawFloor(g, r.tide); drawMedallions(g);
@@ -23,6 +24,7 @@ export function drawTable(g, w, width, h) {
   drawSensorLamps(g, w.table.sensors); drawSpinner(g, w.spinnerAngle);
   drawBeacon(g, w.devices.beacon); drawCircles(g, w.table.circles, w.devices.bumperFlash);
   drawGate(g, w.devices.gate, r.tide >= 100); drawQuayToys(g, r);
+  drawFloodline(g, r, w.balls);
   drawFlippers(g, w.flippers, w.devices.plunger);
   if (width >= 1280) { drawWarmLight(g, width, h); drawGoldTrim(g, width, h); }
   drawSpotlights(g, width); drawAim(g, w); drawBalls(g, w.balls); drawCabinetFront(g);

@@ -5,16 +5,11 @@ import { drawFerryShip } from '../ferry/draw-the-last-ferry-ship.js';
 import { aboardCount } from '../../ferry.js';
 export function drawSailingAway(g, rules, x, y, w, h) {
   const sky = g.createLinearGradient(0, y, 0, y + h);
-  sky.addColorStop(0, '#160b38');
-  sky.addColorStop(0.62, '#24105e');
-  sky.addColorStop(1, '#0a1e3a');
+  sky.addColorStop(0, '#160b38'); sky.addColorStop(0.62, '#24105e'); sky.addColorStop(1, '#0a1e3a');
   box(g, x, y, w, h, sky, INK.panelEdge, 2);
-  for (let i = 0; i < 7; i += 1) {
-    box(g, x + 18 + i * 44, y + 120 - (i % 3) * 26, 34, 150, '#0a1626');
-  }
+  for (let i = 0; i < 7; i += 1) box(g, x + 18 + i * 44, y + 120 - (i % 3) * 26, 34, 150, '#0a1626');
   drawFerryShip(g, x + w / 2, y + 300, 0.62);
-  g.strokeStyle = 'rgba(120,200,255,0.55)';
-  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(120,200,255,0.55)'; g.lineWidth = 2;
   for (let r = 0; r < 6; r += 1) {
     g.beginPath();
     for (let px = x + 14; px < x + w - 14; px += 18) {
@@ -24,8 +19,6 @@ export function drawSailingAway(g, rules, x, y, w, h) {
     g.stroke();
   }
   roundBox(g, x + 14, y + h - 92, w - 28, 78, 9, 'rgba(4,28,46,0.94)', INK.panelEdge, 2);
-  fitText(g, `THE LAST FERRY SAILS — ${aboardCount(rules.lastFerry)} OF 12 ABOARD`,
-    x + w / 2, y + h - 64, w - 44, 16, INK.cream);
-  fitText(g, `QUAY ${rules.quay.quayNo} · JACKPOT x${rules.quay.jackpotX} · PLAY AGAIN`,
-    x + w / 2, y + h - 36, w - 44, 15, INK.tide);
+  fitText(g, `THE LAST FERRY SAILS — ${aboardCount(rules.lastFerry)} OF 12 ABOARD`, x + w / 2, y + h - 64, w - 44, 16, INK.cream);
+  fitText(g, `QUAY ${rules.quay.quayNo} · JACKPOT x${rules.quay.jackpotX} · PLAY AGAIN`, x + w / 2, y + h - 36, w - 44, 15, INK.tide);
 }

@@ -12,7 +12,7 @@ export function drawDotScore(g, value, cx, cy, cell, colour = '#ffb347') {
         g.fillStyle = glyph[row][col] === '1' ? colour : 'rgba(255,160,60,0.13)';
         g.beginPath();
         g.arc(x + col * cell + cell / 2, y + row * cell + cell / 2,
-          cell * 0.36, 0, Math.PI * 2);
+          cell * 0.36, 0, 7);
         g.fill();
       }
     }

@@ -19,12 +19,12 @@ export function collideCircle(ball, circle, events) {
     const speed = Math.max(Math.hypot(ball.vx, ball.vy), 540);
     ball.vx = nx * speed;
     ball.vy = ny * speed;
-    events.push({ type: 'bumper', id: circle.id });
+    events.push({ type: 'bumper', id: circle.id, ball });
   }
   if (circle.kind === 'target' && events) {
     const speed = Math.max(Math.hypot(ball.vx, ball.vy), 400);
     ball.vx = nx * speed;
     ball.vy = ny * speed;
-    events.push({ type: 'target', id: circle.id });
+    events.push({ type: 'target', id: circle.id, ball });
   }
 }

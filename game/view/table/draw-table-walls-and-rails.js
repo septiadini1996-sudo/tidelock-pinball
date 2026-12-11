@@ -20,11 +20,11 @@ export function drawWalls(g, segments) {
     }
     for (const p of [a, b]) {
       g.fillStyle = 'rgba(0,0,10,0.55)';
-      g.beginPath(); g.arc(p.x + 2, p.y - lift * 0.3, 3.4 * a.s + 1.8, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(p.x + 2, p.y - lift * 0.3, 3.4 * a.s + 1.8, 0, 7); g.fill();
       g.fillStyle = INK.gold;
-      g.beginPath(); g.arc(p.x, p.y - lift * 0.48, 3.2 * a.s + 1.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(p.x, p.y - lift * 0.48, 3.2 * a.s + 1.6, 0, 7); g.fill();
       g.fillStyle = '#fff3cf';
-      g.beginPath(); g.arc(p.x - 1, p.y - lift * 0.48 - 1, 1.2 * a.s + 0.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(p.x - 1, p.y - lift * 0.48 - 1, 1.2 * a.s + 0.6, 0, 7); g.fill();
     }
   }
 }

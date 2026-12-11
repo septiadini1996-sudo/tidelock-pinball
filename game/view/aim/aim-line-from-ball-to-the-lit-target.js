@@ -31,7 +31,7 @@ export function drawAim(g, w) {
   }
   const pulse = 1 + Math.sin(w.rules.now * 6) * .14;
   for (const [r, a] of [[36, .3], [26, .6], [16, 1]]) {
-    g.globalAlpha = a; g.beginPath(); g.arc(to.x, to.y, r * pulse, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = a; g.beginPath(); g.arc(to.x, to.y, r * pulse, 0, 7); g.stroke();
   }
   g.globalAlpha = 1;
   const label = `LANDS HERE · ${target.name}${target.value > 0 ? ` ${fmt(target.value)}` : ''}`;

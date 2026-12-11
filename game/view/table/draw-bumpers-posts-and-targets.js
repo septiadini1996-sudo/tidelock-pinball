@@ -2,16 +2,15 @@ import { INK } from '../ink/harbour-ink-palette.js';
 import { lamp } from '../ink/draw-a-glowing-lamp.js';
 import { project } from './project-table-to-screen.js';
 function ellipse(g, x, y, rx, ry, fill, stroke) {
-  g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7);
   if (fill) { g.fillStyle = fill; g.fill(); }
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); }
 }
 export function drawCircles(g, circles, flash) {
   for (const c of circles) {
-    const p = project(c.x, c.y); const r = c.r * p.s * 1.3;
+    const p = project(c.x, c.y), r = c.r * p.s * 1.3;
     if (c.kind === 'bumper') {
-      const hot = (flash && flash[c.id]) || 0;
-      const cap = c.id === 'bumperB' ? INK.tide : INK.ember;
+      const hot = (flash && flash[c.id]) || 0, cap = c.id === 'bumperB' ? INK.tide : INK.ember;
       lamp(g, p.x, p.y - r * .4, r * .85, cap, .5);
       ellipse(g, p.x + 10, p.y + r * .95, r * 1.45, r * .46, 'rgba(0,0,10,.58)');
       ellipse(g, p.x + 4, p.y + r * .72, r * 1.3, r * .52, '#160b04', INK.gold);

@@ -20,7 +20,7 @@ export function drawRamp(g, active) {
   for (let i = 1; i < pts.length - 1; i += 2) {
     const p = pts[i];
     g.fillStyle = 'rgba(0,0,10,.55)'; g.beginPath();
-    g.ellipse(p.x + 8, p.base + 10, 15, 5, 0, 0, Math.PI * 2); g.fill();
+    g.ellipse(p.x + 8, p.base + 10, 15, 5, 0, 0, 7); g.fill();
     for (const [dx, colour, width] of [[3, '#1c0d04', 10], [0, '#6b3a16', 6], [-3, INK.gold, 2.2]]) {
       g.strokeStyle = colour; g.lineWidth = width; g.beginPath();
       g.moveTo(p.x + dx, p.y + 10); g.lineTo(p.x + dx, p.base + 8); g.stroke();
@@ -42,7 +42,7 @@ export function drawRamp(g, active) {
     if (i % 2) return;
     for (const [dx, dy, r, colour] of [[1, 2, 4.4, 'rgba(0,0,10,.45)'],
       [0, 0, 4, i % 4 ? INK.gold : INK.tide], [-1, -1, 1.3, 'rgba(255,243,207,.95)']]) {
-      g.fillStyle = colour; g.beginPath(); g.arc(p.x + dx, p.y + dy, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = colour; g.beginPath(); g.arc(p.x + dx, p.y + dy, r, 0, 7); g.fill();
     }
   });
 }
